@@ -3,9 +3,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // AdminArticlesManager — 文章栏目管理页的交互层：
 //   • 行首的方形勾选块 + 全选本页 / 清空
-//   • 选中后从底部浮出批量操作胶囊（更新栏目 / 设为精选）
+//   • 选中后从底部浮出批量操作胶囊（更新栏目 / 设为精选 / 下载原文）
 //   • 每行动作簇委托给 <AdminBlogActions>（栏目下拉 + 查看 / 编辑 / 精选）
 // 没有批量更新端点，这里对所选文章逐条 PATCH，可见结果等价（toast + 列表刷新）。
+// 下载原文是普通 GET 链接（与收藏夹导出一致）：单篇回 .md、多篇回 .zip 由服务端定。
 // 顶部筛选与博客目录（/blog）共用同一套控件：<SearchForm> + <BlogCategorySelect>。
 // 搜索走 GET 表单由服务端重渲染，栏目下拉选中即跳转（两处都会丢掉 page）；
 // 精选是独立复选框，切换即写 URL（不丢搜索词与栏目）。
@@ -88,6 +89,12 @@ export default function AdminArticlesManager({
   const selectedOnPage = pageIds.filter((id) => selected.has(id));
   const allSelected = pageIds.length > 0 && selectedOnPage.length === pageIds.length;
   const hasFilter = Boolean(currentCategoryId || search || featured);
+
+  // 下载原文走普通 GET：浏览器按服务端的 Content-Disposition 落盘（单篇 .md / 多篇 .zip），
+  // 选中集合的顺序就是页面上的顺序。
+  const downloadHref = `/api/admin/blogs/download?ids=${encodeURIComponent(
+    selectedOnPage.join(',')
+  )}`;
 
   // 搜索框的「清除」只去掉搜索词，栏目筛选与精选复选框保留（与 /blog 目录一致）。
   const clearHref = (() => {
@@ -383,6 +390,9 @@ export default function AdminArticlesManager({
             >
               设为精选
             </button>
+            <a className="btn btn-secondary admin-dock__btn" href={downloadHref}>
+              下载原文
+            </a>
             <button
               type="button"
               className="btn btn-secondary admin-dock__btn"

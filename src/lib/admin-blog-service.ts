@@ -2,7 +2,8 @@
 // admin-blog-service.ts — 文章管理业务逻辑
 //
 // 与用户端 blog-service 不同：管理端列出**所有**文章（含 ignore=true 软删除）。
-// 提供精选切换、软删除/恢复（ignore 字段）、改栏目。管理端的写路径按「三件套」分档：
+// 提供精选切换、软删除/恢复（ignore 字段）、改栏目，以及批量下载原文的取数
+// （listBlogsForExport，格式化与打包在 admin-blog-export.ts）。管理端的写路径按「三件套」分档：
 //   • 精选切换 / 改栏目 —— 排版操作，无理由、无审计；
 //   • 软删除 —— deleteBlogForAdmin：reason 必填 + 审计 delete_blog + 通知作者；
 //   • 恢复 —— restoreBlog：审计 restore_blog（reason 可选）。
@@ -101,6 +102,39 @@ export async function listAdminBlogs(params: AdminListParams) {
 
   const pages = Math.max(1, Math.ceil(total / perPage));
   return { blogs, total, page, perPage, pages, hasPrev: page > 1, hasNext: page < pages };
+}
+
+/**
+ * 批量下载原文的取数：按传入 id 顺序返回（含已软删文章 —— 管理员选中什么就导出什么）。
+ *
+ * 只读、不筛 `ignore`：删文与下载是两件事，下载入口不该因为「刚好在两步之间被删」
+ * 而静默少一篇。格式化 / 文件名 / 打包都在 admin-blog-export.ts，本函数只管取数。
+ * 找不到的 id 直接跳过（路由按剩余条数决定给 .md 还是 .zip）。
+ */
+export async function listBlogsForExport(ids: string[]) {
+  const rows = await prisma.blog.findMany({
+    where: { id: { in: ids } },
+    select: {
+      id: true,
+      title: true,
+      description: true,
+      createdAt: true,
+      visibility: true,
+      isFeatured: true,
+      likesCount: true,
+      commentsCount: true,
+      author: { select: { username: true } },
+      category: {
+        select: { name: true, parentId: true, parent: { select: { name: true } } },
+      },
+      content: { select: { content: true, updatedAt: true } },
+    },
+  });
+
+  const byId = new Map(rows.map((row) => [row.id, row]));
+  return ids
+    .map((id) => byId.get(id))
+    .filter((row): row is NonNullable<typeof row> => row !== undefined);
 }
 
 /** 设置精选状态。 */

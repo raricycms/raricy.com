@@ -4,14 +4,15 @@
 
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
-- 文件数：150
-- 合计行数：32776（含空行）
+- 文件数：152
+- 合计行数：33035（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
 | `account-service.ts` | 446 | 16 | 账号 / 凭据事实：注册建号、邀请码核销与升级、改密。 |
 | `admin-appeal-service.ts` | 317 | 6 | 申诉列表 + 裁决 |
-| `admin-blog-service.ts` | 262 | 7 | 文章管理业务逻辑 |
+| `admin-blog-export.ts` | 191 | 8 | 文章管理「下载原文」：文件名、YAML front matter 与 ZIP 打包（纯函数） |
+| `admin-blog-service.ts` | 296 | 8 | 文章管理业务逻辑 |
 | `admin-category-service.ts` | 223 | 8 | 栏目管理业务逻辑 |
 | `admin-clipboard-service.ts` | 177 | 6 | 云剪贴板的管理端检索与恢复（**含已软删 / 已隐藏**） |
 | `admin-comment-service.ts` | 109 | 3 | 评论的管理端检索（**含已软删**） |
@@ -60,6 +61,7 @@
 | `comment-markdown.ts` | 49 | 1 | 评论正文的 Markdown → 安全 HTML |
 | `comment-service.ts` | 1056 | 21 | 评论业务逻辑 |
 | `comment-shared.ts` | 27 | 2 | 评论区「纯常量」，供服务端与客户端共享。 |
+| `content-disposition.ts` | 34 | 2 | 文件下载响应头的唯一构造处（ASCII 兜底名 + RFC 5987 真名） |
 | `content-format.ts` | 42 | 8 | 正文语言的**派生标签**与请求值白名单。 |
 | `content-refs.ts` | 370 | 23 | `[@<内容ID>]` 引用语法的**纯逻辑**（识别 / 替换 / 截断） |
 | `credential-auth.ts` | 106 | 3 | 「用户名 + 密码」校验（两个门口共用） |
