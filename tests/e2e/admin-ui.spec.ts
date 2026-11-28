@@ -16,7 +16,8 @@ test.describe('管理面板操作', () => {
     await page.goto('/admin/blogs', { waitUntil: 'domcontentloaded' });
 
     // 与 /blog 目录共用同一个栏目下拉组件：选项是按钮，选中即跳转。
-    const host = page.locator('.blog-category-select');
+    // 只取筛选条里的那个 —— 每篇文章行的操作簇里也有一个同结构的栏目下拉。
+    const host = page.locator('.admin-toolbar .blog-category-select');
     await host.locator('.blog-category-select__toggle').click();
     await host.getByRole('button', { name: SEED_CATEGORY.name, exact: true }).click();
 
