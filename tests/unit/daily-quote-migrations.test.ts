@@ -25,7 +25,7 @@ const CONSTRAINTS_38 = readMigration('38_daily_quote_lifecycle/constraints.sql')
 const SQL_45 = readMigration('45_daily_quote_soft_delete/migration.sql');
 
 describe('300条经典兜底及实际迁移', () => {
-  it('条目不重复、不超100字，逐条保存作者与原文来源', () => {
+  it('条目不重复、不超内容上限，逐条保存作者与原文来源', () => {
     expect(classics).toHaveLength(300);
     expect(new Set(classics.map((quote) => quote.content_key)).size).toBe(300);
     expect(new Set(classics.map((quote) => quote.id)).size).toBe(300);

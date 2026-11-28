@@ -5,6 +5,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: (name: string) =>
 
 import { resetDb, makeUser as makeBareUser, makeBlog, prisma } from '../helpers/db';
 import { createSessionToken } from '@/lib/session';
+import { QUOTE_CONTENT_MAX } from '@/lib/daily-quote';
 import { submitQuote, quoteContentKey, quoteReviewVersion, ensureEditionForDay } from '@/lib/daily-quote-service';
 import { __resetRateLimitStore } from '@/lib/rate-limit';
 import { dayStart, nowForDb, todayStr } from '@/lib/db-time';
@@ -109,7 +110,7 @@ describe('每日一言的HTTP权限、隐私与输入', () => {
     expect(response.headers.get('Cache-Control')).toContain('no-store');
     expect(await response.json()).toMatchObject({ submission: { id: quote.id, status: 'pending' } });
     expect((await (await mine()).json()).submissions).toEqual([expect.objectContaining({ ...changed, id: quote.id, status: 'pending' })]);
-    expect((await edit(body({ ...changed, content: '字'.repeat(101) }, 'PATCH'), ctx(quote.id))).status).toBe(400);
+    expect((await edit(body({ ...changed, content: '字'.repeat(QUOTE_CONTENT_MAX + 1) }, 'PATCH'), ctx(quote.id))).status).toBe(400);
     const admin = await makeUser({ role: 'admin' }); await login(admin.id);
     expect((await reviewCurrent(quote.id, 'approve')).status).toBe(200);
     await login(author.id);

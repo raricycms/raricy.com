@@ -1,5 +1,6 @@
 // 客户端与服务端共用的每日一言词表、长度与展示契约；不引入数据库或 Node 模块。
-export const QUOTE_CONTENT_MAX = 100;
+/** 投稿正文字数上限，按 Unicode 字符计（见 `quoteLength`）；出处另有 100 字上限。 */
+export const QUOTE_CONTENT_MAX = 180;
 export const QUOTE_RESONANCE_FISH = 1;
 export const QUOTE_HISTORY_PAGE_SIZE = 20;
 export const QUOTE_SAVED_PAGE_SIZE = 20;
