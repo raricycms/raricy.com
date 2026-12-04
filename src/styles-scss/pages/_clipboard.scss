@@ -42,9 +42,10 @@
 
   // 搜索和导航区域
   &-navigation {
-    /* 无边框总则：容器轮廓不用描边，层级由卡片色与页面底的明度差承担。 */
+    /* 无边框总则：容器轮廓不用描边，层级由卡片色与页面底的明度差承担。
+       圆角走卡片档（30px），与博客目录 / 通知列表的卡片同一形状语言。 */
     background: var(--color-background-card);
-    border-radius: $radius-large;
+    border-radius: $radius-card;
     padding: $space-4;
     margin-bottom: $space-6;
     
@@ -126,11 +127,14 @@
   
   // 剪贴板项目
   &-item {
-    /* 无边框总则：轮廓交给卡片色与页面底的明度差。 */
+    /* 无边框总则：轮廓交给卡片色与页面底的明度差。
+       圆角走卡片档（30px）；窄屏按博客目录的紧凑列表卡收到 18px（见文件末尾）。 */
     background: var(--color-background-card);
-    border-radius: $radius-large;
+    border-radius: $radius-card;
     padding: $space-4;
-    transition: all $feedback-duration $feedback-easing;
+    /* 只过渡卡片自己的反馈属性。写 `all` 会把 outline 的颜色 / 宽度也带上，
+       聚焦环会从浏览器默认的黑色渐变到品牌色；圆角、内距一旦变化同样会跟着动。 */
+    transition: box-shadow $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing;
     cursor: pointer;
     text-decoration: none;
     color: inherit;
@@ -143,9 +147,11 @@
       background: var(--color-brand-secondary);
     }
     
-    &:focus {
-      outline: 2px solid var(--color-brand-primary);
-      outline-offset: 2px;
+    /* 键盘焦点用品牌光晕，不用 2px 描边：后者在鼠标点选后也会出现，
+       看起来像卡片多了一圈「选中边框」，与无边框总则冲突。 */
+    &:focus-visible {
+      outline: none;
+      box-shadow: var(--shadow-focus-brand);
     }
     
     &__title {
@@ -168,13 +174,17 @@
       max-width: 100%;
       padding: 2px $space-2;
       background: var(--color-background-page);
-      border: 1px solid var(--color-border);
-      border-radius: $radius-small;
+      /* 单行按钮走胶囊档；不再描边 —— 卡内只有这一颗按钮可点，边框会把它读成
+         另一种「小卡片」，与无边框总则冲突。 */
+      border: none;
+      border-radius: $radius-max;
       font-family: inherit;
       font-size: 0.8125rem;
       color: var(--color-text-secondary);
       cursor: pointer;
-      transition: all $feedback-duration $feedback-easing;
+      transition: background-color $feedback-duration $feedback-easing,
+                  color $feedback-duration $feedback-easing,
+                  box-shadow $feedback-duration $feedback-easing;
       user-select: none;
 
       code {
@@ -195,7 +205,12 @@
 
       &:hover {
         background: var(--color-brand-secondary);
-        border-color: var(--color-brand-primary);
+      }
+
+      /* 键盘焦点：品牌光晕，替代浏览器默认的黑色描边。 */
+      &:focus-visible {
+        outline: none;
+        box-shadow: var(--shadow-focus-brand);
       }
     }
   }
@@ -204,7 +219,7 @@
   &-detail {
     /* 无边框总则：轮廓交给卡片色与页面底的明度差。 */
     background: var(--color-background-card);
-    border-radius: $radius-large;
+    border-radius: $radius-card;
     padding: $space-6;
     
     @media (max-width: 768px) {
@@ -359,7 +374,7 @@
   &-form {
     /* 无边框总则：轮廓交给卡片色与页面底的明度差。 */
     background: var(--color-background-card);
-    border-radius: $radius-large;
+    border-radius: $radius-card;
     padding: $space-6;
     
     @media (max-width: 768px) {
@@ -513,6 +528,8 @@
   .clipboard {
     &-item {
       padding: $space-3;
+      /* 窄屏紧凑列表卡：与博客目录 ≤768px 的 18px 同档（docs/frontend-styles.md §3.3）。 */
+      border-radius: 18px;
     }
     
     &-detail {
