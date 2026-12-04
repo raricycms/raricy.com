@@ -47,6 +47,9 @@ interface CattcaInterpreterInstance {
   load(source: string): void;
   run(): Promise<CattcaRunResult>;
   running: boolean;
+  /** 运行预算：嵌入正文时由宿主收紧（见 CattcaBlockView）。 */
+  maxSteps: number;
+  maxOutputChars: number;
 }
 
 /** 第 6 个参数是引擎的钩子对象：`onError` 是独立错误通道（不再靠日志文案前缀判错）。 */
@@ -167,7 +170,7 @@ function remapRevealed(
 
 // ── 组件 ────────────────────────────────────────────────────────────────────
 
-export type Variant = 'story' | 'tool';
+export type Variant = 'story' | 'tool' | 'embed';
 
 export interface CattcaPlayerHandle {
   toggleFullscreen: () => void;
@@ -182,10 +185,13 @@ interface CattcaPlayerProps {
   runId?: number;
   // tool 变体：运行结束/出错时向页面回报状态（“运行完成 / 运行出错”）。
   onStatus?: (text: string, type: 'ready' | 'running' | 'error') => void;
+  /** 单次运行预算；嵌在正文里时收紧，防死循环 / 超长输出卡住读者。 */
+  maxSteps?: number;
+  maxOutputChars?: number;
 }
 
 const CattcaPlayer = forwardRef<CattcaPlayerHandle, CattcaPlayerProps>(function CattcaPlayer(
-  { script, variant = 'story', runId, onStatus },
+  { script, variant = 'story', runId, onStatus, maxSteps, maxOutputChars },
   ref,
 ) {
   const isTool = variant === 'tool';
@@ -580,6 +586,8 @@ const CattcaPlayer = forwardRef<CattcaPlayerHandle, CattcaPlayerProps>(function 
         );
 
         engineRef.current = interpreter;
+        if (maxSteps) interpreter.maxSteps = maxSteps;
+        if (maxOutputChars) interpreter.maxOutputChars = maxOutputChars;
         // 故事内容在 story-service 里已经剥过 frontmatter（contentRaw），这里再剥一次
         // 会把正文里以 `---` 开头的段落误删；只有工具页直接加载 .cattca 文件时才需要剥。
         interpreter.load(isTool ? stripFrontmatter(script ?? '') : (script ?? ''));
@@ -620,7 +628,7 @@ const CattcaPlayer = forwardRef<CattcaPlayerHandle, CattcaPlayerProps>(function 
         setStatus('error');
         onStatus?.('运行出错', 'error');
       });
-  }, [cancelRun, commitPageIndex, flushSegment, onStatus, script, setFollowLatest]);
+  }, [cancelRun, commitPageIndex, flushSegment, maxOutputChars, maxSteps, onStatus, script, setFollowLatest]);
 
   // 运行触发：story 一挂载就跑；tool 等 runId > 0（点「运行脚本」）。
   useEffect(() => {

@@ -108,4 +108,32 @@ describe('Cattca 解释器：命令语义', () => {
     expect(output).toBe('13');
     expect(({} as Record<string, unknown>).polluted).toBeUndefined();
   });
+
+  it('步数预算截住 goto 死循环', async () => {
+    const interpreter = new CattcaInterpreter(
+      () => {},
+      () => {},
+      async () => '',
+      async () => '',
+    );
+    interpreter.maxSteps = 50;
+    interpreter.load('</label a; goto a/>');
+    const result = await interpreter.run();
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('步数超过上限');
+  });
+
+  it('输出预算截住超长正文', async () => {
+    const interpreter = new CattcaInterpreter(
+      () => {},
+      () => {},
+      async () => '',
+      async () => '',
+    );
+    interpreter.maxOutputChars = 5;
+    interpreter.load('一二三四五六七八九十');
+    const result = await interpreter.run();
+    expect(result.ok).toBe(false);
+    expect(result.error).toContain('输出超过上限');
+  });
 });

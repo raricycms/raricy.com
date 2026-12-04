@@ -436,3 +436,100 @@
   font-size: 0.85rem;
   line-height: 1.6;
 }
+
+// ── 互动小说块 `<cattca>` ────────────────────────────────────────────────────
+// 卡片 / 闸门 / 播放器三种形态共用一套外层；播放器内部的样式仍由
+// pages/_cattca-reader.scss 负责，这里只覆写正文里的高度与焦点。
+.reactive-cattca {
+  margin: 1.5em 0;
+  padding: 1rem 1.1rem;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: var(--color-background-card);
+  color: var(--color-text-primary);
+}
+
+.reactive-cattca__head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.reactive-cattca__badge {
+  padding: 0.1rem 0.55rem;
+  border-radius: 999px;
+  background: var(--color-background-subtle);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  letter-spacing: 0.08em;
+}
+
+.reactive-cattca__title {
+  font-weight: 600;
+}
+
+.reactive-cattca__note {
+  margin: 0.6rem 0 0;
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
+  line-height: 1.7;
+}
+
+.reactive-cattca__start {
+  margin-top: 0.9rem;
+  padding: 0.45rem 1.1rem;
+  border: 1px solid var(--color-brand-primary);
+  border-radius: 999px;
+  background: var(--color-brand-primary);
+  color: #fff;
+  font: inherit;
+  cursor: pointer;
+
+  &:hover {
+    filter: brightness(1.05);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+.reactive-cattca__loading {
+  margin: 1.5em 0;
+  padding: 1rem 1.1rem;
+  border: 1px dashed var(--color-border);
+  border-radius: 12px;
+  color: var(--color-text-secondary);
+  font-size: 0.95rem;
+}
+
+// 播放器形态去掉卡片外壳，让正文撑满内容列；高度给分页器一个稳定测量值。
+.reactive-cattca--player {
+  padding: 0;
+  border: 0;
+  background: transparent;
+}
+
+.reactive-cattca--player .cattca-reader {
+  height: clamp(360px, 58vh, 640px);
+  min-height: 360px;
+}
+
+.reactive-cattca--player .cattca-reader:focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
+}
+
+@media (max-width: 640px) {
+  .reactive-cattca {
+    margin: 1.25em 0;
+    padding: 0.85rem;
+  }
+
+  .reactive-cattca--player .cattca-reader {
+    height: clamp(340px, 70vh, 560px);
+    min-height: 340px;
+  }
+}

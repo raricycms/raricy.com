@@ -49,6 +49,7 @@ import {
 import {
   Bold,
   Blocks,
+  BookOpen,
   ChevronDown,
   Code,
   Columns2,
@@ -649,6 +650,17 @@ export default function Toolbar({
               >
                 <Redo2 size={15} strokeWidth={2} aria-hidden="true" />
                 <span className="md-toolbar__menu-label">重做</span>
+              </MenuButton>
+              <MenuButton
+                role="menuitem"
+                title="插入互动小说块：正文里会按 Cattca 脚本运行，语法见 /tool/cattca-guide"
+                onRun={() => {
+                  run(cmd.insertText('<cattca>\n\n</cattca>'));
+                  closeMenu(false);
+                }}
+              >
+                <BookOpen size={15} strokeWidth={2} aria-hidden="true" />
+                <span className="md-toolbar__menu-label">互动小说块</span>
               </MenuButton>
               <MenuButton
                 role="menuitem"

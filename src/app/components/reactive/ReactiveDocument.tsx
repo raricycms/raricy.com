@@ -4,7 +4,9 @@ import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type Mous
 import type { LocalDocumentViewProps, LocalHostRenderer } from 'reactive-md/react/unstyled';
 import CompiledDocumentView from './CompiledDocumentView';
 import { SiteEmbedView } from './SiteEmbedView';
+import { CattcaBlockView } from './CattcaBlockView';
 import ImageZoom, { type ImageZoomSource } from './ImageZoom';
+import { CATTCA_TAG } from '@/lib/reactive/host-components';
 
 interface ReactiveDocumentProps extends Pick<
   LocalDocumentViewProps, 'document' | 'hostData' | 'mode' | 'staticFirst' | 'locale'
@@ -19,7 +21,13 @@ export default function ReactiveDocument({
   ...props
 }: ReactiveDocumentProps) {
   const hostRenderer = useCallback<LocalHostRenderer>(
-    (node, data, context) => SiteEmbedView(node, data, context, { preview }),
+    (node, data, context) => {
+      // 作者写的 `<cattca>` 与站内引用合成的 `site-embed` 共用宿主渲染入口。
+      if (node.name === CATTCA_TAG) {
+        return <CattcaBlockView node={node} mode={context.mode} preview={preview} />;
+      }
+      return SiteEmbedView(node, data, context, { preview });
+    },
     [preview]
   );
 

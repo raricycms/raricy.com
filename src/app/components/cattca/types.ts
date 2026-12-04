@@ -34,7 +34,7 @@ export interface InputPending {
 export type ReaderPending = ChoicePending | InputPending;
 
 export interface ReaderProps {
-  variant: 'story' | 'tool';
+  variant: 'story' | 'tool' | 'embed';
   status: ReaderStatus;
   pages: ReaderPage[];
   pageIndex: number;

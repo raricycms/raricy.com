@@ -17,6 +17,10 @@ export class CattcaInterpreter {
     this.choiceCb = choiceCb || (async (opts) => opts[0] );
     this.delimiters = delimiters;
     this.onError = typeof hooks.onError === 'function' ? hooks.onError : null;
+    // 运行预算：宿主要收紧时在 new 之后、load 之前改这两个值（load 不重置它们）。
+    // 步数防死循环，输出字符防一次 apply / 文本把读者内存打满。
+    this.maxSteps = CattcaInterpreter.DEFAULT_MAX_STEPS;
+    this.maxOutputChars = CattcaInterpreter.DEFAULT_MAX_OUTPUT_CHARS;
     this.reset();
   }
 
@@ -29,6 +33,8 @@ export class CattcaInterpreter {
     this.lines = [];
     this.source = "";
     this._exprCache = new Map();
+    this._steps = 0;
+    this._outputChars = 0;
   }
 
   load(source) {
@@ -43,6 +49,12 @@ export class CattcaInterpreter {
 
   /** Cattca 指令关键字：只有 `</` 后面跟这些词才当成指令块开始（R3-593）。 */
   static COMMAND_KEYWORDS = new Set(['let', 'set', 'label', 'goto', 'exit', 'if', 'log', 'apply', 'input', 'random']);
+
+  /** 单次运行的默认预算：远高于现有故事（最大约 1,000 步），又能截住死循环。 */
+  static DEFAULT_MAX_STEPS = 100000;
+
+  /** 单次运行的输出字符上限：约 2M 字符，超过按错误终止，不继续吃内存。 */
+  static DEFAULT_MAX_OUTPUT_CHARS = 2000000;
 
   static escapeRegExp(str) {
     return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
@@ -283,13 +295,26 @@ export class CattcaInterpreter {
   //  Execution
   // =========================================================================
 
+  /** 输出正文并计入预算。超限抛错，由 run() 的 catch 通道落成结构化错误。 */
+  emit(text) {
+    const value = String(text ?? '');
+    const limit = Number.isFinite(this.maxOutputChars) && this.maxOutputChars > 0
+      ? this.maxOutputChars
+      : CattcaInterpreter.DEFAULT_MAX_OUTPUT_CHARS;
+    if (this._outputChars + value.length > limit) {
+      throw new Error('脚本输出超过上限（' + limit + ' 字符）');
+    }
+    this._outputChars += value.length;
+    this.outputCb(value);
+  }
+
   async execute(line) {
     if (this.pointer < 0 || this.pointer >= this.lines.length) { this.running = false; return; }
 
     // 文本行：直接输出
     if (line.type === 'text') {
       const txt = line.content;
-      if (txt != null && txt !== '') this.outputCb(txt);
+      if (txt != null && txt !== '') this.emit(txt);
       return;
     }
 
@@ -375,7 +400,7 @@ export class CattcaInterpreter {
 
       // ---- apply ----
       case 'apply':
-        this.outputCb(String(this.evalExpr(after)));
+        this.emit(this.evalExpr(after));
         return;
 
       // ---- input text ----
@@ -490,9 +515,18 @@ export class CattcaInterpreter {
    */
   async run() {
     this.running = true;
+    this._steps = 0;
+    this._outputChars = 0;
+    const stepLimit = Number.isFinite(this.maxSteps) && this.maxSteps > 0
+      ? this.maxSteps
+      : CattcaInterpreter.DEFAULT_MAX_STEPS;
     while (this.running && this.pointer < this.lines.length) {
       const cur = this.lines[this.pointer];
       try {
+        // 预算在每条命令前扣：`goto` 死循环会停在这里，而不是把标签页卡死。
+        if (++this._steps > stepLimit) {
+          throw new Error('脚本执行步数超过上限（' + stepLimit + ' 步），可能存在死循环');
+        }
         await this.execute(cur);
       } catch (err) {
         const message = err && err.message ? err.message : String(err);

@@ -18,6 +18,8 @@ import type { ReactNode } from 'react';
 import type { LocalDocument, LocalNode } from 'reactive-md';
 import type { LocalDocumentViewProps, LocalRenderContext } from 'reactive-md/react';
 import CompiledDocumentView from './CompiledDocumentView';
+import { renderCattcaStatic } from './cattca-static';
+import { CATTCA_TAG } from '@/lib/reactive/host-components';
 import type {
   SiteEmbedData,
   SiteEmbedKind,
@@ -386,6 +388,8 @@ export function renderSiteEmbedStatic(
   ctx: LocalRenderContext
 ): ReactNode {
   void ctx;
+  // 内联剪贴板等静态子文档也用这个渲染器；`<cattca>` 在只读路径统一给说明卡。
+  if (node.name === CATTCA_TAG) return renderCattcaStatic(node);
   const resolved = resolveSiteEmbed(node, data);
   if (resolved.status !== 'ready') return <SiteEmbedStatus status={resolved.status} />;
 

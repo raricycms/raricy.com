@@ -22,6 +22,7 @@ import {
   useState,
   type CSSProperties,
   type FormEvent,
+  type MouseEvent,
 } from 'react';
 import {
   BookOpen,
@@ -74,6 +75,7 @@ export default function CattcaReader({
   onRelayout,
 }: ReaderProps) {
   const stageRef = useRef<HTMLDivElement>(null);
+  const rootRef = useRef<HTMLDivElement>(null);
   const choiceListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pageInputRef = useRef<HTMLInputElement>(null);
@@ -322,6 +324,17 @@ export default function CattcaReader({
     onPageChange(spread ? spreadStart(total - 1, true) : total - 1);
   }, [onPageChange, total, spread]);
 
+  /**
+   * 嵌入式阅读器点击正文时把焦点交给本块，键盘翻页才有落点。
+   * 输入框、按钮和链接上的点击不抢焦点（否则输入框会失焦）。
+   */
+  const focusReader = useCallback((event: MouseEvent<HTMLDivElement>) => {
+    const target = event.target as HTMLElement | null;
+    if (!target || isTypingTarget(target)) return;
+    if (target.closest('button, a, input, textarea, select')) return;
+    rootRef.current?.focus({ preventScroll: true });
+  }, []);
+
   // 键盘：←/→ 翻页；选项里 1–9 选择；Shift 加速；Ctrl 单独按一下补完本段。
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
@@ -412,16 +425,19 @@ export default function CattcaReader({
       ctrlDirtyRef.current = false;
     };
 
-    window.addEventListener('keydown', onKeyDown);
-    window.addEventListener('keyup', onKeyUp);
-    window.addEventListener('pointerdown', markCtrlDirty, true);
-    window.addEventListener('wheel', onWheel, { passive: true });
+    // story / tool 仍挂在 window 上（整页只有这一个阅读器）；embed 挂在根节点上，
+    // 避免一篇文章里的互动块抢走全页的 ←/→，也避免多个块同时翻页。
+    const eventTarget: EventTarget = variant === 'embed' && rootRef.current ? rootRef.current : window;
+    eventTarget.addEventListener('keydown', onKeyDown as EventListener);
+    eventTarget.addEventListener('keyup', onKeyUp as EventListener);
+    eventTarget.addEventListener('pointerdown', markCtrlDirty, true);
+    eventTarget.addEventListener('wheel', onWheel as EventListener, { passive: true });
     window.addEventListener('blur', onBlur);
     return () => {
-      window.removeEventListener('keydown', onKeyDown);
-      window.removeEventListener('keyup', onKeyUp);
-      window.removeEventListener('pointerdown', markCtrlDirty, true);
-      window.removeEventListener('wheel', onWheel);
+      eventTarget.removeEventListener('keydown', onKeyDown as EventListener);
+      eventTarget.removeEventListener('keyup', onKeyUp as EventListener);
+      eventTarget.removeEventListener('pointerdown', markCtrlDirty, true);
+      eventTarget.removeEventListener('wheel', onWheel as EventListener);
       window.removeEventListener('blur', onBlur);
     };
   }, [
@@ -465,7 +481,13 @@ export default function CattcaReader({
     .join(' ');
 
   return (
-    <div className={rootClass}>
+    <div
+      ref={rootRef}
+      className={rootClass}
+      // 嵌在文章里时键盘事件只挂在本块上：不给整页抢 ←/→，多个块也不会一起翻页。
+      tabIndex={variant === 'embed' ? 0 : undefined}
+      onMouseDown={variant === 'embed' ? focusReader : undefined}
+    >
       <span className="cattca-reader__sr-only" aria-live="polite">
         {total > 0 ? `第 ${pageIndex + 1} 页，共 ${total} 页` : ''}
       </span>
@@ -527,7 +549,7 @@ export default function CattcaReader({
         )}
 
         <div className="cattca-reader__toolbar-group">
-          {variant === 'story' && !fullscreen && (
+          {variant !== 'tool' && !fullscreen && (
             <button
               type="button"
               className="cattca-reader__text-btn"

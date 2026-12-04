@@ -49,8 +49,9 @@ import { LocalDocumentView } from 'reactive-md/react/unstyled';
 import 'reactive-md/screen.css';
 
 import { InlineClipboardDocument, renderSiteEmbedStatic } from '@/app/components/reactive/site-embed-static';
+import { renderCattcaStatic } from '@/app/components/reactive/cattca-static';
 import { expandClientReferences, createClientReferenceReader } from '@/lib/reactive/client-compile';
-import { REACTIVE_COMPILE_OPTIONS } from '@/lib/reactive/host-components';
+import { REACTIVE_COMPILE_OPTIONS, CATTCA_TAG } from '@/lib/reactive/host-components';
 import type { SiteEmbedData, SiteHostData } from '@/lib/reactive/ref-types';
 import { isAllowedReactiveImage, reactiveUrlPolicy } from '@/lib/reactive/url-policy';
 import { MAX_REF_CONCURRENCY, createConcurrencyLimiter } from '@/lib/content-refs';
@@ -552,6 +553,8 @@ export async function renderStaticMarkup(input: ReactiveStaticMarkupInput): Prom
           hostData,
           hostRenderer: (node, data, ctx) => {
             const record = data as Partial<SiteEmbedData> | undefined;
+            // 互动小说块导出成只读说明卡：导出件不带引擎，也不能把脚本源码贴出去。
+            if (node.name === CATTCA_TAG) return renderCattcaStatic(node);
             // 内联的子剪贴板：用同一份静态渲染表面，但把导出的图片解析器传下去 ——
             // 子图 URL 保持原样（策略可校验），预取的 data URL 只在渲染那一刻替换。
             if (

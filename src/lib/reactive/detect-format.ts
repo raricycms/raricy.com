@@ -55,6 +55,8 @@ function collectEvidence(source: string, result: LocalCompileResult, analysis?: 
     while (nodes.length) {
       const node = nodes.pop()!;
       if (node.type === 'component' && node.name) evidence.add('component:' + node.name);
+      // 宿主组件（如 <cattca>）不在内置组件目录里，但同样是增强语法：只含它也要算 reactive。
+      if (node.type === 'hostComponent' && node.name) evidence.add('component:' + node.name);
       if (node.type === 'interpolation') evidence.add('interpolation');
       if (node.children) nodes.push(...node.children);
     }
