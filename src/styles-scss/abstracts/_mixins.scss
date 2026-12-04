@@ -286,6 +286,7 @@
 /// ⚠️ 卡片选择器要是**滚动容器里那一格**，且中间不能再套会让位移撑大可滚区域的元素。
 /// `.modal-overlay` 的用户因此把位移放在 `.modal-content` 上、由 `.modal-dialog`
 /// 用 `overflow: clip` 裁掉 —— 位移撑出的可滚区域会让挂载时的自动聚焦把整层滚到底，
+/// 而裁切框本身必须撑到视口底部（否则卡片从裁切框下沿、也就是画面中部露头），
 /// 详见 components/_modal.scss。
 ///
 /// 遮罩动的是容器自己的 `background-color`（`modal-scrim-in`），不是 opacity ——

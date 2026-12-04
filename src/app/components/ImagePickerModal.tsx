@@ -49,7 +49,8 @@ export default function ImagePickerModal({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   useEffect(() => {

@@ -124,7 +124,8 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
   }, []);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // 切标签（含首次）时取数：结果已在缓存里就瞬开，不闪加载态

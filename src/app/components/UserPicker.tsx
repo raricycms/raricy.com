@@ -55,7 +55,8 @@ export default function UserPicker({
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // 搜索（带防抖）。query 为空时也请求一次 —— 服务端会返回最近注册的一批，

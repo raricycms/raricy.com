@@ -39,7 +39,8 @@ export default function ChatSearchModal({
   const reqSeqRef = useRef(0);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
+    inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // 防抖搜索（与 NewChatModal 同一套写法：条件变化回第 1 页）
