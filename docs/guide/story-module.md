@@ -169,4 +169,4 @@ instance/stories/
 
 Cattca 使用 `</.../>` 作为控制分隔符。变量用 `</let>` / `</set>` 声明，流程用 `</goto>` / `</if>` / `</label>` 控制，交互用 `</input text>` / `</input case>` 获取用户输入。
 
-详见 `public/static/js/cattca.js` 中的 `CattcaInterpreter` 类。
+详见 `public/static/js/cattca.js` 中的 `CattcaInterpreter` 类。表达式求值在 `public/static/js/cattca-expr.js`：只解释 `cattca-syntax.md` 列出的子集，不使用 `new Function`；属性访问、函数调用与全局对象在解析期即失败，`apply` / `log` 回退为原文，`if` 报「无法求值」。

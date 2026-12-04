@@ -1,3 +1,5 @@
+import { compileCattcaExpression } from './cattca-expr.js';
+
 export class CattcaInterpreter {
   /**
    * @param outputCb  正文输出
@@ -19,8 +21,9 @@ export class CattcaInterpreter {
   }
 
   reset() {
-    this.vars = {};
-    this.labels = {};
+    // 变量 / 标签表用 null 原型：`__proto__` 之类名字只是普通键，不会碰到原型链。
+    this.vars = Object.create(null);
+    this.labels = Object.create(null);
     this.pointer = 0;
     this.running = true;
     this.lines = [];
@@ -114,6 +117,11 @@ export class CattcaInterpreter {
       }
     }
     return null;
+  }
+
+  /** 用自己的属性判断，避免 `__proto__` / `hasOwnProperty` 这类键的干扰。 */
+  static hasKey(object, key) {
+    return Object.prototype.hasOwnProperty.call(object, key);
   }
 
   /**
@@ -235,49 +243,36 @@ export class CattcaInterpreter {
   //  Expression evaluation
   // =========================================================================
 
+  /**
+   * 求值一个表达式。语法 / 求值失败时**回退原文**，与旧实现一致：
+   * `apply` / `log` 会把原文当文字输出，`if` 随后按「无法求值」抛错。
+   *
+   * 求值器在 `cattca-expr.js`：只解释语法文档列出的子集，不再用 new Function。
+   * 缓存只按表达式文本区分（AST 与变量无关），变量表在调用时传入。
+   */
   evalExpr(expr) {
     if (expr == null) return null;
     expr = String(expr).trim();
     if (expr === '') return '';
 
-    // 字符串字面量
-    if ((expr[0] === '"' && expr[expr.length - 1] === '"') ||
-        (expr[0] === "'" && expr[expr.length - 1] === "'")) {
-      return expr.slice(1, -1).replace(/\\n/g, '\n').replace(/\\r/g, '\r').replace(/\\t/g, '\t');
-    }
-
-    // 数字
-    if (/^-?\d+(?:\.\d+)?$/.test(expr)) return Number(expr);
-
-    // 布尔 / null
-    if (expr === 'true') return true;
-    if (expr === 'false') return false;
-    if (expr === 'null') return null;
-
-    // 纯变量名
-    if (/^[A-Za-z_][A-Za-z0-9_]*$/.test(expr) && this.vars.hasOwnProperty(expr)) {
-      return this.vars[expr];
-    }
-
-    // 编译表达式（带缓存）
-    const argNames = Object.keys(this.vars).sort();
-    const cacheKey = expr + '\0' + argNames.join(',');
-    let fn = this._exprCache.get(cacheKey);
-    if (!fn) {
+    let compiled = this._exprCache.get(expr);
+    if (compiled === undefined) {
       try {
-        fn = new Function(...argNames, '"use strict"; return (' + expr + ');');
+        compiled = compileCattcaExpression(expr);
       } catch (_) {
-        fn = null; // 编译失败，走 fallback
+        compiled = null; // 语法不支持，走 fallback
       }
-      this._exprCache.set(cacheKey, fn);
+      if (this._exprCache.size >= 512) {
+        this._exprCache.delete(this._exprCache.keys().next().value);
+      }
+      this._exprCache.set(expr, compiled);
     }
 
-    if (fn) {
+    if (compiled) {
       try {
-        const argVals = argNames.map(k => this.vars[k]);
-        return fn(...argVals);
+        return compiled(this.vars);
       } catch (_) {
-        // 运行时求值失败，走 fallback
+        // 变量未定义 / 数值运算失败：走 fallback
       }
     }
 
@@ -311,7 +306,7 @@ export class CattcaInterpreter {
       // ---- let ----
       case 'let': {
         const eqIdx = CattcaInterpreter.findTopLevelChar(after, '=');
-        // 变量名必须是合法标识符：否则 new Function 编译失败会静默回退原文，
+        // 变量名必须是合法标识符：否则表达式求值回退原文，
         // 后续 if 条件拿到非空字符串就恒真（R3-591）。
         const rawName = (eqIdx === -1 ? after : after.slice(0, eqIdx)).trim();
         if (!/^[A-Za-z_][A-Za-z0-9_]*$/.test(rawName)) {
@@ -322,8 +317,6 @@ export class CattcaInterpreter {
         } else {
           const expr = after.slice(eqIdx + 1).trim();
           this.vars[rawName] = this.evalExpr(expr);
-          // 变量集合变了，清缓存
-          this._exprCache.clear();
         }
         return;
       }
@@ -334,7 +327,7 @@ export class CattcaInterpreter {
         if (eqIdx === -1) throw new Error('set 缺少 =');
         const name = after.slice(0, eqIdx).trim();
         const expr = after.slice(eqIdx + 1).trim();
-        if (!this.vars.hasOwnProperty(name)) throw new Error('变量未声明：' + name);
+        if (!CattcaInterpreter.hasKey(this.vars, name)) throw new Error('变量未声明：' + name);
         this.vars[name] = this.evalExpr(expr);
         return;
       }
@@ -346,7 +339,7 @@ export class CattcaInterpreter {
       // ---- goto ----
       case 'goto': {
         let label = after.replace(/;+\s*$/, '').replace(/^['"]|['"]$/g, '');
-        if (this.labels.hasOwnProperty(label)) {
+        if (CattcaInterpreter.hasKey(this.labels, label)) {
           this.pointer = this.labels[label];
         } else {
           this.logCb('goto 未找到标签：' + label);
@@ -390,7 +383,7 @@ export class CattcaInterpreter {
         const rest = after;
         if (rest.startsWith('text ')) {
           const name = rest.slice(5).trim();
-          if (!this.vars.hasOwnProperty(name)) throw new Error('变量未声明：' + name);
+          if (!CattcaInterpreter.hasKey(this.vars, name)) throw new Error('变量未声明：' + name);
           this.vars[name] = String(await this.inputCb(name));
           return;
         }
@@ -447,7 +440,7 @@ export class CattcaInterpreter {
 
         const varName = after.slice(0, eqIdx).trim();
         const rangeStr = after.slice(eqIdx + 1).trim();
-        if (!this.vars.hasOwnProperty(varName)) throw new Error('变量未声明：' + varName);
+        if (!CattcaInterpreter.hasKey(this.vars, varName)) throw new Error('变量未声明：' + varName);
 
         // 在顶层空格处切成两段 min/max。表达式本身可以含空格（如 `1 + 2`），
         // 旧实现只按第一个顶层空格切，遇空格即失败（R3-592）。这里逐个候选切点
