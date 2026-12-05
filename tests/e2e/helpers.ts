@@ -175,8 +175,7 @@ export async function loginViaApi(page: Page, username: string) {
 /**
  * 邀请注册使用一次性邀请码。
  *
- * 【2026-11-07 P01 起不再走网页 /zhh】网页发码入口已关闭（410），邀请码只由运维 CLI
- * 签发。e2e 作为测试夹具需要真实的一次性码，因此**直连本轮 E2E 库**插一枚：
+ * 这里直连本轮 E2E 库构造运维码夹具，独立于成员签发资格与周额度。
  * 码的形状与 `src/lib/invite-code.ts` 完全一致（64 位随机 → base62 右填到 12 位），
  * 注册接口仍走真实 HTTP（这才是被测链路）。生产路径不经过这里。
  * 注意：**不能 import `src/lib/invite-code`** —— 它拖着 `@/lib/db`，而在 Playwright

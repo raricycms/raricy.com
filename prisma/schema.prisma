@@ -132,6 +132,7 @@ model User {
   appeals               AdminActionAppeal[] @relation("AppealAppellant")
   appealsDecided        AdminActionAppeal[] @relation("AppealDecider")
   invitesUsed           InviteCode[]
+  invitesIssued         InviteCode[] @relation("InviteIssuer")
   bansReceived          UserBan[]           @relation("BanUser")
   bansIssued            UserBan[]           @relation("BanAdmin")
   bansLifted            UserBan[]           @relation("BanLifter")
@@ -317,9 +318,14 @@ model InviteCode {
   isUsed    Boolean?  @default(false) @map("is_used")
   createdAt DateTime? @map("created_at")
   usedBy    String?   @map("used_by")
+  issuedBy  String?   @map("issued_by")
+  expiresAt DateTime? @map("expires_at")
+  revokedAt DateTime? @map("revoked_at")
 
-  usedByUser User? @relation(fields: [usedBy], references: [id])
+  usedByUser   User? @relation(fields: [usedBy], references: [id])
+  issuedByUser User? @relation("InviteIssuer", fields: [issuedBy], references: [id], onDelete: Restrict)
 
+  @@index([issuedBy, createdAt], map: "ix_invite_codes_issuer_created")
   @@map("invite_codes")
 }
 

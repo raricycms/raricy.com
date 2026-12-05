@@ -10,6 +10,7 @@ import {
   FilePen,
   FileText,
   Heart,
+  Ticket,
   Megaphone,
   MessageCircle,
   Scale,
@@ -68,6 +69,7 @@ export default async function AdminDashboardPage() {
   const quickLinks = [
     { href: '/admin/blogs', label: '文章管理', icon: FilePen },
     { href: '/admin/users', label: '用户管理', icon: Users },
+    { href: '/admin/invites', label: '邀请码管理', icon: Ticket },
     { href: '/admin/logs', label: '日志检索', icon: ClipboardList },
     { href: '/audit', label: '操作日志', icon: Scale },
     ...(owner

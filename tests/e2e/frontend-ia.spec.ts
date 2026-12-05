@@ -73,6 +73,56 @@ test('顶栏用户菜单：Esc 关闭并把焦点还给触发钮', async ({ page
   await expect(toggle, 'Esc 关闭后焦点必须回到触发钮').toBeFocused();
 });
 
+test('从头像菜单生成并复制邀请码，可供新账号注册一次', async ({ page, request, isMobile, browserName }) => {
+  await loginViaApi(page, SEED_USERS.inviter.username);
+  await page.goto('/');
+  await page.waitForFunction(() => typeof (window as any).updateNotificationCount === 'function');
+  if (isMobile) await page.locator('.site-navbar-toggler').click();
+  await page.locator('#userDropdownToggle').click();
+  await page.locator('#userDropdownMenu a[href="/invites"]').click();
+  await expect(page).toHaveURL('/invites');
+
+  const generate = page.getByRole('button', { name: '生成邀请码' });
+  await waitForHydrated(page, 'section[aria-labelledby="invite-quota"] button');
+  const issued = page.waitForResponse((response) => response.url().endsWith('/api/invites') && response.request().method() === 'POST');
+  await generate.click();
+  expect((await issued).status()).toBe(201);
+
+  const copy = page.getByRole('button', { name: '复制', exact: true });
+  const activeRow = page.locator('main li').filter({ has: copy }).first();
+  const code = await activeRow.locator('code').innerText();
+  expect(code).toMatch(/^[0-9A-Za-z]{12}$/);
+  if (browserName === 'webkit') {
+    // WebKit 在页面脚本里读取剪贴板需要额外的用户操作。检查浏览器实际完成的写入。
+    await page.evaluate(() => {
+      const write = navigator.clipboard.writeText.bind(navigator.clipboard);
+      navigator.clipboard.writeText = async (text) => {
+        await write(text);
+        document.documentElement.dataset.copiedInvite = text;
+      };
+    });
+  } else {
+    await page.context().grantPermissions(['clipboard-read', 'clipboard-write']);
+  }
+  await activeRow.getByRole('button', { name: '复制' }).click();
+  if (browserName === 'webkit') {
+    await expect(page.locator('html')).toHaveAttribute('data-copied-invite', code);
+  } else {
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  }
+
+  const tag = uniqueTag();
+  const registration = await request.post('/api/auth/register', { data: {
+    username: `inv_${tag}`, email: `${tag}@e2e.local`, password: SEED_PASSWORD, invite_code: code,
+  } });
+  expect(registration.status()).toBe(200);
+  expect(await registration.json()).toMatchObject({ user: { role: 'core' } });
+  await page.reload();
+  const usedRow = page.locator('main li').filter({ has: page.getByText(code, { exact: true }) });
+  await expect(usedRow).toBeVisible();
+  await expect(usedRow.getByRole('button', { name: '复制' })).toHaveCount(0);
+});
+
 test('设置按任务分组，外观直达对应商品，旧市场锚点兼容', async ({ page }) => {
   await registerFreshUser(page, { core: true });
   await page.goto('/settings');

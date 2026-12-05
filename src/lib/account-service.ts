@@ -17,7 +17,7 @@ import { hashPassword, verifyPassword } from './password';
 import { allowPasswordAttempt } from './password-budget';
 import { kickUser } from './chat-bus';
 import { kickTopbarUser } from './topbar-bus';
-import { INVITE_CODE_LENGTH } from './invite-code';
+import { activeInviteAt, INVITE_CODE_LENGTH } from './invite-code';
 import type { Prisma } from '@prisma/client';
 
 // ── 输入校验（对齐 verify_username / verify_email）──────────────────────────
@@ -138,49 +138,23 @@ export async function registerUser(input: RegisterInput): Promise<RegisterResult
 
   if (!inviteCode) return { ok: false, code: 400, message: '请填写邀请码' };
 
-  // 邀请码必填：预检不代替事务内的原子占用。
-  //
-  // 这里只做「格式 + 存在性」的预检以便尽早返回错误；**真正的占用是在下方事务里用
-  // updateMany(where isUsed:false) 原子完成的**（与 verifyInviteAndUpgrade 同款）。
-  // 不能依赖此处的读结果做占用判断 —— 读在事务外，两个并发注册会同时读到 isUsed=false，
-  // 若事务内只按 id 无条件 update，一个一次性邀请码就能兑出两个 core（已实测复现）。
-  const role = 'core';
-  // 邀请码的原子占用通过回调交给内核执行 —— 内核里因此没有一行邀请码语义。
-  // 收成常量是因为闭包里 TS 不保留对 let 的收窄。
-  // 【为什么不需要「撤销」回调】占用与建号在**同一个事务**里：回调抛错（被另一个并发
-  // 注册抢先）或建号失败，整个事务一起回滚，码自己就回到未用状态 —— 不存在「占用了
-  // 但号没建成」的中间态，也就没有要单独撤销的东西。
-  let beforeCommit: ((tx: Prisma.TransactionClient, userId: string) => Promise<void>) | undefined;
-  if (inviteCode) {
-    if (inviteCode.length !== INVITE_CODE_LENGTH) {
-      return { ok: false, code: 400, message: '邀请码错误' };
-    }
-    const record = await prisma.inviteCode.findUnique({ where: { code: inviteCode } });
-    if (!record || record.isUsed) {
-      return { ok: false, code: 400, message: '邀请码错误' };
-    }
-    const code = inviteCode;
-    // 原子占用邀请码（与 verifyInviteAndUpgrade 同款）：
-    // 条件里必须带 isUsed:false —— 并发时只有一个事务能把 count 拿到 1，
-    // 另一个拿到 0 并在此抛错回滚，从而杜绝「一码兑两号」。
-    beforeCommit = async (tx, userId) => {
-      const claimed = await tx.inviteCode.updateMany({
-        where: { code, isUsed: false },
-        data: { isUsed: true, usedBy: userId },
-      });
-      if (claimed.count === 0) {
-        throw new InviteCodeRaceError();
-      }
-    };
+  // 预检省去无效码的密码哈希。建号事务内重新核销，确保撤回、到期和并发使用都能生效。
+  if (inviteCode.length !== INVITE_CODE_LENGTH || !await prisma.inviteCode.findFirst({
+    where: { code: inviteCode, ...activeInviteAt(nowForDb()) },
+    select: { id: true },
+  })) {
+    return { ok: false, code: 400, message: '邀请码错误' };
   }
 
   const r = await createUserAccount({
     username,
     email,
     password,
-    role,
+    role: 'core',
     remoteRequiredLabel: '注册',
-    beforeCommit,
+    beforeCommit: async (tx, userId) => {
+      if (!await claimInvite(tx, inviteCode, userId)) throw new InviteCodeRaceError();
+    },
   });
 
   if (!r.ok) {
@@ -410,37 +384,26 @@ export interface AuthenticResult {
   message: string;
 }
 
-/**
- * 邀请码验证：
- *   • 校验：长度必须为 12，且邀请码存在且未被使用；否则 '邀请码无效'
- *   • 标记已用：写 isUsed / usedBy（用 updateMany + isUsed:false 兜住并发）
- *   • 角色升级：仅当当前仍为普通用户（role === 'user'）时升级为 'core'
- */
+async function claimInvite(tx: Prisma.TransactionClient, code: string, userId: string) {
+  const { count } = await tx.inviteCode.updateMany({
+    where: { code, ...activeInviteAt(nowForDb()) },
+    data: { isUsed: true, usedBy: userId },
+  });
+  return count === 1;
+}
+
+/** 补码与角色升级在同一事务中提交。 */
 export async function verifyInviteAndUpgrade(userId: string, code: string): Promise<AuthenticResult> {
   // 长度必须恰为 INVITE_CODE_LENGTH（生成侧恒产 12 位，见 invite-code.ts 的常量）
   if (code.length !== INVITE_CODE_LENGTH) {
     return { ok: false, code: 400, message: '邀请码无效' };
   }
 
-  const record = await prisma.inviteCode.findUnique({ where: { code } });
-  if (!record || record.isUsed) {
-    return { ok: false, code: 400, message: '邀请码无效' };
-  }
-
-  // 标记已用（并发安全：仅当仍未使用时才成功）
-  const marked = await prisma.inviteCode.updateMany({
-    where: { code, isUsed: false },
-    data: { isUsed: true, usedBy: userId },
+  const claimed = await prisma.$transaction(async (tx) => {
+    if (!await claimInvite(tx, code, userId)) return false;
+    await tx.user.updateMany({ where: { id: userId, role: 'user' }, data: { role: 'core' } });
+    return true;
   });
-  if (marked.count === 0) {
-    return { ok: false, code: 400, message: '邀请码无效' };
-  }
-
-  // 仅当仍为普通用户（role === 'user'）时升级为核心用户：管理员/站长不会被降级
-  await prisma.user.updateMany({
-    where: { id: userId, role: 'user' },
-    data: { role: 'core' },
-  });
-
+  if (!claimed) return { ok: false, code: 400, message: '邀请码无效' };
   return { ok: true, code: 200, message: '验证成功' };
 }

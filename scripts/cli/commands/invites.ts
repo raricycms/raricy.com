@@ -64,7 +64,7 @@ export const inviteCommands: CommandSpec[] = [
           type: 'select' as const,
           choices: [
             { value: 'all', label: '全部' },
-            { value: 'unused', label: '仅未使用', hint: '这些还可以发出去' },
+            { value: 'unused', label: '仍可使用', hint: '未使用且有效' },
             { value: 'used', label: '仅已使用' },
           ],
         },
@@ -73,7 +73,7 @@ export const inviteCommands: CommandSpec[] = [
       { name: 'page', flags: ['--page'], kind: 'int', label: '页码', help: '默认 1' },
     ],
     async run(ctx) {
-      const { listInviteCodes } = await import('../../../src/lib/invite-code');
+      const { INVITE_STATUS_LABELS, listInviteCodes } = await import('../../../src/lib/invite-code');
       const r = await listInviteCodes({
         page: Number(ctx.args.page ?? 1),
         perPage: 20,
@@ -86,13 +86,15 @@ export const inviteCommands: CommandSpec[] = [
           { key: 'state', title: '状态', maxWidth: 8 },
           { key: 'usedBy', title: '使用者', maxWidth: 18 },
           { key: 'createdAt', title: '生成时间', maxWidth: 19 },
+          { key: 'expiresAt', title: '到期时间', maxWidth: 19 },
           { key: 'id', title: 'ID', align: 'right' },
         ],
         r.codes.map((c) => ({
           code: c.code,
-          state: c.isUsed ? '已使用' : '未使用',
+          state: INVITE_STATUS_LABELS[c.status],
           usedBy: c.usedByName ?? '—',
           createdAt: ymdhms(c.createdAt) ?? '—',
+          expiresAt: ymdhms(c.expiresAt) ?? '—',
           id: c.id,
         })),
         { maxWidth: ctx.io.width(), emptyText: '（没有邀请码）' }
@@ -110,9 +112,8 @@ export const inviteCommands: CommandSpec[] = [
     needsActor: true,
     danger: 'irreversible',
     details: [
-      '⚠️ 这是物理删除 —— InviteCode 没有软删列，撤销就是把这行删掉，删了找不回来。',
-      '已使用的邀请码**会被拒绝撤销**：used_by 是「谁邀请了谁」的唯一记录，',
-      '删掉就永久丢失（审计日志也重建不出来）。',
+      '运维签发的码会被永久删除。成员码会标记为已撤回，并保留签发记录。',
+      '已使用的邀请码不能撤销。',
     ].join('\n'),
     args: [
       {
@@ -128,7 +129,8 @@ export const inviteCommands: CommandSpec[] = [
     ],
     async describe(ctx) {
       const key = String(ctx.args.code).trim();
-      const { findInviteCode } = await import('../../../src/lib/invite-code');
+      const { findInviteCode, inviteStatus } = await import('../../../src/lib/invite-code');
+      const { nowForDb } = await import('../../../src/lib/db-time');
 
       // 先在库里把它找出来，好在确认屏上把「要删的是哪个」摆清楚。
       // ★ 必须走 findInviteCode（与 revokeInviteCode 同一个函数）：早先这里是拿
@@ -142,11 +144,12 @@ export const inviteCommands: CommandSpec[] = [
           `错误：邀请码已被 ${row.usedByUser?.username ?? '某用户'} 使用，不能撤销（撤销会丢失邀请来源记录）`
         );
       }
+      if (inviteStatus(row, nowForDb()) !== 'active') throw new CliError('错误：该邀请码已失效');
       return [
         `邀请码：${row.code}（ID ${row.id}）`,
         `生成时间：${ymdhms(row.createdAt) ?? '—'}`,
-        '变更：**物理删除**该行，不可恢复。',
-        '后果：拿到这个码的人将无法再注册；已经注册的人不受影响。',
+        row.issuedBy === null ? '永久删除此运维码。' : '撤回此成员码，当周额度不退回。',
+        '持码人将无法继续使用这枚邀请码。',
         '本次操作会写入审计日志（只记数字 ID，**不记码值**）。',
       ];
     },

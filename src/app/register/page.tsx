@@ -105,7 +105,7 @@ export default function RegisterPage() {
                 onChange={(e) => setInviteCode(e.target.value)}
               />
               <div className="form-text">
-                没有邀请码？<Link href="/contact">申请邀请</Link>
+                可向已加入的朋友索取邀请码，也可以<Link href="/contact">申请邀请</Link>。
               </div>
             </div>
 

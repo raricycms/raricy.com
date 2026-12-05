@@ -4,12 +4,12 @@
 
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
-- 文件数：152
-- 合计行数：33035（含空行）
+- 文件数：153
+- 合计行数：33170（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
-| `account-service.ts` | 446 | 16 | 账号 / 凭据事实：注册建号、邀请码核销与升级、改密。 |
+| `account-service.ts` | 409 | 16 | 账号 / 凭据事实：注册建号、邀请码核销与升级、改密。 |
 | `admin-appeal-service.ts` | 317 | 6 | 申诉列表 + 裁决 |
 | `admin-blog-export.ts` | 191 | 8 | 文章管理「下载原文」：文件名、YAML front matter 与 ZIP 打包（纯函数） |
 | `admin-blog-service.ts` | 296 | 8 | 文章管理业务逻辑 |
@@ -101,7 +101,7 @@
 | `image-service.ts` | 201 | 10 | 图床元信息读取 |
 | `image-sniff.ts` | 338 | 13 | 「这串字节到底是什么图片」的**单一真相源**（零依赖、零 import） |
 | `image-upload.ts` | 283 | 16 | 图床二进制上传 |
-| `invite-code.ts` | 201 | 7 | 邀请码生成 |
+| `invite-code.ts` | 209 | 11 | 邀请码生成 |
 | `json-ld.ts` | 37 | 1 | 结构化数据（schema.org）的安全出口 |
 | `legacy-redirect.ts` | 10 | 1 | （文件头未注明职责） |
 | `linkify.ts` | 66 | 2 | 纯文本里的 URL 识别（讨论消息正文用） |
@@ -116,6 +116,7 @@
 | `market-stats-service.ts` | 57 | 1 | 练手盘个人统计的**读路径**（取数一段） |
 | `market-stats.ts` | 250 | 10 | 练手盘的**个人统计**：把已结清的仓位行折成几组数 |
 | `market-stream.ts` | 308 | 6 | 练手盘行情的**常驻 WebSocket 消费端**（只喂展示缓存） |
+| `member-invite-service.ts` | 164 | 4 | 成员邀请码的配额、归属及撤回。注册和补码的核销由 account-service 负责。 |
 | `mention-service.ts` | 45 | 1 | @ 选人读路径：只返回当前评论区 / 会话里可被提及的用户，不暴露角色或成员状态。 |
 | `mention-shared.ts` | 24 | 4 | 评论与讨论共用的 @ 词汇；零依赖，客户端也可直接使用。 |
 | `motion.ts` | 5 | 2 | 脚本侧要用的两档时长：样式在 src/styles-scss/abstracts/_variables.scss |

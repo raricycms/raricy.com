@@ -5,7 +5,7 @@ import { isFocusGamesBlocked } from '@/lib/focus-mode';
 import LogoutLink from './LogoutLink';
 import NavLink from './NavLink';
 import Avatar from './Avatar';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Ticket } from 'lucide-react';
 
 // 顶栏 — 站点顶部导航（site-* BEM 类 + 图标 mask 着色）
 // base.js 通过 id (#userDropdownToggle, #userDropdownMenu, #themeToggle, #notificationBadge,
@@ -148,6 +148,11 @@ export default function Navbar({
                           <li role="none">
                             <Link className="site-dropdown-item" role="menuitem" href="/settings">
                               <span className="icon icon-gear" style={{ marginRight: '.5rem' }}></span>账号设置
+                            </Link>
+                          </li>
+                          <li role="none">
+                            <Link className="site-dropdown-item" role="menuitem" href="/invites" prefetch={false}>
+                              <Ticket size={16} style={{ marginRight: '.5rem' }} aria-hidden="true" />我的邀请码
                             </Link>
                           </li>
                           <li role="none">

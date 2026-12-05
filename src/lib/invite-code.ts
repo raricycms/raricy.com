@@ -12,6 +12,7 @@
 import { prisma } from './db';
 import { nowForDb } from './db-time';
 import { parsePage, parsePerPage } from './pagination';
+import type { InviteCode, Prisma } from '@prisma/client';
 
 const CHARSET = '0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz'; // base62 默认表
 
@@ -26,24 +27,50 @@ function base62Encode(n: bigint): string {
   return out;
 }
 
-/** 生成一枚 12 位 base62 邀请码并落库，返回该邀请码。 */
-export async function generateInviteCode(): Promise<string> {
+export const INVITE_CODE_LENGTH = 12;
+
+export async function createInviteCode(
+  db: Prisma.TransactionClient,
+  data: Pick<InviteCode, 'createdAt'> & Partial<Pick<InviteCode, 'issuedBy' | 'expiresAt'>>,
+) {
   const buf = new Uint8Array(8); // 64 位
   crypto.getRandomValues(buf);
   let raw = 0n;
   for (const b of buf) raw = (raw << 8n) | BigInt(b);
 
-  const code = base62Encode(raw).padEnd(12, '0').slice(0, 12);
+  const code = base62Encode(raw).padEnd(INVITE_CODE_LENGTH, '0').slice(0, INVITE_CODE_LENGTH);
 
-  await prisma.inviteCode.create({
-    data: { code, isUsed: false, createdAt: nowForDb() },
-  });
+  return db.inviteCode.create({ data: { ...data, code, isUsed: false } });
+}
+
+/** 运维签发无有效期的邀请码。 */
+export async function generateInviteCode(): Promise<string> {
+  const { code } = await createInviteCode(prisma, { createdAt: nowForDb() });
   return code;
 }
 
-// ── 管理端列表与撤销 ─────────────────────────────────────────────────────────
+/** 核销与成员码撤回使用同一条件，写入时再检查有效期。 */
+export function activeInviteAt(now: Date): Prisma.InviteCodeWhereInput {
+  return { isUsed: false, revokedAt: null, OR: [{ expiresAt: null }, { expiresAt: { gt: now } }] };
+}
 
-export const INVITE_CODE_LENGTH = 12;
+export const INVITE_STATUS_LABELS = {
+  active: '未使用',
+  used: '已使用',
+  expired: '已过期',
+  revoked: '已撤回',
+} as const;
+
+export function inviteStatus(
+  row: Pick<InviteCode, 'isUsed' | 'expiresAt' | 'revokedAt'>, now: Date,
+): keyof typeof INVITE_STATUS_LABELS {
+  if (row.isUsed) return 'used';
+  if (row.revokedAt) return 'revoked';
+  if (row.expiresAt && row.expiresAt <= now) return 'expired';
+  return 'active';
+}
+
+// ── 运维列表与撤销 ───────────────────────────────────────────────────────────
 
 export interface InviteCodeListParams {
   page?: number;
@@ -55,10 +82,10 @@ export async function listInviteCodes(params: InviteCodeListParams = {}) {
   const page = parsePage(params.page);
   const perPage = parsePerPage(params.perPage, 20, 100);
 
-  // isUsed 可空（历史数据），null 一律视同「未使用」
+  const now = nowForDb();
   const where =
     params.filter === 'unused'
-      ? { isUsed: { not: true } }
+      ? activeInviteAt(now)
       : params.filter === 'used'
         ? { isUsed: true }
         : {};
@@ -75,6 +102,9 @@ export async function listInviteCodes(params: InviteCodeListParams = {}) {
         code: true,
         isUsed: true,
         createdAt: true,
+        issuedBy: true,
+        expiresAt: true,
+        revokedAt: true,
         usedBy: true,
         usedByUser: { select: { username: true } },
       },
@@ -83,7 +113,7 @@ export async function listInviteCodes(params: InviteCodeListParams = {}) {
 
   const pages = Math.max(1, Math.ceil(total / perPage));
   return {
-    codes: rows.map((r) => ({ ...r, usedByName: r.usedByUser?.username ?? null })),
+    codes: rows.map((r) => ({ ...r, status: inviteStatus(r, now), usedByName: r.usedByUser?.username ?? null })),
     total,
     page,
     perPage,
@@ -99,6 +129,9 @@ const INVITE_CODE_SELECT = {
   code: true,
   isUsed: true,
   createdAt: true,
+  issuedBy: true,
+  expiresAt: true,
+  revokedAt: true,
   usedBy: true,
   usedByUser: { select: { username: true } },
 } as const;
@@ -131,30 +164,7 @@ export type RevokeInviteCodeResult =
   | { ok: true; message: string }
   | { ok: false; code: number; message: string };
 
-/**
- * 撤销一枚**未使用**的邀请码。
- *
- * 【为什么是物理删除，以及为什么拒绝已使用的】InviteCode 没有软删列
- * （id/code/is_used/created_at/used_by），所以「撤销」只能是物理 DELETE ——
- * 这是本工具里唯一破「永不物理删除」的地方，因此收窄到最小：
- *
- *   · 未使用的码 → 删掉是对的，后果只是持码人注册不了（这正是「撤销」的语义）
- *   · **已使用的码 → 拒绝**。used_by 是「谁邀请了谁」的唯一记录，
- *     删掉就永久丢失，审计日志也重建不出来（用户行不受影响，没有级联，
- *     所以只是数据丢失 —— 但这就够了）。
- *
- * 【为什么删除也要带条件】`findInviteCode` 与 `delete` 之间不是原子的：CLI 撤销与
- * 注册 / 补码（`verifyInviteAndUpgrade` 的 `updateMany({code, isUsed:false})`）可能
- * 同时命中同一枚码。若只按 id 删，就会把「刚被标记已使用」的行物理删掉 —— 正好绕过
- * 上面那条「拒绝已使用」的契约，而且事后无从发现。所以删除本身带同一条件，
- * `count === 0` 即「竞争输了」，按失败返回（不静默成功）。`isUsed: null` 算未使用，
- * 与上方预检、列表页 `isUsed:{not:true}` 的口径一致。
- *
- * 【码值绝不进审计日志】12 位邀请码就是注册凭证，不该在库里多抄一份到审计表 ——
- * 日志是要被翻、被导出、将来还可能被改成公示的。所以只记 objectType + 数字 id。
- *（调用方目前只有运维 CLI，后台运维的日志落 visibility='internal'，见 audit-context.ts；
- *  但这条纪律不跟着可见性走 —— 哪天网页端也接上撤销入口，日志就是公开的了。）
- */
+/** CLI 撤销保留原有的运维码删除语义；成员码需要留存用于计算配额。 */
 export async function revokeInviteCode(
   idOrCode: string,
   actor: { id: string; username: string }
@@ -170,18 +180,16 @@ export async function revokeInviteCode(
     };
   }
 
-  // 条件删除（见上方「为什么删除也要带条件」）：count=0 说明在查到与删除之间
-  // 被注册 / 补码抢先用掉 —— 按「已被使用」失败返回，绝不静默成功。
-  const deleted = await prisma.inviteCode.deleteMany({
-    where: { id: row.id, OR: [{ isUsed: false }, { isUsed: null }] },
-  });
-  if (deleted.count === 0) {
-    return {
-      ok: false,
-      code: 400,
-      message: '该邀请码已被使用，不能撤销（撤销会丢失「谁邀请了谁」的记录）',
-    };
-  }
+  const now = nowForDb();
+  const changed = row.issuedBy !== null
+    ? await prisma.inviteCode.updateMany({
+      where: { id: row.id, ...activeInviteAt(now) },
+      data: { revokedAt: now },
+    })
+    : await prisma.inviteCode.deleteMany({
+      where: { id: row.id, OR: [{ isUsed: false }, { isUsed: null }] },
+    });
+  if (changed.count === 0) return { ok: false, code: 400, message: '该邀请码已失效，无法撤销' };
 
   // 审计里只出现数字 id 与「撤销」这件事，**不出现码值**（见上方说明）
   const { logAdminAction } = await import('./admin-user-service');

@@ -145,7 +145,7 @@ esac
 | 危险级别 | 命令 | 行为 |
 |----------|------|------|
 | 破坏性 | 角色变更 · 用户禁言 · 强制下线 · 重置密码 · **站长建号** · 文章/评论/剪贴板/投票的删除与恢复 · **图床恢复** · 申诉裁决 | 终端里弹「即将执行」确认屏；非交互必须加 `--yes` |
-| 不可逆 | `invite revoke`（物理删除邀请码行） · **`fish compensate`（群发 core+）** · **`fish refund-feed-fees`（历史投喂手续费返还）** | 同上，且确认屏会额外标注「不可恢复」 |
+| 不可逆 | `invite revoke`（撤回成员码或删除运维码） · **`fish compensate`（群发 core+）** · **`fish refund-feed-fees`（历史投喂手续费返还）** | 同上，且确认屏会额外标注「不可恢复」 |
 | 安全 | 各类检索 / 查看 / `stats overview` / `fish grant`、`fish deduct` / OAuth 应用管理 | 不确认 |
 
 确认屏会列出**具体将发生什么**（目标、字段级变更、后果、是否通知对方），而不是笼统的「确定吗」。
@@ -387,18 +387,11 @@ npm run cli -- blog restore 2b7ec270-be9c-4283-b1a2 --reason "作者申诉，误
 
 | 命令 | 作用 |
 |------|------|
-| `invite generate [-n N]` | 生成（12 位 base62，填了即升 core） |
-| `invite list [--filter all\|unused\|used]` | 列出 |
-| `invite revoke <码\|ID>` | 撤销**未使用**的码 |
+| `invite generate [-n N]` | 手工生成无有效期的 12 位 base62 运维码，独立于成员周额度 |
+| `invite list [--filter all\|unused\|used]` | 列出邀请码。`unused` 只显示仍可使用的码 |
+| `invite revoke <码\|ID>` | 撤销未使用且仍有效的码 |
 
-`invite revoke` 是本工具里**唯一破「永不物理删除」的地方** —— `InviteCode` 没有软删列，
-撤销只能是 `DELETE`。因此收窄到最小：
-
-- **未使用的码**才删（后果只是持码人注册不了，这正是「撤销」的语义）
-- **已使用的码会被拒绝**：`used_by` 是「谁邀请了谁」的唯一记录，删了就永久丢失
-- 审计日志里**只记数字 ID，绝不记码值** —— `/audit` 是公开页，码就是注册凭证
-
-真要撤销已使用的码，那需要给 `InviteCode` 加 `is_revoked` 列 + 手写迁移，是另一件事。
+`invite revoke` 物理删除未用的运维码。撤回成员码时保留签发记录和当周用量。已使用的码保留核销记录。审计日志只记数字 ID，邀请码本身是注册凭证。
 
 ### 小鱼干
 

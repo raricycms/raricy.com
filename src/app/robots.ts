@@ -51,9 +51,8 @@ export default function robots(): MetadataRoute.Robots {
         // ——这里是按路径放行，粒度不到单个文件，私有档得自己挡。
         allow: ['/', '/api/images/', '/api/audio/', '/api/og/', '/blog/'],
         // /auth/ 是鉴权回跳路径，/admin 与 /chat 是登录后的内部工作台，一律不索引。
-        // /zhh 是邀请码网页发码入口的旧地址（2026-11-07 P01 起已退役，固定 410 Gone；
-        // 邀请码改由运维 CLI 签发），仍不列入任何索引清单。
-        disallow: ['/api/', '/auth/', '/admin/', '/chat', '/login', '/zhh', '/blog'],
+        // /zhh 是已退役的发码地址；/invites 是成员的私密邀请码列表。
+        disallow: ['/api/', '/auth/', '/admin/', '/chat', '/login', '/zhh', '/invites', '/blog'],
       },
     ],
     sitemap: `${base}/sitemap.xml`,
