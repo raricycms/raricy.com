@@ -40,7 +40,7 @@ export interface GameEntry {
   /** 站外游戏：卡片渲染成普通 `<a>`，新窗口打开。 */
   external?: boolean;
   collectionId: GameCollectionId | null;
-  icon: 'atamas' | 'wand' | 'public-space' | 'quandi' | 'twinshade' | 'lumen' | 'yiwen' | 'hinge' | 'loom' | 'papercut' | 'marbling' | 'motion' | 'rarica' | 'rariroom' | 'ling' | 'reality' | 'fish-trade' | 'fish-trade-sim';
+  icon: 'atamas' | 'wand' | 'public-space' | 'quandi' | 'twinshade' | 'lumen' | 'yiwen' | 'hinge' | 'loom' | 'papercut' | 'marbling' | 'motion' | 'schulte' | 'rarica' | 'rariroom' | 'ling' | 'reality' | 'fish-trade' | 'fish-trade-sim';
   /**
    * 可见门槛（缺省 = 含匿名在内所有人都看得到）。取值是**被链接页面自己的可用性口径**：
    * `'fish-trade'` = 只有能进 `/fish/trade` 的人才看得到（core+ 且未被「屏蔽鱼干练手盘」）。
@@ -150,6 +150,16 @@ export const GAMES = [
     href: '/game/twinshade',
     collectionId: 'test',
     icon: 'twinshade',
+  },
+  {
+    id: 'schulte',
+    title: '舒尔特方格',
+    description: '5×5 至 8×8 的数字方格，按顺序尽快点完。动态模式里整块方阵或几个子方阵会沿方形轨道缓慢旋转、随停随换。',
+    category: 'puzzle',
+    modes: ['solo'],
+    href: '/game/schulte',
+    collectionId: 'test',
+    icon: 'schulte',
   },
   {
     id: 'wand2',

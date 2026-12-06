@@ -6,6 +6,7 @@ import { LumenIcon } from '@/games/lumen/icons';
 import { YiwenIcon } from '@/games/yiwen/art';
 import { HingeIcon } from '@/games/hinge/art';
 import { LoomIcon, MarblingIcon, PaperCutIcon } from '@/games/craft/icons';
+import { SchulteIcon } from '@/games/schulte/icon';
 import { GAME_CATEGORIES, GAME_MODES, type GameEntry } from '@/lib/game-catalog';
 
 /** 图标按 game-catalog 的 `icon` 字段选；新增游戏时在这里加一支，别把标签塞进清单。 */
@@ -21,6 +22,7 @@ function GameIcon({ icon }: { icon: GameEntry['icon'] }) {
   if (icon === 'public-space') return <Grid2X2 />;
   if (icon === 'quandi') return <Flag />;
   if (icon === 'motion') return <Activity />;
+  if (icon === 'schulte') return <SchulteIcon />;
   if (icon === 'rarica') return <Swords />;
   if (icon === 'rariroom') return <Clapperboard />;
   if (icon === 'ling') return <Sparkles />;
