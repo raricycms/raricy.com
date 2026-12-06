@@ -423,8 +423,8 @@ ftyp 品牌 / 声明归一化 / `planImageUpload` —— 服务端与浏览器�
 **主页画报的统计与公开主页同源**（R3-546）：项目固定为统计块的「文章 / 获赞 / 签到」，
 数字来自 `profile-service.ts` 的 `getPublicProfileStats`（文章只计匿名访客可公开列举的
 public / link，获赞只累加这些文章，签到为累计天数）。**签到格只在主页已公开展示签到时
-才画**（公开布局里有 stats / checkin 块，见 `isProfileCheckinPublic`）；默认布局不展示
-签到，画报就只有文章 / 获赞两格。画报别再自己写一套 count。
+才画**（公开布局里有 stats / checkin 块，见 `isProfileCheckinPublic`）；没有这类块
+（含未布置的空墙）时，画报就只有文章 / 获赞两格。画报别再自己写一套 count。
 
 ### 2.18 前端样式
 

@@ -289,15 +289,15 @@ export default function SettingsPage() {
       <div className="settings-card">
         <div className="settings-card__header">
           <span className="icon icon-gear"></span>
-          <h3 className="settings-card__title">主页隐私设置</h3>
+          <h3 className="settings-card__title">资料接口隐私</h3>
         </div>
-        <p className="settings-card__desc">主页内容由你在主页上自行布置；下面两项控制默认展示与资料接口</p>
+        <p className="settings-card__desc">主页内容由你在主页上自行布置；下面两项控制资料接口是否附带最近内容</p>
         <div className={privacyAlertClass} id="privacyAlert">{privacyAlert?.msg ?? ''}</div>
 
         <div className="settings-toggle-row">
           <div className="settings-toggle-row__label">
-            <span className="settings-toggle-row__title">默认展示最近文章</span>
-            <span className="settings-toggle-row__desc">还没布置主页时，自动展示最近四篇对外可读的文章；关掉后默认为空。亲手加的文章块不受影响</span>
+            <span className="settings-toggle-row__title">在资料接口中提供最近文章</span>
+            <span className="settings-toggle-row__desc">关闭后，第三方应用读取资料时也拿不到最近文章；个人主页只展示你自己布置的内容</span>
           </div>
           <label className="settings-toggle">
             <input

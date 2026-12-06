@@ -9,7 +9,7 @@ import { getProfilePageData, saveProfileBlocks } from '@/lib/profile-service';
 // /api/users/me/frame 同一档。别顺手给它开一个 requireMarketActor 那样的凭据门。
 //
 // 【只对 core+ 开】产品决定（2026-10）：非核心用户暂时不能布置主页，页面照常
-// 可看（身份条 + 默认布局）。档位判定在页面与服务端各一次，别只在前端藏按钮。
+// 可看（身份条 + 空态）。档位判定在页面与服务端各一次，别只在前端藏按钮。
 //
 // 【刻意不判禁言】改的是**自己的展示数据**，与剪贴板 / 投票同族（`clipboard-bot.md`
 // 与 `vote-bot.md` 写明理由：禁言是「不能说话」，不是「不能收拾自己的东西」）。
@@ -23,7 +23,7 @@ import { getProfilePageData, saveProfileBlocks } from '@/lib/profile-service';
 //   · blocks 是**刚写进库的那份**经 resolveViews 解析后的形状（含 view、含 h≥2 的
 //     excerpt），客户端拿到就能立刻重画，不必等路由缓存刷新 —— 页面是 Server
 //     Component，路由器缓存里那份是旧的，等它回来之前会闪一帧旧布局；
-//   · isDefault 跟着回传，客户端据此决定空态引导显不显示（保存过 = 不再是默认布局）；
+//   · isDefault 跟着回传，客户端据此决定空态引导显不显示（保存过 = 不再是未布置）；
 //   · heroTone 只在请求带了它时回传（请求没提 = 这次没改，别让客户端以为被清空）；
 //   · **catalog 不回传**：可挑清单是编辑器打开时那一份，保存不必再背 100 篇标题。
 // 三者在同一个响应里，客户端就不会出现「块是新的、isDefault 是旧的」这种撕裂。

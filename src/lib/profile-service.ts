@@ -56,8 +56,6 @@ import {
   type Tone,
 } from './profile-blocks';
 
-/** 默认布局：最近四篇对外可读的文章。用户没布置过时用它。 */
-const DEFAULT_BLOG_TAKES = 4;
 const CATALOG_BLOG_TAKES = 100;
 const CATALOG_IMAGE_TAKES = 60;
 const CATALOG_AUDIO_TAKES = 30;
@@ -66,7 +64,12 @@ export interface ProfilePageData {
   blocks: ProfileBlock[];
   /** 只有本人（且有编辑权限）才拿得到；访客拿到 null。 */
   catalog: BlockCatalog | null;
-  /** true = 这个用户还没布置过，页面正在用默认布局。本人视图据此显示引导。 */
+  /**
+   * true = 这个用户还没布置过（墙上没有任何块）。本人视图据此显示引导。
+   *
+   * **没布置过就是空墙**：不自动挂最近文章。主页上出现什么，只有作者亲手放上去的
+   * 那种可能 —— 这一条让「凭链接可读」的文章不会因为被自动列举而出现在名片上。
+   */
   isDefault: boolean;
 }
 
@@ -98,16 +101,6 @@ function toStored(row: {
     h: row.h,
     config: parseConfig(row.config),
   };
-}
-
-/**
- * 默认布局的位置：两行铺满（4 块 2×1，左上 → 右上 → 左下 → 右下）。
- *
- * 旧版是「两上一下」，右下 2×1 永远空着 —— 第一眼像还没排完。默认布局是用户看到
- * 的第一份名片，它自己就该是满的；对外文章不足 4 篇时右下留白，属正常。
- */
-function defaultPositions(index: number): { x: number; y: number; w: number; h: number } {
-  return { x: (index % 2) * 2, y: Math.floor(index / 2), w: 2, h: 1 };
 }
 
 /** 统计块与签到块共用的那一组数（也作为本人编辑器的预览值）。 */
@@ -144,8 +137,8 @@ export async function getPublicProfileStats(userId: string): Promise<ProfileStat
 /**
  * 该用户的公开主页是否**已公开展示签到数字**（R3-546）。
  *
- * 主页只有在用户亲手放了统计块 / 签到块时才向访客展示签到；默认布局（只有最近文章）
- * 不展示。画报据此决定是否画「签到」格 —— 主页不公开的数字，画报也不带出去。
+ * 主页只有在用户亲手放了统计块 / 签到块时才向访客展示签到；没布置过（空墙）
+ * 自然也不展示。画报据此决定是否画「签到」格 —— 主页不公开的数字，画报也不带出去。
  */
 export async function isProfileCheckinPublic(userId: string): Promise<boolean> {
   const hit = await prisma.profileBlock.count({
@@ -318,13 +311,13 @@ async function resolveViews(
 /**
  * 主页要渲染的全部内容。
  *
- * 没有存过任何块 = 用默认布局（最近四篇对外可读的文章）。**不落库** —— 一旦落库，
- * 「默认」就变成了一份需要迁移的数据；而且用户第一次打开编辑器时看到的就是这份
- * 默认布局，保存才真正落库。
+ * 没存过任何块 = 空墙（`isDefault: true`，blocks 为空）。**不自动挂最近文章** ——
+ * 文章出现在名片上只有一种可能：作者亲手放了一个文章块。这也让「凭链接可读」的
+ * 文章不会因为被主页自动列举而绕过「不列举」的语义。
  */
 export async function getProfilePageData(
   userId: string,
-  opts: { isOwner: boolean; showRecentBlogs?: boolean }
+  opts: { isOwner: boolean }
 ): Promise<ProfilePageData> {
   const rows = await prisma.profileBlock.findMany({
     where: { userId, deleted: false },
@@ -334,27 +327,8 @@ export async function getProfilePageData(
     select: { id: true, kind: true, x: true, y: true, w: true, h: true, config: true },
   });
 
-  let stored = rows.map(toStored).filter((b): b is StoredBlock => b !== null);
+  const stored = rows.map(toStored).filter((b): b is StoredBlock => b !== null);
   const isDefault = stored.length === 0;
-
-  // 默认布局尊重「展示最近文章」这个旧开关：关掉它的人不该因为「还没布置」
-  // 就被自动挂上四篇最近文章。**只影响默认布局** —— 亲手加的文章块照常显示。
-  // 不传 = 按默认展示（测试与内部调用方少传一个参数时行为不变）。
-  if (isDefault && (opts.showRecentBlogs ?? true)) {
-    const recent = await prisma.blog.findMany({
-      where: { authorId: userId, ignore: false, ...EXTERNAL_VISIBLE_BLOG_WHERE },
-      orderBy: { createdAt: 'desc' },
-      take: DEFAULT_BLOG_TAKES,
-      select: { id: true },
-    });
-    stored = recent.map((b, i) => ({
-      // 默认块的 id 也要过 BLOCK_ID_RE（保存时会被带回服务端）
-      id: `defaultb${i}`.padEnd(10, '0'),
-      kind: 'blog' as const,
-      ...defaultPositions(i),
-      config: { blogId: b.id },
-    }));
-  }
 
   // 本人要编辑清单，也就需要统计块的预览值；访客只在真的挂了统计块时才算。
   const needStats = stored.some((b) => b.kind === 'stats' || b.kind === 'checkin');

@@ -121,7 +121,7 @@ test('点身份条「布置主页」编辑栏立刻出现；保存后不刷新�
 
   // ★ 不 reload：PUT 响应里的 blocks 已经写进本地状态，立刻就能看到新版。
   await expect(page.locator('.bento-card--text')).toContainText('主页上的第一句话');
-  // 入口回来了 —— 不再依赖「是否默认布局」。
+  // 入口回来了 —— 它只取决于「本人 + core」，与墙上有没有块无关。
   await expect(page.getByRole('link', { name: '布置主页' })).toBeVisible();
   await expect(page.locator('.bento-empty')).toHaveCount(0);
 

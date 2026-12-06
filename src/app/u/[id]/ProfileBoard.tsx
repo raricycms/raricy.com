@@ -937,7 +937,7 @@ export default function ProfileBoard({
         </div>
       )}
 
-      {/* 默认布局的说明。**按钮只留在身份条那一颗**：同一页两处「布置主页」会让人
+      {/* 还没布置过时的引导。**按钮只留在身份条那一颗**：同一页两处「布置主页」会让人
           不知道点哪个，而身份条那颗在编辑态会自己隐藏（page.tsx 的 canEdit && !startEditing）。 */}
       {isOwner && canEdit && isDefaultLayout && !editing && (
         <section className="bento-guide" aria-label="主页布置引导">

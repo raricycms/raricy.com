@@ -120,7 +120,7 @@ Content-Type: application/json
 | `notifyEdit` | boolean | 你的文章因管理操作被编辑时，要不要发通知 |
 | `notifyDelete` | boolean | 你的内容因管理操作被删除时，要不要发通知 |
 | `notifyAdmin` | boolean | 是否接收受此开关控制的站务通知，包括定向通知与管理操作回执；强制通知不受此开关影响 |
-| `showRecentBlogs` | boolean | 主页**默认布局**是否自动展示最近文章（尚未布置主页时的兜底） |
+| `showRecentBlogs` | boolean | 资料接口 `GET /api/users/:id` 是否返回最近文章（个人主页只展示作者亲手布置的内容，不受它影响） |
 | `showRecentComments` | boolean | 资料接口 `GET /api/users/:id` 是否返回最近评论（主页本身不展示评论） |
 | `focusMode` | boolean | 专注模式总开关，见 §4 |
 | `focusBlockLobby` | boolean | 专注模式里是否屏蔽讨论大区（默认 `true`） |

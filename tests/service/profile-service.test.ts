@@ -65,67 +65,39 @@ async function makeAudio(authorId: string, isPublic: boolean) {
   });
 }
 
-describe('默认布局', () => {
-  it('没布置过 = 最近四篇对外可读文章，internal 不出现', async () => {
+describe('未布置 = 空墙', () => {
+  it('没布置过时什么也不自动挂：对外文章（含凭链接）不会出现在主页上', async () => {
     const u = await makeUser({ role: 'core' });
     const now = nowForDb();
-    const older = await makeBlog({ authorId: u.id, visibility: 'link', title: '凭链接', createdAt: new Date(now.getTime() - 60_000) });
-    const newer = await makeBlog({ authorId: u.id, visibility: 'public', title: '公开', createdAt: now });
+    await makeBlog({ authorId: u.id, visibility: 'link', title: '凭链接', createdAt: now });
+    await makeBlog({ authorId: u.id, visibility: 'public', title: '公开', createdAt: now });
     await makeBlog({ authorId: u.id, visibility: 'internal', title: '站内', createdAt: now });
 
-    const data = await getProfilePageData(u.id, { isOwner: false });
-    expect(data.isDefault).toBe(true);
-    expect(data.catalog).toBeNull();
-    expect(data.blocks.map((b) => (b.view?.kind === 'blog' ? b.view.title : ''))).toEqual([
-      newer.title,
-      older.title,
-    ]);
+    // 本人与访客拿到的是同一份空墙（本人另有一份编辑清单）。
+    const own = await getProfilePageData(u.id, { isOwner: true });
+    expect(own.isDefault).toBe(true);
+    expect(own.blocks).toEqual([]);
+
+    const guest = await getProfilePageData(u.id, { isOwner: false });
+    expect(guest.isDefault).toBe(true);
+    expect(guest.catalog).toBeNull();
+    expect(guest.blocks).toEqual([]);
   });
 
-  it('默认布局铺满两行：4 块 2×1 不留右下角的洞', async () => {
-    const u = await makeUser({ role: 'core' });
-    const now = nowForDb();
-    for (let i = 0; i < 4; i++) {
-      await makeBlog({
-        authorId: u.id,
-        visibility: 'public',
-        title: `文章 ${i}`,
-        createdAt: new Date(now.getTime() - i * 60_000),
-      });
-    }
-
-    const data = await getProfilePageData(u.id, { isOwner: false });
-    expect(data.isDefault).toBe(true);
-    expect(data.blocks.map((b) => [b.x, b.y, b.w, b.h])).toEqual([
-      [0, 0, 2, 1],
-      [2, 0, 2, 1],
-      [0, 1, 2, 1],
-      [2, 1, 2, 1],
-    ]);
-  });
-
-  it('一篇对外文章都没有时默认布局是空的（而不是回落到站内文章）', async () => {
-    const u = await makeUser({ role: 'core' });
-    await makeBlog({ authorId: u.id, visibility: 'internal' });
-    const data = await getProfilePageData(u.id, { isOwner: true });
-    expect(data.isDefault).toBe(true);
-    expect(data.blocks).toEqual([]);
-  });
-
-  it('关掉「默认展示最近文章」后，默认布局为空（亲手加的块不受影响）', async () => {
+  it('保存过布局后 isDefault=false；把块全删光回到空墙（不回落到默认布局）', async () => {
     const u = await makeUser({ role: 'core' });
     const b = await makeBlog({ authorId: u.id, visibility: 'public', title: '公开' });
 
-    // 开关关掉 → 不再自动挂最近文章
-    const off = await getProfilePageData(u.id, { isOwner: true, showRecentBlogs: false });
-    expect(off.isDefault).toBe(true);
-    expect(off.blocks).toEqual([]);
-
-    // 布置过之后再关开关：墙上的内容照常（开关只管默认布局）
     expect((await saveProfileBlocks(u.id, [block('blog', { blogId: b.id })])).ok).toBe(true);
-    const arranged = await getProfilePageData(u.id, { isOwner: false, showRecentBlogs: false });
+    const arranged = await getProfilePageData(u.id, { isOwner: false });
     expect(arranged.isDefault).toBe(false);
     expect(arranged.blocks).toHaveLength(1);
+
+    // 整页保存成空数组 = 作者亲手清空 → 回到空墙，而不是回落到「最近文章」。
+    expect((await saveProfileBlocks(u.id, [])).ok).toBe(true);
+    const cleared = await getProfilePageData(u.id, { isOwner: false });
+    expect(cleared.isDefault).toBe(true);
+    expect(cleared.blocks).toEqual([]);
   });
 });
 
@@ -191,7 +163,7 @@ describe('本人视图', () => {
 
     // 公开统计只含匿名可列举的内容（文章 1 篇、签到 1 天）。
     expect(await getPublicProfileStats(u.id)).toEqual({ blogs: 1, likes: 0, checkins: 1 });
-    // 默认布局（只有最近文章）不展示签到 → 画报不带签到格。
+    // 没布置过（空墙）不展示签到 → 画报不带签到格。
     expect(await isProfileCheckinPublic(u.id)).toBe(false);
 
     // 亲手放统计块之后，签到才进入公开主页 → 画报也才可以带这一格。

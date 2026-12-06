@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33170（含空行）
+- 合计行数：33144（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -130,7 +130,7 @@
 | `poster-render.ts` | 165 | 4 | 取数据 → 拼 SVG → sharp 光栅化成 PNG |
 | `poster.ts` | 851 | 28 | 画报 / 收款码的 SVG 构造（**纯函数**：不碰 prisma、不碰 sharp、不碰 fs） |
 | `profile-blocks.ts` | 713 | 49 | 个人主页「积木」的词汇表与校验（零依赖） |
-| `profile-service.ts` | 533 | 7 | 个人主页「积木」的读写 |
+| `profile-service.ts` | 507 | 7 | 个人主页「积木」的读写 |
 | `public-blog-search.ts` | 128 | 9 | 公开正文检索：写入时编译并提取自身静态可见文字，读取时仅查 FTS 候选。 |
 | `rate-limit.ts` | 445 | 9 | 限频（进程内 limiter + 快照持久化） |
 | `realtime-auth.ts` | 15 | 2 | （文件头未注明职责） |
