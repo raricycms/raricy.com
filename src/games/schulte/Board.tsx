@@ -32,7 +32,7 @@ interface BoardProps {
   paused: boolean;
   duo: boolean;
   reduceMotion: boolean;
-  onTilePress: (tileId: number, fromKeyboard: boolean) => void;
+  onTilePress: (tileId: number) => void;
   /** 每段的编排换好后通知外面（侧栏图与状态行用），不在旋转的每一帧触发。 */
   onPlanChange: (plan: RotationPlan | null) => void;
 }
@@ -277,6 +277,8 @@ function BoardBase({
               }}
               type="button"
               className="sh-tile"
+              // 旋转时牌会互相压住；数字小的压在上面，交界处点到的就是小的那个。
+              style={motion ? { zIndex: size * size + 1 - tile.label } : undefined}
               data-tile-id={tile.id}
               data-series={tile.series}
               data-found={isFound ? 'true' : undefined}
@@ -300,7 +302,7 @@ function BoardBase({
                 pendingPress.current = null;
                 if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;
                 pressMark.current = { id: tile.id, at: performance.now() };
-                onTilePress(tile.id, false);
+                onTilePress(tile.id);
               }}
               onPointerCancel={() => {
                 pendingPress.current = null;
@@ -310,7 +312,7 @@ function BoardBase({
                 if (event.detail !== 0) return;
                 const mark = pressMark.current;
                 if (mark.id === tile.id && performance.now() - mark.at < 700) return;
-                onTilePress(tile.id, true);
+                onTilePress(tile.id);
               }}
             >
               <span className="sh-tile__face">

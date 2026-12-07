@@ -358,6 +358,9 @@
   touch-action: manipulation;
   user-select: none;
   -webkit-user-select: none;
+  // 牌面按数字大小排 z-index（旋转时小数字压在大的上面），自成层叠上下文，
+  // 不让这些层数跑到页面上跟顶栏、弹窗抢顺序。
+  isolation: isolate;
 }
 
 .sh-slots {
@@ -403,6 +406,11 @@
 
   &:disabled {
     cursor: default;
+  }
+
+  // 点过的牌淡出后仍留在座次里一起转；透明的它不该再挡住下面正在动的数字。
+  &[data-found='true'] {
+    pointer-events: none;
   }
 }
 
@@ -499,7 +507,8 @@
 .sh-pause {
   position: absolute;
   inset: 0;
-  z-index: 3;
+  // 牌面按数字大小叠放（最大到 8×8 的 64），这层遮罩要压在所有牌上面。
+  z-index: 100;
   display: grid;
   place-content: center;
   gap: 4px;

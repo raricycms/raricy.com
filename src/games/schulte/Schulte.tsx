@@ -221,7 +221,7 @@ export default function Schulte() {
     resultTimer.current = window.setTimeout(() => setShowResult(true), 1000);
   }
 
-  function handlePress(tileId: number, fromKeyboard: boolean) {
+  function handlePress(tileId: number) {
     const current = gameRef.current;
     if (!current || phaseRef.current === 'done') return;
     const expected = current.sequence[stepRef.current];
@@ -258,24 +258,6 @@ export default function Schulte() {
           swapTimers.current.push(timer);
         }
       }
-      if (fromKeyboard && stepRef.current < current.total) {
-        const next = current.sequence[stepRef.current];
-        // 等 React 把上一格置为 disabled 之后再交焦点；经典模式后半段的牌可能还在换场，
-        // 先等它出现再对焦，别让键盘焦点掉回文档。
-        let attempts = 0;
-        const focusNext = () => {
-          const el = document.querySelector<HTMLButtonElement>(`.sh-tile[data-tile-id="${next}"]`);
-          if (el) {
-            el.focus({ preventScroll: true });
-            el.scrollIntoView({ block: 'nearest' });
-            return;
-          }
-          if (attempts >= 12) return;
-          attempts += 1;
-          window.setTimeout(focusNext, 40);
-        };
-        requestAnimationFrame(focusNext);
-      }
       if (stepRef.current >= current.total) finishGame();
       return;
     }
@@ -293,10 +275,7 @@ export default function Schulte() {
   // Board 是 memo 的，两个回调必须保持稳定引用，否则每 80ms 的计时更新都会让它重渲染。
   const pressRef = useRef(handlePress);
   pressRef.current = handlePress;
-  const onTilePress = useCallback(
-    (tileId: number, fromKeyboard: boolean) => pressRef.current(tileId, fromKeyboard),
-    [],
-  );
+  const onTilePress = useCallback((tileId: number) => pressRef.current(tileId), []);
   const onPlanChange = useCallback((next: RotationPlan | null) => setPlan(next), []);
 
   function resetGame(nextSize: number, nextMode: ModeId) {
