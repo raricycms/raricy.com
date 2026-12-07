@@ -219,6 +219,60 @@ describe('cattca 块的交互渲染', () => {
   });
 });
 
+describe('cattca 的 XSS 边界', () => {
+  it('标题与故事文本里的 HTML 只作为文本显示', async () => {
+    const source = [
+      '<cattca label="<b>标题</b>">',
+      '<img src=x onerror=alert(1)>',
+      '文字 & <em>标签',
+      '</cattca>',
+    ].join('\n');
+    const { container, root } = await renderDocument(source);
+    try {
+      expect(container.querySelector('img')).toBeNull();
+      expect(container.querySelector('em')).toBeNull();
+      expect(container.querySelector('.rmd-cattca-title')?.textContent).toBe('<b>标题</b>');
+      expect(container.textContent).toContain('<img src=x onerror=alert(1)>');
+      expect(container.textContent).toContain('<em>标签');
+      expect(container.innerHTML).toContain('&lt;img src=x onerror=alert(1)&gt;');
+    } finally {
+      await unmount(root, container);
+    }
+  });
+
+  it('故事里夹带 script 标签只会得到解析错误，不会生成 DOM', async () => {
+    const source = '<cattca label="x">\n<script>alert(1)</script>\n</cattca>';
+    const { container, root } = await renderDocument(source);
+    try {
+      expect(container.querySelector('script')).toBeNull();
+      expect(container.querySelector('[data-cattca-state="error"]')).not.toBeNull();
+      expect(container.innerHTML).not.toContain('<script');
+      expect(container.textContent).toContain('命令块缺少结束定界符');
+    } finally {
+      await unmount(root, container);
+    }
+  });
+
+  it('选项文本里的 HTML 转义显示为按钮文字', async () => {
+    const source = [
+      '<cattca label="x">',
+      "开始</input case: '<img src=x onerror=alert(1)>' -> goto a;/>",
+      '</label a/>',
+      '结局。',
+      '</exit/>',
+      '</cattca>',
+    ].join('\n');
+    const { container, root } = await renderDocument(source);
+    try {
+      const choice = container.querySelector('.rmd-cattca-choice');
+      expect(choice?.textContent).toBe('<img src=x onerror=alert(1)>');
+      expect(choice?.querySelector('img')).toBeNull();
+    } finally {
+      await unmount(root, container);
+    }
+  });
+});
+
 describe('cattca 块的写入闸门', () => {
   it('完整块通过', async () => {
     const result = await validateContentForPublish({ content: SOURCE });
