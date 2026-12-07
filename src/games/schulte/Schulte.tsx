@@ -38,6 +38,9 @@ interface RoundResult {
   previous: number | null;
 }
 
+/** 经典模式点掉一格后，等消失动画走完再把新数字换上去。 */
+const SWAP_DELAY = 400;
+
 function targetLabel(deck: Deck, tileId: number, spec: ModeSpec): string {
   const tile = deck.tiles[tileId];
   if (spec.order === 'duo') return `${tile.series === 0 ? '蓝色' : '琥珀色'} ${tile.label}`;
@@ -156,6 +159,7 @@ export default function Schulte() {
   const bestRef = useRef<BestMap>({});
   const resultTimer = useRef(0);
   const noticeTimer = useRef(0);
+  const swapTimers = useRef<number[]>([]);
 
   gameRef.current = game;
   modeRef.current = modeId;
@@ -236,15 +240,41 @@ export default function Schulte() {
         'step',
         current.total > 1 ? (stepRef.current - 1) / (current.total - 1) : 1,
       );
+      if (modeRef.current === 'classic') {
+        // 点掉一格后，等消失动画走完再处理那个座位：前半段补一张后半段的牌，后半段留空。
+        const half = sizeRef.current * sizeRef.current;
+        const label = current.tiles[tileId].label;
+        const seat = current.layout.indexOf(tileId);
+        if (seat >= 0) {
+          const nextId = label <= half ? (current.reserve[label - 1] ?? null) : null;
+          const timer = window.setTimeout(() => {
+            setGame((prev) => {
+              if (!prev) return prev;
+              const layout = prev.layout.slice();
+              layout[seat] = nextId;
+              return { ...prev, layout };
+            });
+          }, SWAP_DELAY);
+          swapTimers.current.push(timer);
+        }
+      }
       if (fromKeyboard && stepRef.current < current.total) {
         const next = current.sequence[stepRef.current];
-        // 等 React 把上一格置为 disabled 之后再交焦点，否则会被浏览器又扔回 body。
-        requestAnimationFrame(() => {
+        // 等 React 把上一格置为 disabled 之后再交焦点；经典模式后半段的牌可能还在换场，
+        // 先等它出现再对焦，别让键盘焦点掉回文档。
+        let attempts = 0;
+        const focusNext = () => {
           const el = document.querySelector<HTMLButtonElement>(`.sh-tile[data-tile-id="${next}"]`);
-          if (!el) return;
-          el.focus({ preventScroll: true });
-          el.scrollIntoView({ block: 'nearest' });
-        });
+          if (el) {
+            el.focus({ preventScroll: true });
+            el.scrollIntoView({ block: 'nearest' });
+            return;
+          }
+          if (attempts >= 12) return;
+          attempts += 1;
+          window.setTimeout(focusNext, 40);
+        };
+        requestAnimationFrame(focusNext);
       }
       if (stepRef.current >= current.total) finishGame();
       return;
@@ -272,6 +302,8 @@ export default function Schulte() {
   function resetGame(nextSize: number, nextMode: ModeId) {
     window.clearTimeout(resultTimer.current);
     window.clearTimeout(noticeTimer.current);
+    swapTimers.current.forEach((timer) => window.clearTimeout(timer));
+    swapTimers.current = [];
     const deck = createGame(nextSize, nextMode);
     clock.current = { start: 0, pausedTotal: 0, pauseStart: 0, running: false };
     stepRef.current = 0;
@@ -348,6 +380,8 @@ export default function Schulte() {
     () => () => {
       window.clearTimeout(resultTimer.current);
       window.clearTimeout(noticeTimer.current);
+      swapTimers.current.forEach((timer) => window.clearTimeout(timer));
+      swapTimers.current = [];
     },
     [],
   );
@@ -676,8 +710,8 @@ export default function Schulte() {
         <Dialog title="舒尔特方格怎么玩" wide onClose={() => setHelpOpen(false)}>
           <div className="sh-help">
             <p>
-              从打乱的数字里按顺序点击。经典从 1 点到 N²；倒序从 N² 点到 1；双色按「蓝 1、琥珀 1、蓝 2……」
-              两组交替。
+              从打乱的数字里按顺序点击。经典要连点两轮：先按 1 到 N² 点，每点掉一个，原位换上一个 N²+1 到 2N²
+              的随机数字，再把这后半段按顺序点完。双色里蓝色升序、琥珀色降序，两组交替（5×5 时是蓝 1、琥珀 12、蓝 2、琥珀 11……）。
             </p>
             <p>第一次点对时开始计时，点错记一次失误。零失误完成的一局才会写进最好成绩，成绩保存在当前浏览器。</p>
             <h3>动态模式</h3>

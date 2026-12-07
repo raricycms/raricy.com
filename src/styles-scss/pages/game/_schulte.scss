@@ -432,6 +432,10 @@
     opacity v.$feedback-duration v.$feedback-easing;
 }
 
+.sh-tile[data-spawn='true'] .sh-tile__face {
+  animation: sh-spawn 380ms cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
 .sh-tile__label {
   position: relative;
   transform: translateY(-0.02em);
@@ -769,6 +773,27 @@ body:has(.sh-dialog[open]) {
 }
 
 // ── 关键帧 ───────────────────────────────────────────────────────────────────
+@keyframes sh-spawn {
+  0% {
+    opacity: 0;
+    transform: scale(0.55);
+    background: var(--color-brand-secondary);
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-brand-primary) 32%, transparent);
+  }
+
+  55% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+
+  100% {
+    opacity: 1;
+    transform: scale(1);
+    background: var(--color-background-card);
+    box-shadow: 0 0 0 12px transparent;
+  }
+}
+
 @keyframes sh-found {
   0% {
     background: var(--color-brand-secondary);
@@ -954,6 +979,10 @@ body:has(.sh-dialog[open]) {
     animation: none;
     opacity: 0;
     transform: scale(0.55);
+  }
+
+  .sh-tile[data-spawn='true'] .sh-tile__face {
+    animation: none;
   }
 
   .sh-tile.is-wrong .sh-tile__face {

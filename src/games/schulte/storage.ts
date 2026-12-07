@@ -57,7 +57,9 @@ export interface BestRecord {
 export type BestMap = Record<string, BestRecord>;
 
 export function recordKey(mode: ModeId, size: number): string {
-  return `${mode}:${size}`;
+  // 经典从 N² 个数字改成 2N² 两轮，旧成绩和现在的局不可比；换一个键，旧记录自然不再展示。
+  const version = mode === 'classic' ? 'classic2' : mode;
+  return `${version}:${size}`;
 }
 
 export function readRecords(): BestMap {

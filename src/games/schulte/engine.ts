@@ -7,7 +7,7 @@
 // 拆成子方阵只是给每一块各自的圆心。整段匀速，转回整格就立刻接下一段，中途不停顿。
 //
 // 本文件不碰 DOM，也不读随机种子之外的全局状态；随机数由调用方传入，方便复现。
-export type ModeId = 'classic' | 'dynamic' | 'reverse' | 'duo';
+export type ModeId = 'classic' | 'dynamic' | 'duo';
 export type SpeedId = 'slow' | 'normal' | 'fast';
 /** 双色模式的两组数字：0 = 蓝，1 = 琥珀。其它模式全部是 0。 */
 export type Series = 0 | 1;
@@ -20,8 +20,8 @@ export interface ModeSpec {
   summary: string;
   /** 规则说明（侧栏与帮助弹窗共用）。 */
   rules: string;
-  /** 点击顺序。duo 是两组交替。 */
-  order: 'asc' | 'desc' | 'duo';
+  /** 点击顺序。duo 是两组一升一降交替。 */
+  order: 'asc' | 'duo';
   /** 是否开启方形轨道旋转。 */
   motion: boolean;
 }
@@ -30,8 +30,9 @@ const SPECS: Record<ModeId, ModeSpec> = {
   classic: {
     id: 'classic',
     title: '经典',
-    summary: '从 1 点到最后一个数字',
-    rules: '按 1 到 N² 的顺序依次点击。第一次点对时开始计时，点错记一次失误。',
+    summary: '1 到 2N²，点过的格子换新数字',
+    rules:
+      '按 1 到 N² 的顺序点击；每点一个，原位换上一个 N²+1 到 2N² 的随机数字，再按顺序把这后半段点完。第一次点对时开始计时，点错记一次失误。',
     order: 'asc',
     motion: false,
   },
@@ -44,26 +45,18 @@ const SPECS: Record<ModeId, ModeSpec> = {
     order: 'asc',
     motion: true,
   },
-  reverse: {
-    id: 'reverse',
-    title: '倒序',
-    summary: '从最大的数字倒数到 1',
-    rules: '从 N² 开始，按倒序点到 1。顺序与经典相反，计时与失误规则相同。',
-    order: 'desc',
-    motion: false,
-  },
   duo: {
     id: 'duo',
     title: '双色',
-    summary: '蓝、琥珀两组交替点击',
+    summary: '蓝色升序、琥珀降序交替',
     rules:
-      '蓝 1、琥珀 1、蓝 2、琥珀 2……两组数字交替点击。琥珀组的数字右上角带一个小圆点，方便在色差之外分辨。',
+      '蓝色数字从 1 开始升序，琥珀色数字从该组最大数开始降序，两组交替点击（5×5 时是蓝 1、琥珀 12、蓝 2、琥珀 11……）。琥珀组的数字右上角带一个小圆点，方便在色差之外分辨。',
     order: 'duo',
     motion: false,
   },
 };
 
-export const MODES: readonly ModeSpec[] = [SPECS.classic, SPECS.dynamic, SPECS.reverse, SPECS.duo];
+export const MODES: readonly ModeSpec[] = [SPECS.classic, SPECS.dynamic, SPECS.duo];
 export const MODE_IDS: readonly ModeId[] = MODES.map((mode) => mode.id);
 
 export function modeSpec(id: ModeId): ModeSpec {
@@ -112,8 +105,10 @@ export interface Deck {
   tiles: readonly Tile[];
   /** 应点击的 tile id 序列。 */
   sequence: readonly number[];
-  /** seat（行优先的下标）→ tile id。 */
-  layout: readonly number[];
+  /** seat（行优先的下标）→ tile id；经典模式里还没换上的后半段座位为 null。 */
+  layout: readonly (number | null)[];
+  /** 经典模式后半段牌的上场顺序；其它模式为空。 */
+  reserve: readonly number[];
   total: number;
 }
 
@@ -145,17 +140,16 @@ export function shuffle<T>(items: readonly T[], random: () => number = Math.rand
   return next;
 }
 
-function makeDeck(
-  tiles: readonly Tile[],
+function dealLayout(
   sequence: readonly number[],
   total: number,
   random: () => number,
-): Deck {
-  const layout = new Array<number>(total);
+): (number | null)[] {
+  const layout = new Array<number | null>(total);
   shuffle(sequence, random).forEach((tileId, seat) => {
     layout[seat] = tileId;
   });
-  return { tiles, sequence, layout, total };
+  return layout;
 }
 
 export function createGame(size: number, modeId: ModeId, random: () => number = Math.random): Deck {
@@ -178,12 +172,33 @@ export function createGame(size: number, modeId: ModeId, random: () => number = 
       tiles.push(tile);
       amber.push(tile);
     }
+    // 蓝色升序、琥珀降序交替：蓝 1、琥珀 N、蓝 2、琥珀 N-1……
     const sequence: number[] = [];
     for (let index = 0; index < first; index += 1) {
       sequence.push(blue[index].id);
-      if (index < second) sequence.push(amber[index].id);
+      if (index < second) sequence.push(amber[second - 1 - index].id);
     }
-    return makeDeck(tiles, sequence, total, random);
+    return { tiles, sequence, layout: dealLayout(sequence, total, random), reserve: [], total };
+  }
+
+  if (spec.id === 'classic') {
+    // 两轮：先摆 1..N²；每点掉一个，就从洗好的后半段里补一张到那个座位。
+    const doubled = total * 2;
+    const tiles: Tile[] = Array.from({ length: doubled }, (_, index) => ({
+      id: index,
+      label: index + 1,
+      series: 0 as const,
+    }));
+    const sequence = tiles.map((tile) => tile.id);
+    const firstHalf = sequence.slice(0, total);
+    const reserve = shuffle(sequence.slice(total), random);
+    return {
+      tiles,
+      sequence,
+      layout: shuffle(firstHalf, random),
+      reserve,
+      total: doubled,
+    };
   }
 
   const tiles: Tile[] = Array.from({ length: total }, (_, index) => ({
@@ -191,8 +206,14 @@ export function createGame(size: number, modeId: ModeId, random: () => number = 
     label: index + 1,
     series: 0 as const,
   }));
-  const sequence = (spec.order === 'desc' ? tiles.map((tile) => tile.id).reverse() : tiles.map((tile) => tile.id));
-  return makeDeck(tiles, sequence, total, random);
+  const sequence = tiles.map((tile) => tile.id);
+  return {
+    tiles,
+    sequence,
+    layout: dealLayout(sequence, total, random),
+    reserve: [],
+    total,
+  };
 }
 
 function overlaps(a: RotationBlock, b: RotationBlock): boolean {
@@ -313,7 +334,11 @@ export function planRotation(
 }
 
 /** 顺时针：(i, j) → (j, s-1-i)。与 tileCenter 的方形轨道走法一致。 */
-export function applyRotation(layout: readonly number[], size: number, blocks: readonly RotationBlock[]): number[] {
+export function applyRotation(
+  layout: readonly (number | null)[],
+  size: number,
+  blocks: readonly RotationBlock[],
+): (number | null)[] {
   const next = layout.slice();
   for (const block of blocks) {
     for (let row = 0; row < block.size; row += 1) {

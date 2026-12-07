@@ -20,7 +20,7 @@ interface BoardProps {
   /** 应点击顺序；DOM 也按它排，Tab 顺序就是玩法顺序。 */
   sequence: readonly number[];
   /** 本局起始座次；动态模式之后由 Board 自己按段推进，不再经过 React。 */
-  layout: readonly number[];
+  layout: readonly (number | null)[];
   /** 是否开启方形轨道旋转。 */
   motion: boolean;
   /** 计时已开始：动态模式从这一拍起连续旋转。 */
@@ -46,9 +46,9 @@ interface FieldVars extends CSSProperties {
 
 interface MotionState {
   /** 上一份本局初始座次，用来判断是不是换了新一局。 */
-  seed: readonly number[];
+  seed: readonly (number | null)[];
   /** 当前座次：每转完四分之一圈才换成下一份。 */
-  layout: readonly number[];
+  layout: readonly (number | null)[];
   plan: RotationPlan | null;
   startedAt: number;
   duration: number;
@@ -134,6 +134,7 @@ function BoardBase({
     const place = (progress: number) => {
       const blocks = state.plan?.blocks ?? null;
       state.layout.forEach((tileId, seat) => {
+        if (tileId === null) return;
         const el = tileEls.current[tileId];
         if (!el) return;
         const block = blocks ? blockAt(blocks, size, seat) : null;
@@ -239,6 +240,12 @@ function BoardBase({
     '--sh-columns': size,
   };
 
+  // 经典模式后半段的牌还没换上场时不在 DOM 里；在场与否以当前座次为准。
+  const onBoard = new Set<number>();
+  layout.forEach((tileId) => {
+    if (tileId !== null) onBoard.add(tileId);
+  });
+
   return (
     <div className="sh-board">
       <div
@@ -259,6 +266,7 @@ function BoardBase({
         </div>
 
         {sequence.map((tileId) => {
+          if (!onBoard.has(tileId)) return null;
           const tile = tiles[tileId];
           const isFound = found.has(tileId);
           return (
@@ -272,6 +280,8 @@ function BoardBase({
               data-tile-id={tile.id}
               data-series={tile.series}
               data-found={isFound ? 'true' : undefined}
+              // 经典模式后半段的牌是换场进来的；挂上入场动画，换位时不会硬生生跳出来。
+              data-spawn={tile.id >= size * size ? 'true' : undefined}
               disabled={isFound}
               aria-label={`${duo ? (tile.series === 0 ? '蓝色' : '琥珀色') : '数字'} ${tile.label}${isFound ? '，已点过' : ''}`}
               // 点中的是按下时看到的那一格：指针捕获后，牌滑走也不会把 click 丢给公共祖先。
