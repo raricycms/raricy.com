@@ -17,8 +17,6 @@ interface BoardProps {
   size: number;
   /** 按 id 索引的牌面。 */
   tiles: readonly Tile[];
-  /** 应点击顺序；DOM 也按它排，Tab 顺序就是玩法顺序。 */
-  sequence: readonly number[];
   /** 本局起始座次；动态模式之后由 Board 自己按段推进，不再经过 React。 */
   layout: readonly (number | null)[];
   /** 是否开启方形轨道旋转。 */
@@ -60,7 +58,6 @@ interface MotionState {
 function BoardBase({
   size,
   tiles,
-  sequence,
   layout,
   motion,
   running,
@@ -240,12 +237,8 @@ function BoardBase({
     '--sh-columns': size,
   };
 
-  // 经典模式后半段的牌还没换上场时不在 DOM 里；在场与否以当前座次为准。
-  const onBoard = new Set<number>();
-  layout.forEach((tileId) => {
-    if (tileId !== null) onBoard.add(tileId);
-  });
-
+  // 按座次铺 DOM：Tab 走的是格子位置，跟应点击的数字顺序无关，
+  // 否则键盘只要一路 Tab + Enter 就能照着答案点完。经典后半段的牌换上场前不在 DOM 里。
   return (
     <div className="sh-board">
       <div
@@ -265,8 +258,8 @@ function BoardBase({
           })}
         </div>
 
-        {sequence.map((tileId) => {
-          if (!onBoard.has(tileId)) return null;
+        {layout.map((tileId) => {
+          if (tileId === null) return null;
           const tile = tiles[tileId];
           const isFound = found.has(tileId);
           return (

@@ -597,7 +597,6 @@ export default function Schulte() {
             <Board
               size={size}
               tiles={game.tiles}
-              sequence={game.sequence}
               layout={game.layout}
               motion={spec.motion}
               running={phase === 'running'}
@@ -701,7 +700,7 @@ export default function Schulte() {
             <p>旋转速度可以在上方切换。开启系统的「减少动态效果」时，方阵改为原地停留一段时间后直接换位，不再滑动。</p>
             <h3>操作</h3>
             <p>
-              鼠标或手指点击数字。键盘用 Tab 在数字之间移动（顺序就是应点击的顺序），Enter 或空格点击。右上角可以开关音效。
+              鼠标或手指点击数字。键盘用 Tab 在格子上依次移动（按格子位置，不按数字顺序），Enter 或空格点击。右上角可以开关音效。
             </p>
             <button type="button" className="sh-primary" onClick={() => setHelpOpen(false)}>
               知道了
