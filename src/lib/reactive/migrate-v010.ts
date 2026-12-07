@@ -17,6 +17,7 @@ import {
 import { isoWithOffset, nowForDb } from '../db-time';
 import { runAsBackendOps } from '../audit-context';
 import { validateContentForPublish } from './publish';
+import { findLeadingVersionDirective } from './version-directive';
 
 type ContentKind = 'blog' | 'clipboard';
 
@@ -52,8 +53,26 @@ export async function planReactiveV010Migration(): Promise<ReactiveV010Plan> {
       ...blogs.map((row) => ({ kind: 'blog' as const, id: row.blogId, source: row.content, syntaxVersion: row.syntaxVersion })),
       ...clips.map((row) => ({ kind: 'clipboard' as const, id: row.clipId, source: row.content, syntaxVersion: row.syntaxVersion })),
     ];
+    // 版本列为 NULL 的行按纯 Markdown 处理，不参与迁移；但正文前导区若真的写了
+    // 版本声明，就属于「作者以为是增强语法、库却按 Markdown 展示」的不一致，
+    // 必须报出来让作者重新保存，不能静默跳过。
+    const [nullBlogs, nullClips] = await Promise.all([
+      prisma.blogContent.findMany({
+        where: { syntaxVersion: null, content: { contains: 'reactive-md:' } },
+        select: { blogId: true, content: true },
+      }),
+      prisma.clipText.findMany({
+        where: { syntaxVersion: null, content: { contains: 'reactive-md:' } },
+        select: { clipId: true, content: true },
+      }),
+    ]);
     const rows: PreparedRow[] = [];
     const blockers: ReactiveV010Plan['blockers'] = [];
+    for (const item of [...nullBlogs.map((row) => ({ kind: 'blog' as const, id: row.blogId, source: row.content })), ...nullClips.map((row) => ({ kind: 'clipboard' as const, id: row.clipId, source: row.content }))]) {
+      if (findLeadingVersionDirective(item.source)) {
+        blockers.push({ kind: item.kind, id: item.id, codes: ['site.migration.unmarked-declaration'] });
+      }
+    }
     for (const item of sources) {
       if (item.syntaxVersion === LOCAL_SYNTAX_VERSION) {
         // 列已是当前版本，正文却仍声明旧版本（含正文深处）：一次性标记不能掩盖它。
@@ -83,6 +102,13 @@ export async function planReactiveV010Migration(): Promise<ReactiveV010Plan> {
       const migrated = migrateLocalSourceWithSiteBudget(item.source, OLD_SYNTAX);
       if (!migrated.ok) {
         blockers.push({ kind: item.kind, id: item.id, codes: migrated.diagnostics.map((d) => d.code) });
+        continue;
+      }
+      // 与 apply 的收尾检查同源：迁移后正文里仍残留旧版本声明时，整批必须停在
+      // plan 阶段；否则 apply 会在事务里回滚，重跑结果相同、没有恢复路径。
+      const stale = findStaleVersionDeclaration(migrated.source);
+      if (stale.length > 0) {
+        blockers.push({ kind: item.kind, id: item.id, codes: stale.map((d) => d.code) });
         continue;
       }
       const validation = await validateContentForPublish({ content: migrated.source });
@@ -142,6 +168,8 @@ export async function applyReactiveV010Migration(plan: ReactiveV010Plan): Promis
         throw new Error(`Stale reactive source declaration: clipboard:${row.clipId}`);
       }
     }
-    await tx.reactiveSourceMigration.create({ data: { name: MIGRATION_NAME, completedAt: isoWithOffset(nowForDb()) ?? '' } });
+    await tx.reactiveSourceMigration.create({
+      data: { name: MIGRATION_NAME, completedAt: isoWithOffset(nowForDb()) ?? nowForDb().toISOString() },
+    });
   }, { timeout: 120_000 }));
 }

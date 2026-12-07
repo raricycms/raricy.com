@@ -97,6 +97,7 @@ npm run dev                              # http://localhost:3000
 | `npm run migrate -- up` | 只应用 pending 手写 SQL；不编译正文、不回填快照或重建索引 |
 | `npm run migrate -- status` / `verify` | 只读查看 pending / 校验 checksum，不建跟踪表 |
 | `npm run reactive:migrate-v07` | 独立旧语法预检 / 迁移（默认只读，`--apply` 写原文与完成标记，不写快照） |
+| `npm run reactive:migrate-v010` | draft-3 → draft-4 正文迁移（默认只读，`--apply` 写原文与完成标记，不写快照） |
 | `npm run search:rebuild` | 诊断 / 修复用：强制重建公开正文索引（正常 up 只在必要时重建） |
 | `npm run reactive:corpus` | 只读语料扫描；`--compile` 用生产编译选项实际编译 |
 | `npm run reactive:measure` | 逐场景 / 逐预算实测，带子进程超时 |

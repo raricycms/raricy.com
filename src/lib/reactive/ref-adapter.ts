@@ -7,11 +7,7 @@ import {
 } from '../content-refs';
 import { isFavoriteId, MAX_FAVORITE_REFS } from '../favorite-refs';
 import { BoundedLruCache } from './bounded-cache';
-import {
-  REACTIVE_EXTENSIONS_PROTOCOL,
-  SITE_EMBED_REQUIREMENT,
-  SITE_EMBED_TAG,
-} from './host-components';
+import { SITE_EMBED_TAG } from './host-components';
 import type {
   ReferenceKind, ReferenceMode, ReferenceReader, ReferenceSlot, SiteEmbedData, SiteHostData,
 } from './ref-types';
@@ -129,7 +125,6 @@ export async function expandDocumentReferences(document: LocalDocument, options:
   const resolved = await readReferences(slots, options);
   const hostData: Record<string, SiteEmbedData> = {};
   const used = { main: 0, audio: 0, favorite: 0 };
-  let siteEmbedCount = 0;
   const limits = { main: MAX_BLOG_REF_ITEMS, audio: MAX_AUDIO_REFS, favorite: MAX_FAVORITE_REFS };
 
   function render(slot: ReferenceSlot, node: LocalNode): LocalNode | undefined {
@@ -145,7 +140,6 @@ export async function expandDocumentReferences(document: LocalDocument, options:
     if (!data) return;
     used[group] += 1;
     hostData[key] = data;
-    siteEmbedCount += 1;
     return { ...node, type: 'hostComponent', name: SITE_EMBED_TAG, hostForm: 'leaf', attrs: { kind, ref } };
   }
 
@@ -168,27 +162,7 @@ export async function expandDocumentReferences(document: LocalDocument, options:
     const inline = await prepareInlineClipboardDocument(content);
     if (inline) Object.assign(data, inline);
   }));
-  // 合成的 site-embed 节点不在编译期组件需求里；SDK 渲染器按需求校验，
-  // 缺这条会在整篇渲染时拒绝。
-  const extensions = siteEmbedCount > 0
-    ? withSiteEmbedRequirement(document.extensions)
-    : document.extensions;
-  return {
-    document: { ...document, nodes, ...(extensions ? { extensions } : {}) },
-    hostData,
-  };
-}
-
-function withSiteEmbedRequirement(
-  extensions: LocalDocument['extensions'],
-): NonNullable<LocalDocument['extensions']> {
-  if (extensions?.components.some((component) => component.name === SITE_EMBED_TAG)) {
-    return extensions;
-  }
-  return {
-    protocol: extensions?.protocol ?? REACTIVE_EXTENSIONS_PROTOCOL,
-    components: [...(extensions?.components ?? []), SITE_EMBED_REQUIREMENT],
-  };
+  return { document: { ...document, nodes }, hostData };
 }
 
 const inlineCache = new BoundedLruCache<ReferenceDocument | null>({

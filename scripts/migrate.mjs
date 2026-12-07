@@ -272,7 +272,7 @@ function usage() {
   verify             只读校验已应用迁移的 checksum
 
 DATABASE_URL 缺省读 cwd/.env 或仓库根 .env；相对 SQLite 地址按 prisma/ 解析。
-先安装依赖并生成 Prisma Client。源码升级使用独立 reactive:migrate-v07；
+先安装依赖并生成 Prisma Client。源码升级使用独立 reactive:migrate-v07 / reactive:migrate-v010；
 公开搜索索引修复使用 search:rebuild。两者不作为 SQL 迁移成功的条件。`);
 }
 
@@ -327,7 +327,7 @@ async function cmdStatus(prisma) {
     }
   }
   if (pending === 0) console.log(`  ${green('（无）')}`);
-  console.log(`\n提示：status 只读；\`up\` 只应用手写 SQL，不升级正文、不写编译快照、不重建公开索引（源码升级用 reactive:migrate-v07，索引修复用 search:rebuild）。`);
+  console.log(`\n提示：status 只读；\`up\` 只应用手写 SQL，不升级正文、不写编译快照、不重建公开索引（源码升级用 reactive:migrate-v07 / reactive:migrate-v010，索引修复用 search:rebuild）。`);
 }
 
 async function cmdMark(prisma, name) {

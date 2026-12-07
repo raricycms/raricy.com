@@ -14,7 +14,7 @@
 
 import { useState, type ReactNode } from 'react';
 import type { LocalNode } from 'reactive-md';
-import type { LocalRenderMode } from 'reactive-md/react';
+import type { LocalRenderContext } from 'reactive-md/react';
 import {
   parseVoteData,
   renderSiteEmbedStatic,
@@ -24,7 +24,6 @@ import {
 import type { VoteEmbedData } from '@/lib/reactive/ref-types';
 
 export interface SiteEmbedViewOptions {
-  mode?: LocalRenderMode;
   /** 编辑器预览：看得见、点不动，不发任何业务写请求。 */
   preview?: boolean;
 }
@@ -90,7 +89,7 @@ function InteractiveVote({ voteId, initial }: InteractiveVoteProps): ReactNode {
 }
 
 /**
- * 宿主渲染入口。签名保持「位置参数」是因为它由组件包渲染器直接调用；
+ * 宿主渲染入口。签名保持「位置参数」是因为它由 `hostRenderer` 直接调用；
  * 本函数自身不持有 hooks，交互态在 `<InteractiveVote>` 里 —— 直接调用也安全。
  *
  * 剪贴板**没有**交互分支：能读到的剪贴板在 expand 视图里一律携带静态子文档，
@@ -100,20 +99,21 @@ function InteractiveVote({ voteId, initial }: InteractiveVoteProps): ReactNode {
 export function SiteEmbedView(
   node: LocalNode,
   data: unknown,
-  options: SiteEmbedViewOptions = {}
+  ctx: LocalRenderContext,
+  options?: SiteEmbedViewOptions
 ): ReactNode {
   // 预览与静态快照一律只读：不挂处理器、不发请求。
-  if (options.mode === 'static' || options.preview) {
-    return renderSiteEmbedStatic(node, data);
+  if (ctx.mode === 'static' || options?.preview) {
+    return renderSiteEmbedStatic(node, data, ctx);
   }
 
   const resolved = resolveSiteEmbed(node, data);
   if (resolved.status !== 'ready' || resolved.kind !== 'vote') {
-    return renderSiteEmbedStatic(node, data);
+    return renderSiteEmbedStatic(node, data, ctx);
   }
 
   const vote = parseVoteData(resolved.data.payload);
-  if (!vote) return renderSiteEmbedStatic(node, data);
+  if (!vote) return renderSiteEmbedStatic(node, data, ctx);
 
   return <InteractiveVote voteId={resolved.ref} initial={vote} />;
 }

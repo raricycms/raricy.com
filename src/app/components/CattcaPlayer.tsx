@@ -47,7 +47,7 @@ interface CattcaInterpreterInstance {
   load(source: string): void;
   run(): Promise<CattcaRunResult>;
   running: boolean;
-  /** 运行预算：宿主可收紧（正文嵌入已改由 cattca-package 承载，不再走这里）。 */
+  /** 运行预算：嵌入正文时由宿主收紧（见 CattcaBlockView）。 */
   maxSteps: number;
   maxOutputChars: number;
 }

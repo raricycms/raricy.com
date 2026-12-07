@@ -61,10 +61,68 @@ describe('ReactiveMD 0.10 正文迁移（draft-3 → draft-4）', () => {
     expect((await prisma.blogContent.findUniqueOrThrow({ where: { blogId } })).syntaxVersion).toBe('local-draft-3');
     expect(await prisma.reactiveSourceMigration.count()).toBe(0);
 
+    // <dataset> 同样是 draft-4 的新激活标签。
+    await prisma.clipText.update({
+      where: { clipId },
+      data: { syntaxVersion: 'local-draft-3', content: '<!-- reactive-md: local-draft-3 -->\n\n<dataset name="x">\n</dataset>' },
+    });
+    expect((await planReactiveV010Migration()).blockers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: clipId, codes: expect.arrayContaining(['local.upgrade.tag']) }),
+    ]));
+
     await prisma.clipText.update({ where: { clipId }, data: { syntaxVersion: 'local-draft-2' } });
     expect((await planReactiveV010Migration()).blockers).toEqual(expect.arrayContaining([
       expect.objectContaining({ id: clipId, codes: ['site.migration.unknown-syntax'] }),
     ]));
+  });
+
+  it('cattca raw body 里的旧声明字面量不算残留，plan 与 apply 一致', async () => {
+    const { blogId } = await oldSources();
+    const source = [
+      '<!-- reactive-md: local-draft-3 -->',
+      '',
+      '<cattca title="x">',
+      '<!-- reactive-md: local-draft-3 -->',
+      '故事正文',
+      '</cattca>',
+    ].join('\n');
+    await prisma.blogContent.update({ where: { blogId }, data: { content: source } });
+
+    const plan = await planReactiveV010Migration();
+    expect(plan.blockers).toEqual([]);
+    await applyReactiveV010Migration(plan);
+    const row = await prisma.blogContent.findUniqueOrThrow({ where: { blogId } });
+    expect(row.syntaxVersion).toBe('local-draft-4');
+    // 前导声明被替换；raw body 里的字面量原样保留。
+    expect(row.content.startsWith('<!-- reactive-md: local-draft-4 -->')).toBe(true);
+    expect(row.content).toContain('<!-- reactive-md: local-draft-3 -->');
+  });
+
+  it('版本列为 NULL 却带前导版本声明时报告，不静默跳过', async () => {
+    const { blogId } = await oldSources();
+    await prisma.blogContent.update({
+      where: { blogId },
+      data: { syntaxVersion: null, content: '<!-- reactive-md: local-draft-3 -->\n\n正文' },
+    });
+    const plan = await planReactiveV010Migration();
+    expect(plan.blockers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: blogId, codes: ['site.migration.unmarked-declaration'] }),
+    ]));
+  });
+
+  it('已应用后新出现的旧版本行会被拦下', async () => {
+    const { blogId, clipId } = await oldSources();
+    await applyReactiveV010Migration(await planReactiveV010Migration());
+    await prisma.clipText.update({
+      where: { clipId },
+      data: { syntaxVersion: 'local-draft-3', content: '<!-- reactive-md: local-draft-3 -->\n\n新正文' },
+    });
+    const plan = await planReactiveV010Migration();
+    expect(plan.alreadyApplied).toBe(true);
+    expect(plan.blockers).toEqual(expect.arrayContaining([
+      expect.objectContaining({ id: clipId, codes: ['site.migration.legacy-after-completion'] }),
+    ]));
+    expect((await prisma.blogContent.findUniqueOrThrow({ where: { blogId } })).syntaxVersion).toBe('local-draft-4');
   });
 
   it('长文：站点预算内、上游默认预算外，仍能完整迁移', async () => {
@@ -95,7 +153,7 @@ describe('ReactiveMD 0.10 正文迁移（draft-3 → draft-4）', () => {
     const source = [
       '<!-- reactive-md: local-draft-3 -->',
       '',
-      '<cattca label="测试故事">',
+      '<cattca title="测试故事">',
       '</let hp = 100;/>',
       '你在房间里。',
       '</cattca>',
@@ -107,7 +165,7 @@ describe('ReactiveMD 0.10 正文迁移（draft-3 → draft-4）', () => {
     await applyReactiveV010Migration(plan);
     const row = await prisma.blogContent.findUniqueOrThrow({ where: { blogId } });
     expect(row.content).toContain('<!-- reactive-md: local-draft-4 -->');
-    expect(row.content).toContain('<cattca label="测试故事">');
+    expect(row.content).toContain('<cattca title="测试故事">');
     expect(row.content).toContain('</let hp = 100;/>');
     expect(row.syntaxVersion).toBe('local-draft-4');
   });
