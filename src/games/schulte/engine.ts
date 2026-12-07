@@ -40,7 +40,7 @@ const SPECS: Record<ModeId, ModeSpec> = {
     title: '动态',
     summary: '方阵沿方形轨道转动',
     rules:
-      '数字仍按 1 到 N² 的顺序点击。方阵会随机拆成整块或几个子方阵，各自绕中心沿方形轨道匀速转动；转回整格就立刻接下一段，转法可能随之改变，中途不停。',
+      '数字仍按 1 到 N² 的顺序点击。方阵会随机拆成整块或几个子方阵，各自绕中心沿方形轨道匀速转动；每段只转四分之一圈，转回整格就立刻接下一段并换一种转法，中途不停。',
     order: 'asc',
     motion: true,
   },
@@ -211,58 +211,105 @@ function wholePlan(size: number, random: () => number): RotationPlan {
   };
 }
 
-function placeBlocks(
-  size: number,
-  count: number,
-  random: () => number,
-): RotationBlock[] {
-  const blocks: RotationBlock[] = [];
-  const maxSide = Math.min(4, size);
-  const sides = [2, 3, 4].filter((side) => side <= maxSide);
+/** 一段编排至少要覆盖这么多牌面，免得只转一小块、大半张方格不动。 */
+const SPLIT_COVERAGE = 0.38;
 
-  for (let index = 0; index < count; index += 1) {
-    let placed: RotationBlock | null = null;
-    // 每块先随机挑一个边长，再从其余边长里兜底 —— 固定从大到小的话，
-    // 第一块 4×4 就会把 5×5 的剩余空间切成放不下第二块的窄条。
-    for (const side of shuffle(sides, random)) {
-      for (let attempt = 0; attempt < 18 && !placed; attempt += 1) {
-        const row = Math.floor(random() * (size - side + 1));
-        const col = Math.floor(random() * (size - side + 1));
-        const candidate: RotationBlock = { row, col, size: side, dir: random() < 0.5 ? 1 : -1 };
-        if (blocks.every((block) => !overlaps(block, candidate))) placed = candidate;
-      }
-      if (placed) break;
-    }
-    if (!placed) break;
-    blocks.push(placed);
-  }
-  return blocks;
+function coverageOf(blocks: readonly RotationBlock[]): number {
+  return blocks.reduce((sum, block) => sum + block.size * block.size, 0);
 }
 
 /**
- * 决定下一段旋转的编排。三成概率沿用上一段（同一个编排再转四分之一圈），
- * 否则重抽：整块、单块、两块、三块。子方阵两两不重叠，坐标与内容始终一一对应。
+ * 往空位里放一块子方阵。第一块只挑 3×3 / 4×4，不出现「7×7 只转一个 2×2」；
+ * 后续补块才可以退到 2×2，用来填大块留下的边角。
+ */
+function addBlock(
+  size: number,
+  blocks: RotationBlock[],
+  random: () => number,
+  first: boolean,
+): boolean {
+  const pool = (first ? [3, 4] : [2, 3, 4]).filter((side) => side <= size);
+  if (pool.length === 0) return false;
+  // 随机起点再绕回来：先试抽到的边长，放不下再试其余边长。
+  const start = Math.floor(random() * pool.length);
+  const order = [...pool.slice(start), ...pool.slice(0, start)];
+
+  for (const side of order) {
+    for (let attempt = 0; attempt < 24; attempt += 1) {
+      const row = Math.floor(random() * (size - side + 1));
+      const col = Math.floor(random() * (size - side + 1));
+      const candidate: RotationBlock = { row, col, size: side, dir: random() < 0.5 ? 1 : -1 };
+      if (blocks.every((block) => !overlaps(block, candidate))) {
+        blocks.push(candidate);
+        return true;
+      }
+    }
+  }
+  return false;
+}
+
+function buildSplit(size: number, random: () => number): RotationBlock[] {
+  const target = Math.ceil(size * size * SPLIT_COVERAGE);
+  let best: RotationBlock[] = [];
+  let bestCoverage = -1;
+
+  // 只放一次的话，3×3 落在正中间这种位置会让剩下的边条塞不进第二块；
+  // 覆盖不够就重摆，留覆盖最大的那份。
+  for (let attempt = 0; attempt < 6; attempt += 1) {
+    const blocks: RotationBlock[] = [];
+    const wanted = random() < 0.45 ? 2 : 3;
+
+    for (let index = 0; index < wanted; index += 1) {
+      if (!addBlock(size, blocks, random, index === 0)) break;
+    }
+    // 覆盖不够就继续补，最多四块。
+    while (coverageOf(blocks) < target && blocks.length < 4) {
+      if (!addBlock(size, blocks, random, false)) break;
+    }
+
+    const coverage = coverageOf(blocks);
+    if (coverage > bestCoverage) {
+      best = blocks;
+      bestCoverage = coverage;
+    }
+    if (coverage >= target) break;
+  }
+  return best;
+}
+
+/** 同一块地连着转两段，看上去就是接着转半圈或原路转回；换段时避开上一段的地块。 */
+function sharesBlock(blocks: readonly RotationBlock[], last: readonly RotationBlock[]): boolean {
+  return blocks.some((block) =>
+    last.some((prev) => prev.row === block.row && prev.col === block.col && prev.size === block.size),
+  );
+}
+
+/**
+ * 决定下一段旋转的编排。每段只转一个四分之一圈：整块之后不再接整块，
+ * 子方阵也避开上一段已经转过的那块地，避免看起来转半圈或一正一反。
+ * 拆开时用两三块较大的子方阵，尽量让更多格子参与，少出现孤零零的小块。
  */
 export function planRotation(
   size: number,
   last: RotationPlan | null,
   random: () => number = Math.random,
 ): RotationPlan {
-  if (last && random() < 0.3) {
-    return {
-      kind: last.kind,
-      blocks: last.blocks.map((block) => ({ ...block, dir: random() < 0.5 ? 1 : -1 })),
-    };
+  const canWhole = !last || last.kind !== 'whole';
+  if (canWhole && random() < 0.24) return wholePlan(size, random);
+
+  let fallback: RotationPlan | null = null;
+  for (let attempt = 0; attempt < 8; attempt += 1) {
+    const blocks = buildSplit(size, random);
+    if (blocks.length === 0) continue;
+    const plan: RotationPlan = { kind: 'split', blocks };
+    fallback = plan;
+    if (last && sharesBlock(blocks, last.blocks)) continue;
+    return plan;
   }
-
-  const roll = random();
-  if (roll < 0.26) return wholePlan(size, random);
-
-  const count = roll < 0.52 ? 1 : roll < 0.8 ? 2 : 3;
-  const blocks = placeBlocks(size, count, random);
-  if (blocks.length === 0) return wholePlan(size, random);
-  if (blocks.length === 1 && blocks[0].size === size) return wholePlan(size, random);
-  return { kind: 'split', blocks };
+  if (fallback) return fallback;
+  return last && last.kind === 'whole'
+    ? { kind: 'split', blocks: [{ row: 0, col: 0, size: 3, dir: 1 }] }
+    : wholePlan(size, random);
 }
 
 /** 顺时针：(i, j) → (j, s-1-i)。与 tileCenter 的方形轨道走法一致。 */

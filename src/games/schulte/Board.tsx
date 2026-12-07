@@ -77,6 +77,11 @@ function BoardBase({
   const fieldRef = useRef<HTMLDivElement>(null);
   const tileEls = useRef<Array<HTMLButtonElement | null>>([]);
   const [cell, setCell] = useState(0);
+  // 牌一直在动，按下与松开之间可能已经滑到别处；按下时把这次指针捕获到当前格子，
+  // 松开时若手指/鼠标基本没动就把这次按下算作点了这一格，拖动（滚动页面）则取消。
+  // 这里记下最近一次结算的格子，用来吞掉随后跟来的那次 click。
+  const pressMark = useRef<{ id: number; at: number }>({ id: -1, at: 0 });
+  const pendingPress = useRef<{ id: number; x: number; y: number } | null>(null);
 
   // 旋转循环要读最新值，但不该因为这些值变化而重启整段动画。
   const planRef = useRef(onPlanChange);
@@ -269,9 +274,34 @@ function BoardBase({
               data-found={isFound ? 'true' : undefined}
               disabled={isFound}
               aria-label={`${duo ? (tile.series === 0 ? '蓝色' : '琥珀色') : '数字'} ${tile.label}${isFound ? '，已点过' : ''}`}
-              // detail === 0 是键盘触发的 click（Enter / 空格）；用它把焦点交到下一格，
-              // 否则点中的按钮一变成 disabled，焦点就掉回文档开头。
-              onClick={(event) => onTilePress(tile.id, event.detail === 0)}
+              // 点中的是按下时看到的那一格：指针捕获后，牌滑走也不会把 click 丢给公共祖先。
+              onPointerDown={(event) => {
+                if (!event.isPrimary || event.button !== 0) return;
+                pendingPress.current = { id: tile.id, x: event.clientX, y: event.clientY };
+                try {
+                  event.currentTarget.setPointerCapture(event.pointerId);
+                } catch {
+                  // 合成事件或老浏览器没有可捕获的指针时，仍按普通点击处理。
+                }
+              }}
+              onPointerUp={(event) => {
+                const press = pendingPress.current;
+                if (!press || press.id !== tile.id) return;
+                pendingPress.current = null;
+                if (Math.hypot(event.clientX - press.x, event.clientY - press.y) > 12) return;
+                pressMark.current = { id: tile.id, at: performance.now() };
+                onTilePress(tile.id, false);
+              }}
+              onPointerCancel={() => {
+                pendingPress.current = null;
+              }}
+              // 键盘（Enter / 空格）与读屏软件的 click 没有指针事件；detail === 0 用来区分。
+              onClick={(event) => {
+                if (event.detail !== 0) return;
+                const mark = pressMark.current;
+                if (mark.id === tile.id && performance.now() - mark.at < 700) return;
+                onTilePress(tile.id, true);
+              }}
             >
               <span className="sh-tile__face">
                 <span className="sh-tile__label">{tile.label}</span>
