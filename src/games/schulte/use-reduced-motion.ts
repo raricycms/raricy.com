@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 
-/** 减少动态效果时，动态模式不再滑动，改为停稳后直接换位；玩法与计时都不变。 */
+/** 减少动态效果时，动态模式不再滑动，改为停留整段时长后直接换位；玩法与计时都不变。 */
 export function useReducedMotion(): boolean {
   const [reduced, setReduced] = useState(false);
   useEffect(() => {

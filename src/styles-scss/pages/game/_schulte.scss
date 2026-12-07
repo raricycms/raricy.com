@@ -383,19 +383,6 @@
   }
 }
 
-.sh-blocks {
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.sh-block {
-  position: absolute;
-  border-radius: 22%;
-  background: var(--color-brand-secondary);
-  animation: sh-block-in v.$feedback-duration v.$feedback-easing both;
-}
-
 .sh-field[data-spinning='true'] .sh-tile {
   will-change: transform;
 }
@@ -857,16 +844,6 @@ body:has(.sh-dialog[open]) {
   }
 }
 
-@keyframes sh-block-in {
-  from {
-    opacity: 0;
-  }
-
-  to {
-    opacity: 1;
-  }
-}
-
 @keyframes sh-pulse {
   0%,
   100% {
@@ -986,7 +963,6 @@ body:has(.sh-dialog[open]) {
 
   .sh-field[data-cleared='true'] .sh-slot::before,
   .sh-field[data-cleared='true']::after,
-  .sh-block,
   .sh-spin__dot,
   .sh-board--loading span {
     animation: none;

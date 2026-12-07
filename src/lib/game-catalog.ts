@@ -154,7 +154,7 @@ export const GAMES = [
   {
     id: 'schulte',
     title: '舒尔特方格',
-    description: '5×5 至 8×8 的数字方格，按顺序尽快点完。动态模式里整块方阵或几个子方阵会沿方形轨道缓慢旋转、随停随换。',
+    description: '5×5 至 8×8 的数字方格，按顺序尽快点完。动态模式里整块方阵或几个子方阵会沿方形轨道匀速旋转，转回整格就换一种转法。',
     category: 'puzzle',
     modes: ['solo'],
     href: '/game/schulte',

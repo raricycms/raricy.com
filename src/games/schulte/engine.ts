@@ -4,7 +4,7 @@
 // 以中心为圆心的「方形环」上；转四分之一圈时它恰好沿环走 2r（r = 切比雪夫半径），
 // 而环的周长是 8r —— 所以「沿方形轨道匀速走」与「转到对齐位置」是同一件事：
 // t=1 时每个格子都精确落在格心上。整块方阵就是 k=N、圆心在方阵中心的情形，
-// 拆成子方阵只是给每一块各自的圆心。停稳之后才换编排，中途不变。
+// 拆成子方阵只是给每一块各自的圆心。整段匀速，转回整格就立刻接下一段，中途不停顿。
 //
 // 本文件不碰 DOM，也不读随机种子之外的全局状态；随机数由调用方传入，方便复现。
 export type ModeId = 'classic' | 'dynamic' | 'reverse' | 'duo';
@@ -40,7 +40,7 @@ const SPECS: Record<ModeId, ModeSpec> = {
     title: '动态',
     summary: '方阵沿方形轨道转动',
     rules:
-      '数字仍按 1 到 N² 的顺序点击。方阵会随机拆成整块或几个子方阵，各自绕中心沿方形轨道缓慢转动；每次停回整格，可能换一种转法。',
+      '数字仍按 1 到 N² 的顺序点击。方阵会随机拆成整块或几个子方阵，各自绕中心沿方形轨道匀速转动；转回整格就立刻接下一段，转法可能随之改变，中途不停。',
     order: 'asc',
     motion: true,
   },
@@ -75,14 +75,12 @@ export interface SpeedSpec {
   title: string;
   /** 每四分之一圈的时长倍率。 */
   turn: number;
-  /** 停稳时长的倍率。 */
-  rest: number;
 }
 
 const SPEED_SPECS: Record<SpeedId, SpeedSpec> = {
-  slow: { id: 'slow', title: '慢速', turn: 1.35, rest: 1.15 },
-  normal: { id: 'normal', title: '标准', turn: 1, rest: 1 },
-  fast: { id: 'fast', title: '快速', turn: 0.72, rest: 0.85 },
+  slow: { id: 'slow', title: '慢速', turn: 1.35 },
+  normal: { id: 'normal', title: '标准', turn: 1 },
+  fast: { id: 'fast', title: '快速', turn: 0.72 },
 };
 
 export const SPEEDS: readonly SpeedSpec[] = [SPEED_SPECS.slow, SPEED_SPECS.normal, SPEED_SPECS.fast];
@@ -366,18 +364,6 @@ export function turnDuration(kind: RotationPlan['kind'], size: number, speedId: 
   const speed = speedSpec(speedId);
   const base = kind === 'whole' ? 2600 + size * 140 : 1750 + size * 95;
   return Math.round(base * speed.turn);
-}
-
-/** 停稳时长：第一段给足找数字的时间，之后随格子变多略长；每次再抖一点。 */
-export function restDuration(
-  size: number,
-  speedId: SpeedId,
-  first: boolean,
-  random: () => number = Math.random,
-): number {
-  const speed = speedSpec(speedId);
-  const base = first ? 1500 : 850 + (size - 5) * 50;
-  return Math.round(base * speed.rest * (0.85 + random() * 0.3));
 }
 
 /** 00:32.4 —— 计时器、成绩、弹窗共用同一种写法。 */

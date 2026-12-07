@@ -3,19 +3,15 @@
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { ArrowLeft, Check, CircleHelp, RotateCcw, Volume2, VolumeX, X } from 'lucide-react';
-import Board, { type ActiveRotation } from './Board';
+import Board from './Board';
 import {
   MODES,
   SIZE_OPTIONS,
   SPEEDS,
-  applyRotation,
   createGame,
   formatClock,
   modeSpec,
-  planRotation,
-  restDuration,
   speedSpec,
-  turnDuration,
   type Deck,
   type ModeId,
   type ModeSpec,
@@ -135,7 +131,7 @@ export default function Schulte() {
   const [step, setStep] = useState(0);
   const [errors, setErrors] = useState(0);
   const [phase, setPhase] = useState<'idle' | 'running' | 'done'>('idle');
-  const [rotation, setRotation] = useState<ActiveRotation | null>(null);
+  const [plan, setPlan] = useState<RotationPlan | null>(null);
   const [elapsed, setElapsed] = useState(0);
   const [paused, setPaused] = useState(false);
   const [wrong, setWrong] = useState<{ id: number; nonce: number } | null>(null);
@@ -158,9 +154,6 @@ export default function Schulte() {
   const modeRef = useRef<ModeId>(modeId);
   const sizeRef = useRef(size);
   const bestRef = useRef<BestMap>({});
-  const turnsRef = useRef(0);
-  const planRef = useRef<RotationPlan | null>(null);
-  const turnSeq = useRef(0);
   const resultTimer = useRef(0);
   const noticeTimer = useRef(0);
 
@@ -200,7 +193,6 @@ export default function Schulte() {
     phaseRef.current = 'done';
     setPhase('done');
     setElapsed(time);
-    setRotation(null);
     setPaused(false);
     playSchulteSound('finish');
 
@@ -268,36 +260,14 @@ export default function Schulte() {
     noticeTimer.current = window.setTimeout(() => setNotice(''), 2600);
   }
 
-  function endTurn() {
-    if (!rotation) return;
-    if (phaseRef.current !== 'running') {
-      setRotation(null);
-      return;
-    }
-    const current = gameRef.current;
-    if (!current) {
-      setRotation(null);
-      return;
-    }
-    const nextGame: Deck = {
-      ...current,
-      layout: applyRotation(rotation.layout, sizeRef.current, rotation.plan.blocks),
-    };
-    gameRef.current = nextGame;
-    setGame(nextGame);
-    setRotation(null);
-  }
-
   // Board 是 memo 的，两个回调必须保持稳定引用，否则每 80ms 的计时更新都会让它重渲染。
   const pressRef = useRef(handlePress);
   pressRef.current = handlePress;
-  const endRef = useRef(endTurn);
-  endRef.current = endTurn;
   const onTilePress = useCallback(
     (tileId: number, fromKeyboard: boolean) => pressRef.current(tileId, fromKeyboard),
     [],
   );
-  const onTurnEnd = useCallback(() => endRef.current(), []);
+  const onPlanChange = useCallback((next: RotationPlan | null) => setPlan(next), []);
 
   function resetGame(nextSize: number, nextMode: ModeId) {
     window.clearTimeout(resultTimer.current);
@@ -307,8 +277,6 @@ export default function Schulte() {
     stepRef.current = 0;
     errorsRef.current = 0;
     phaseRef.current = 'idle';
-    turnsRef.current = 0;
-    planRef.current = null;
     gameRef.current = deck;
     sizeRef.current = nextSize;
     modeRef.current = nextMode;
@@ -319,7 +287,7 @@ export default function Schulte() {
     setErrors(0);
     setPhase('idle');
     setElapsed(0);
-    setRotation(null);
+    setPlan(null);
     setWrong(null);
     setNotice('');
     setResult(null);
@@ -384,29 +352,7 @@ export default function Schulte() {
     [],
   );
 
-  // 一次只排一段旋转：停稳 -> 选编排 -> 转四分之一圈 -> 落回整格 -> 再停稳。
-  useEffect(() => {
-    if (!ready || !game || !spec.motion || phase !== 'running' || paused || rotation) return;
-    if (document.hidden) return;
-    const delay = restDuration(size, speedId, turnsRef.current === 0);
-    const timer = window.setTimeout(() => {
-      if (document.hidden || phaseRef.current !== 'running') return;
-      const current = gameRef.current;
-      if (!current) return;
-      const plan = planRotation(size, planRef.current);
-      planRef.current = plan;
-      turnsRef.current += 1;
-      turnSeq.current += 1;
-      setRotation({
-        plan,
-        layout: current.layout,
-        startedAt: performance.now(),
-        duration: turnDuration(plan.kind, size, speedId),
-        turn: turnSeq.current,
-      });
-    }, delay);
-    return () => window.clearTimeout(timer);
-  }, [ready, game, spec.motion, phase, paused, rotation, size, speedId]);
+  // 动态模式从第一次点对起就一直在转：起步与换段都在 Board 里，这里只拿编排做展示。
 
   function chooseMode(id: ModeId) {
     if (!ready || id === modeId) return;
@@ -453,13 +399,12 @@ export default function Schulte() {
           ? idleNote
           : '按顺序点击，计时从第一次点对开始。';
 
-  const spinState = rotation
-    ? `旋转中 · ${planName(rotation.plan)}`
-    : phase === 'idle'
+  const spinState =
+    phase === 'idle'
       ? '静止 · 第一次点对后开始旋转'
-      : phase === 'running'
-        ? '静止 · 等待下一次旋转'
-        : '';
+      : plan
+        ? `旋转中 · ${planName(plan)}`
+        : '旋转中';
 
   return (
     <div className="container sh-game">
@@ -629,7 +574,7 @@ export default function Schulte() {
           </div>
 
           {spec.motion && phase !== 'done' && (
-            <p className="sh-spin" data-active={rotation ? 'true' : undefined}>
+            <p className="sh-spin" data-active={phase === 'running' ? 'true' : undefined}>
               <span className="sh-spin__dot" aria-hidden="true" />
               {spinState}
             </p>
@@ -641,7 +586,9 @@ export default function Schulte() {
               tiles={game.tiles}
               sequence={game.sequence}
               layout={game.layout}
-              rotation={rotation}
+              motion={spec.motion}
+              running={phase === 'running'}
+              speedId={speedId}
               found={found}
               wrong={wrong}
               cleared={phase === 'done'}
@@ -649,7 +596,7 @@ export default function Schulte() {
               duo={spec.order === 'duo'}
               reduceMotion={reduceMotion}
               onTilePress={onTilePress}
-              onTurnEnd={onTurnEnd}
+              onPlanChange={onPlanChange}
             />
           ) : (
             <div className="sh-board sh-board--loading" aria-hidden="true">
@@ -696,17 +643,19 @@ export default function Schulte() {
                 <span>{speed.title}</span>
               </div>
               <div className="sh-plan">
-                <MiniPlan size={size} plan={rotation?.plan ?? null} />
+                <MiniPlan size={size} plan={plan} />
                 <div className="sh-plan__text">
-                  <strong>{rotation ? planName(rotation.plan) : '静止'}</strong>
+                  <strong>{plan ? planName(plan) : phase === 'done' ? '已结束' : '待开始'}</strong>
                   <span>
-                    {rotation
-                      ? rotation.plan.kind === 'whole'
+                    {plan
+                      ? plan.kind === 'whole'
                         ? '绕方阵中心沿方形轨道转动'
-                        : rotation.plan.blocks.length === 1
+                        : plan.blocks.length === 1
                           ? '绕自身中心沿方形轨道转动'
                           : '各自绕中心沿方形轨道转动'
-                      : '每次停回整格，可能换一种转法。'}
+                      : phase === 'done'
+                        ? '这一局已经点完。'
+                        : '第一次点对后开始转，中途不停。'}
                   </span>
                 </div>
               </div>
@@ -733,10 +682,10 @@ export default function Schulte() {
             <p>第一次点对时开始计时，点错记一次失误。零失误完成的一局才会写进最好成绩，成绩保存在当前浏览器。</p>
             <h3>动态模式</h3>
             <p>
-              方阵会随机拆成整个方阵或几个互不重叠的子方阵，各自绕中心沿方形轨道缓慢转动。每次停回整格时可能换一种拆法，
-              所以同一局里的转法会不断变化。
+              方阵会随机拆成整个方阵或几个互不重叠的子方阵，各自绕中心沿方形轨道匀速转动。转回整格就立刻接下一段，
+              编排可能随之改变，所以同一局里的转法会不断变化，中途不会停顿。
             </p>
-            <p>旋转速度可以在上方切换。开启系统的「减少动态效果」时，方阵改为停稳后直接换位，不再滑动。</p>
+            <p>旋转速度可以在上方切换。开启系统的「减少动态效果」时，方阵改为原地停留一段时间后直接换位，不再滑动。</p>
             <h3>操作</h3>
             <p>
               鼠标或手指点击数字。键盘用 Tab 在数字之间移动（顺序就是应点击的顺序），Enter 或空格点击。右上角可以开关音效。
