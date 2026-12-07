@@ -723,13 +723,17 @@ npm run build
 `migrate -- up` 只执行 SQL。单篇 RMD 无法编译不影响该命令的成功，也不应成为重启前
 的隐式全站门禁。`status` / `verify` 可用于只读核对结构迁移历史。
 
-已知 draft-2 正文在通过安全检查后，可在内存中适配到当前语法；不写回正文，不更新
-文章时间。未知版本、声明冲突或存在语义变化时只影响该篇，需作者修复或显式升级。
-确有持久源码升级需求时，在备份后独立操作：
+`reactive-md` 0.10 拒绝显式声明 `local-draft-3` 的正文。0.7 迁移把该声明写进了
+生产正文，所以**升级依赖到 0.10 时必须先迁移正文**。已有 draft-3 正文（0.7 迁移
+已完成）只需跑 v010；仍有 draft-2 行时先跑 v07（0.10 引擎会直接迁到当前版本），
+再跑 v010 记录完成标记。未知版本、声明冲突或存在语义变化（如新激活的 `<else>` /
+`<dataset>`）时只影响该篇，需作者修复。确有持久源码升级需求时，在备份后独立操作：
 
 ```bash
 DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v07
 DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v07 -- --apply
+DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v010
+DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v010 -- --apply
 ```
 
 默认命令只读报告，`--apply` 保留原文并发复核与事务保护，写入安全升级结果及完成

@@ -159,4 +159,24 @@ describe('migrateLocalSourceWithSiteBudget', () => {
     expect(migrated.ok).toBe(false);
     expect(migrated.source).toBe(source);
   });
+
+  it('draft-3 大文档在上游预算失败时按站点预算迁移', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(true);
+    expect(migrated.source).toContain('<!-- reactive-md: local-draft-4 -->');
+  });
+
+  it('draft-3 大文档含新激活标签时阻塞', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}\n<else />\n`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(false);
+    expect(migrated.diagnostics.map(({ code }) => code)).toContain('site.migration.new-tag');
+  });
+
+  it('代码围栏里的 <else> 示例不阻塞', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}\n\`\`\`\n<else />\n\`\`\`\n`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(true);
+  });
 });

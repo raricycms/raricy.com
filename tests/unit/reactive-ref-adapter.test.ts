@@ -25,6 +25,10 @@ describe('编译后展开站内引用', () => {
     }));
     expect(Object.keys(hostData)).toEqual(['clipboard:AbCd1234', 'vote:AbCdEf123', 'favorite:123456', 'audio:abcdefghij']);
     expect(resolve).toHaveBeenCalledTimes(3);
+    // 合成的 site-embed 节点不在编译期需求里，渲染器需要这条需求才放行。
+    expect(document.extensions?.components).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'site-embed' })])
+    );
   });
 
   it('访客不取成员资源，代码、链接和伪造宿主标签不触发取数', async () => {

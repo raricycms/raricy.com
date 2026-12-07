@@ -16,13 +16,13 @@
 
 import type { ReactNode } from 'react';
 import type { LocalDocument, LocalNode } from 'reactive-md';
-import type { LocalDocumentViewProps, LocalRenderContext } from 'reactive-md/react';
+import type { LocalDocumentViewProps } from 'reactive-md/react';
 import CompiledDocumentView from './CompiledDocumentView';
-import { renderCattcaStatic } from './cattca-static';
-import { CATTCA_TAG } from '@/lib/reactive/host-components';
+import { useSiteEmbedHost } from './site-embed-context';
 import type {
   SiteEmbedData,
   SiteEmbedKind,
+  SiteHostData,
 } from '@/lib/reactive/ref-types';
 import { FAVORITE_ID_RE, MAX_CARD_ITEMS } from '@/lib/favorite-refs';
 import type { VoteEmbedData, VoteOptionData } from '@/lib/reactive/ref-types';
@@ -349,10 +349,17 @@ function isLocalDocument(value: unknown): value is LocalDocument {
  * 子文档缺失（子编译失败 / 数据没下发）时给失败占位，不退回一条链接。
  */
 function ClipboardBody({ data }: { data: SiteEmbedData }): ReactNode {
+  const { imageResolver } = useSiteEmbedHost();
   const document = isLocalDocument(data.document) ? data.document : null;
   const childHostData = isRecord(data.hostData) ? data.hostData : null;
   if (!document || !childHostData) return <SiteEmbedStatus status="error" />;
-  return <InlineClipboardDocument document={document} hostData={childHostData} />;
+  return (
+    <InlineClipboardDocument
+      document={document}
+      hostData={childHostData}
+      imageResolver={imageResolver}
+    />
+  );
 }
 
 /**
@@ -366,11 +373,12 @@ export function InlineClipboardDocument({
   hostData,
   imageResolver,
 }: Pick<LocalDocumentViewProps, 'document' | 'hostData' | 'imageResolver'>) {
+  const { reactConfig } = useSiteEmbedHost();
   return (
     <CompiledDocumentView
       document={document}
-      hostData={hostData}
-      hostRenderer={renderSiteEmbedStatic}
+      hostData={hostData as SiteHostData}
+      reactConfig={reactConfig}
       imageResolver={imageResolver}
       mode="static"
     />
@@ -378,18 +386,14 @@ export function InlineClipboardDocument({
 }
 
 /**
- * 服务端快照 / 静态与预览态的唯一入口。
+ * 静态与预览态的唯一入口。
  *
- * `ctx` 只为签名对齐：静态形态不读 runtime、不挂事件、不发请求。
+ * 只读形态不挂事件、不发请求；剪贴板子文档由 `ClipboardBody` 交给编译文档视图。
  */
 export function renderSiteEmbedStatic(
   node: LocalNode,
-  data: unknown,
-  ctx: LocalRenderContext
+  data: unknown
 ): ReactNode {
-  void ctx;
-  // 内联剪贴板等静态子文档也用这个渲染器；`<cattca>` 在只读路径统一给说明卡。
-  if (node.name === CATTCA_TAG) return renderCattcaStatic(node);
   const resolved = resolveSiteEmbed(node, data);
   if (resolved.status !== 'ready') return <SiteEmbedStatus status={resolved.status} />;
 

@@ -1,12 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState, type KeyboardEvent, type MouseEvent } from 'react';
-import type { LocalDocumentViewProps, LocalHostRenderer } from 'reactive-md/react/unstyled';
+import type { LocalDocumentViewProps } from 'reactive-md/react/unstyled';
 import CompiledDocumentView from './CompiledDocumentView';
-import { SiteEmbedView } from './SiteEmbedView';
-import { CattcaBlockView } from './CattcaBlockView';
 import ImageZoom, { type ImageZoomSource } from './ImageZoom';
-import { CATTCA_TAG } from '@/lib/reactive/host-components';
+import { REACTIVE_HOST } from './reactive-host';
 
 interface ReactiveDocumentProps extends Pick<
   LocalDocumentViewProps, 'document' | 'hostData' | 'mode' | 'staticFirst' | 'locale'
@@ -20,17 +18,6 @@ export default function ReactiveDocument({
   role = 'read',
   ...props
 }: ReactiveDocumentProps) {
-  const hostRenderer = useCallback<LocalHostRenderer>(
-    (node, data, context) => {
-      // 作者写的 `<cattca>` 与站内引用合成的 `site-embed` 共用宿主渲染入口。
-      if (node.name === CATTCA_TAG) {
-        return <CattcaBlockView node={node} mode={context.mode} preview={preview} />;
-      }
-      return SiteEmbedView(node, data, context, { preview });
-    },
-    [preview]
-  );
-
   const [zoom, setZoom] = useState<ImageZoomSource | null>(null);
   /** 放着大的那张原图：临时隐藏它，关掉时还原并接回焦点（见 closeZoom）。 */
   const zoomedImage = useRef<HTMLImageElement | null>(null);
@@ -109,7 +96,11 @@ export default function ReactiveDocument({
       onClickCapture={onContentClick}
       onKeyDownCapture={onContentKeyDown}
     >
-      <CompiledDocumentView {...props} hostRenderer={hostRenderer} />
+      <CompiledDocumentView
+        {...props}
+        preview={preview}
+        reactConfig={REACTIVE_HOST.reactConfig}
+      />
       {zoom && <ImageZoom source={zoom} onDone={closeZoom} />}
     </div>
   );

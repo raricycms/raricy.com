@@ -12,9 +12,13 @@
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { createElement, act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
-import { compileLocal, type LocalNode, type LocalRuntime } from 'reactive-md';
-import type { LocalRenderContext } from 'reactive-md/react';
+import { compileLocal, type LocalNode } from 'reactive-md';
 import { SiteEmbedView } from '@/app/components/reactive/SiteEmbedView';
+import { SiteEmbedContext } from '@/app/components/reactive/site-embed-context';
+import { REACTIVE_HOST } from '@/app/components/reactive/reactive-host';
+import CompiledDocumentView from '@/app/components/reactive/CompiledDocumentView';
+import { compileSource } from '@/lib/reactive/compile-source';
+import { expandDocumentReferences } from '@/lib/reactive/ref-adapter';
 import { REACTIVE_COMPILE_OPTIONS } from '@/lib/reactive/host-components';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -37,9 +41,7 @@ interface Mounted {
 
 const mounted: Mounted[] = [];
 
-function ctx(mode: 'interactive' | 'static' = 'interactive'): LocalRenderContext {
-  return { runtime: {} as LocalRuntime, render: () => null, visible: true, mode };
-}
+type Mode = 'interactive' | 'static';
 
 function node(kind: string, ref: string): LocalNode {
   return {
@@ -58,26 +60,34 @@ function embed(kind: string, ref: string, status: string, extra: Record<string, 
 function Wrapper(props: {
   node: LocalNode;
   data: unknown;
-  context: LocalRenderContext;
-  options?: { preview?: boolean };
+  mode: Mode;
+  preview?: boolean;
 }) {
-  return <>{SiteEmbedView(props.node, props.data, props.context, props.options)}</>;
+  return (
+    <SiteEmbedContext.Provider
+      value={{
+        hostData: {},
+        preview: props.preview ?? false,
+        reactConfig: REACTIVE_HOST.reactConfig,
+      }}
+    >
+      {SiteEmbedView(props.node, props.data, { mode: props.mode, preview: props.preview })}
+    </SiteEmbedContext.Provider>
+  );
 }
 
 function mount(
   embedNode: LocalNode,
   data: unknown,
-  context: LocalRenderContext = ctx('interactive'),
-  options?: { preview?: boolean }
+  mode: Mode = 'interactive',
+  preview = false
 ): HTMLElement {
   const container = document.createElement('div');
   document.body.appendChild(container);
   const root = createRoot(container);
   mounted.push({ root, container });
   act(() => {
-    root.render(
-      createElement(Wrapper, { node: embedNode, data, context, options })
-    );
+    root.render(createElement(Wrapper, { node: embedNode, data, mode, preview }));
   });
   return container;
 }
@@ -140,7 +150,7 @@ describe('static / 预览不发请求', () => {
     const box = mount(
       node('vote', VOTE_ID),
       embed('vote', VOTE_ID, 'ready', { payload: VOTE }),
-      ctx('static')
+      'static'
     );
 
     const option = box.querySelector<HTMLButtonElement>('.vote-embed-option');
@@ -159,8 +169,8 @@ describe('static / 预览不发请求', () => {
     const box = mount(
       node('vote', VOTE_ID),
       embed('vote', VOTE_ID, 'ready', { payload: VOTE }),
-      ctx('interactive'),
-      { preview: true }
+      'interactive',
+      true
     );
 
     expect(box.querySelector<HTMLButtonElement>('.vote-embed-submit')?.disabled).toBe(true);
@@ -191,7 +201,7 @@ describe('投票交互沿用现有接口', () => {
     const box = mount(
       node('vote', VOTE_ID),
       embed('vote', VOTE_ID, 'ready', { payload: VOTE }),
-      ctx('interactive')
+      'interactive'
     );
 
     const option = box.querySelector<HTMLButtonElement>('.vote-embed-option')!;
@@ -221,8 +231,7 @@ describe('投票交互沿用现有接口', () => {
   });
 });
 
-describe('校验与伪造', () => {
-  it('kind/ref 与 hostData 不一致 → 错误占位', () => {
+describe('校验与伪造', () => {  it('kind/ref 与 hostData 不一致 → 错误占位', () => {
     const box = mount(
       node('audio', AUDIO_ID),
       embed('vote', AUDIO_ID, 'ready', { payload: VOTE })
@@ -280,5 +289,37 @@ describe('校验与伪造', () => {
     );
     expect(box.querySelectorAll('a')).toHaveLength(0);
     expect(box.textContent).toContain('危险条目');
+  });
+});
+
+describe('组件包整链路', () => {
+  it('引用展开后由 SDK 渲染器渲染投票（不再经过旧 hostRenderer）', async () => {
+    const compiled = compileSource('投票 [@AbCdEf123]');
+    if (!compiled.ok) throw new Error('fixture compile failed');
+    const expanded = await expandDocumentReferences(compiled.document, {
+      mode: 'expand',
+      resolve: async () => ({ status: 'ready' as const, payload: VOTE }),
+    });
+    expect(expanded.document.extensions?.components).toEqual(
+      expect.arrayContaining([expect.objectContaining({ name: 'site-embed' })])
+    );
+
+    const container = document.createElement('div');
+    document.body.appendChild(container);
+    const root = createRoot(container);
+    mounted.push({ root, container });
+    await act(async () => {
+      root.render(
+        createElement(CompiledDocumentView, {
+          document: expanded.document,
+          hostData: expanded.hostData,
+          reactConfig: REACTIVE_HOST.reactConfig,
+          mode: 'interactive',
+        })
+      );
+    });
+
+    expect(container.querySelector('.vote-embed-widget')).not.toBeNull();
+    expect(container.textContent).toContain('测试投票');
   });
 });

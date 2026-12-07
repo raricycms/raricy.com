@@ -21,7 +21,7 @@ async function oldSources() {
   return { user, blogId, clipId: clip.id };
 }
 
-describe('ReactiveMD 0.7 正文迁移', () => {
+describe('ReactiveMD draft-2 正文迁移（升级到当前语法）', () => {
   it('示例的 radio-group 在博客和剪贴板迁移后仍保留选项，当前版本复检不误阻塞', async () => {
     const { blogId, clipId } = await oldSources();
     const source = [
@@ -53,9 +53,9 @@ describe('ReactiveMD 0.7 正文迁移', () => {
     await applyReactiveV07Migration(plan);
     const blog = await prisma.blogContent.findUniqueOrThrow({ where: { blogId } });
     const clip = await prisma.clipText.findUniqueOrThrow({ where: { clipId } });
-    expect(blog.content).toBe('<!-- reactive-md: local-draft-3 -->\n\n旧博客正文');
-    expect(clip.content).toContain('<!-- reactive-md: local-draft-3 -->');
-    expect([blog.syntaxVersion, clip.syntaxVersion]).toEqual(['local-draft-3', 'local-draft-3']);
+    expect(blog.content).toBe('<!-- reactive-md: local-draft-4 -->\n\n旧博客正文');
+    expect(clip.content).toContain('<!-- reactive-md: local-draft-4 -->');
+    expect([blog.syntaxVersion, clip.syntaxVersion]).toEqual(['local-draft-4', 'local-draft-4']);
     expect((await planReactiveV07Migration()).alreadyApplied).toBe(true);
     await expect(applyReactiveV07Migration(plan)).rejects.toThrow('already applied');
   });
@@ -102,8 +102,8 @@ describe('ReactiveMD 0.7 正文迁移', () => {
     expect(plan.rows).toHaveLength(1);
     await applyReactiveV07Migration(plan);
     const row = await prisma.blogContent.findUniqueOrThrow({ where: { blogId } });
-    expect(row.syntaxVersion).toBe('local-draft-3');
-    expect(row.content).toContain('<!-- reactive-md: local-draft-3 -->');
+    expect(row.syntaxVersion).toBe('local-draft-4');
+    expect(row.content).toContain('<!-- reactive-md: local-draft-4 -->');
   });
 
   it('空库也能完成一次性标记，重复应用被拒', async () => {
@@ -155,7 +155,7 @@ describe('ReactiveMD 0.7 正文迁移', () => {
     await prisma.blogContent.update({
       where: { blogId },
       data: {
-        syntaxVersion: 'local-draft-3',
+        syntaxVersion: 'local-draft-4',
         content: `<!-- reactive-md: local-draft-2 -->
 
 旧正文`,
@@ -176,7 +176,7 @@ describe('ReactiveMD 0.7 正文迁移', () => {
     await prisma.blogContent.update({
       where: { blogId },
       data: {
-        syntaxVersion: 'local-draft-3',
+        syntaxVersion: 'local-draft-4',
         content: `<panel title="x">正文</panel>
 
 <!-- reactive-md: local-draft-2 -->
@@ -196,7 +196,7 @@ describe('ReactiveMD 0.7 正文迁移', () => {
     const { blogId } = await oldSources();
     await prisma.blogContent.update({
       where: { blogId },
-      data: { syntaxVersion: 'local-draft-3', content: '<panel title="未闭合">' },
+      data: { syntaxVersion: 'local-draft-4', content: '<panel title="未闭合">' },
     });
     const plan = await planReactiveV07Migration();
     expect(plan.blockers).toEqual(
@@ -213,6 +213,6 @@ describe('ReactiveMD 0.7 正文迁移', () => {
     expect(plan.rows.map((row) => row.id)).toContain(blogId);
     await applyReactiveV07Migration(plan);
     const blog = await runAsBackendOps(() => prisma.blogContent.findUniqueOrThrow({ where: { blogId } }));
-    expect(blog.syntaxVersion).toBe('local-draft-3');
+    expect(blog.syntaxVersion).toBe('local-draft-4');
   });
 });

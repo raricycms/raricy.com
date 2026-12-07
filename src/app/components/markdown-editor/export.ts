@@ -44,16 +44,15 @@ import { compileSource } from '@/lib/reactive/compile-source';
 import { createElement } from 'react';
 import { flushSync } from 'react-dom';
 import { createRoot } from 'react-dom/client';
-import { createLocalRuntime, type LocalDocument, type LocalNode } from 'reactive-md';
-import { LocalDocumentView } from 'reactive-md/react/unstyled';
+import { type LocalDocument, type LocalNode } from 'reactive-md';
 import 'reactive-md/screen.css';
 
-import { InlineClipboardDocument, renderSiteEmbedStatic } from '@/app/components/reactive/site-embed-static';
-import { renderCattcaStatic } from '@/app/components/reactive/cattca-static';
+import CompiledDocumentView from '@/app/components/reactive/CompiledDocumentView';
+import { REACTIVE_HOST } from '@/app/components/reactive/reactive-host';
 import { expandClientReferences, createClientReferenceReader } from '@/lib/reactive/client-compile';
-import { REACTIVE_COMPILE_OPTIONS, CATTCA_TAG } from '@/lib/reactive/host-components';
-import type { SiteEmbedData, SiteHostData } from '@/lib/reactive/ref-types';
-import { isAllowedReactiveImage, reactiveUrlPolicy } from '@/lib/reactive/url-policy';
+import { REACTIVE_COMPILE_OPTIONS } from '@/lib/reactive/host-components';
+import type { SiteHostData } from '@/lib/reactive/ref-types';
+import { isAllowedReactiveImage } from '@/lib/reactive/url-policy';
 import { MAX_REF_CONCURRENCY, createConcurrencyLimiter } from '@/lib/content-refs';
 
 /**
@@ -536,7 +535,6 @@ export async function renderStaticMarkup(input: ReactiveStaticMarkupInput): Prom
     resolvedImages.get(resolveUrl(url, pageBase(input.base))) ??
     null;
 
-  const runtime = createLocalRuntime(expanded);
   const container = document.createElement('div');
   container.style.cssText = 'position:absolute;left:-100000px;top:0;width:760px;';
   document.body.appendChild(container);
@@ -545,33 +543,12 @@ export async function renderStaticMarkup(input: ReactiveStaticMarkupInput): Prom
   try {
     flushSync(() => {
       root.render(
-        createElement(LocalDocumentView, {
+        createElement(CompiledDocumentView, {
           document: expanded,
-          runtime,
           mode: 'static',
           locale: 'zh',
           hostData,
-          hostRenderer: (node, data, ctx) => {
-            const record = data as Partial<SiteEmbedData> | undefined;
-            // 互动小说块导出成只读说明卡：导出件不带引擎，也不能把脚本源码贴出去。
-            if (node.name === CATTCA_TAG) return renderCattcaStatic(node);
-            // 内联的子剪贴板：用同一份静态渲染表面，但把导出的图片解析器传下去 ——
-            // 子图 URL 保持原样（策略可校验），预取的 data URL 只在渲染那一刻替换。
-            if (
-              record?.kind === 'clipboard' &&
-              record.document &&
-              record.hostData
-            ) {
-              return createElement(InlineClipboardDocument, {
-                document: record.document,
-                hostData: record.hostData,
-                // 预取失败时回退到原 URL（导出件里仍可联网加载），不伪造空图。
-                imageResolver: (url: string) => resolveImage(url) ?? url,
-              });
-            }
-            return renderSiteEmbedStatic(node, data, ctx);
-          },
-          urlPolicy: reactiveUrlPolicy,
+          reactConfig: REACTIVE_HOST.reactConfig,
           imageResolver: resolveImage,
         })
       );
@@ -589,7 +566,6 @@ export async function renderStaticMarkup(input: ReactiveStaticMarkupInput): Prom
   } finally {
     if (mounted) root.unmount();
     container.remove();
-    runtime.dispose();
   }
 }
 

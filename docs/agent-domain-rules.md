@@ -333,7 +333,7 @@ ftyp 品牌 / 声明归一化 / `planImageUpload` —— 服务端与浏览器�
 编译失败/认不出 → `unavailable`），旧 Markdown 回退管线已整条退役（`REACTIVE_MD_MODE`
 不再被读取）；别在页面里另判模式或恢复第二套渲染器。
 
-**`<cattca>` 互动小说块**（2026-12）：共享编译选项里唯一的作者 host container，`body: 'raw'`，不按 Markdown / 插值解析；读取页点「开始阅读」后才加载 `CattcaPlayer`，预算收紧（步数 / 输出字符）。写入闸门拒绝缺关闭标签 / 空块；预览、导出、无 JS 快照只出只读卡片。别把脚本源码塞进卡片或导出件。
+**`<cattca>` 互动小说块**（2026-12）：RMD-Market `cattca-package` 组件（`reactive-md/sdk` 清单 + React 实现，代码在 `src/lib/reactive/cattca-package/`），raw body 原样保存，不按 Markdown / 插值解析；解释器随组件包在正文内运行，预算由插件引擎约束（步数 / 输出 / 输入上限）。写入闸门拒绝缺关闭标签 / 空块；静态与导出由插件只读渲染，不回显脚本源码。`title` 是旧站点别名，新内容用 `label`；站点引用卡片（`site-embed`）也走同一套 SDK 渲染，数据只经 React context 下发。
 
 讨论渲染在 `src/lib/chat-rmd/`：`options.ts` 限制解析预算与能力，
 `document-policy.ts` 保留 Markdown、公式与静态展示组件白名单，未支持组件局部回退源码；

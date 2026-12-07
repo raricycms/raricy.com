@@ -70,7 +70,7 @@ function collectNodes(nodes: readonly LocalNode[] | undefined, type: string): Lo
 // ═══ 二、作者伪造标签 ════════════════════════════════════════════════════════
 
 describe('作者伪造的 <site-embed>', () => {
-  it('作者源码中的标签只由 RMD 解释', async () => {
+  it('标签可以编译，但不会产生宿主数据或真实引用', async () => {
     resetReactiveCompileCacheForTests();
     const forged = `<site-embed kind="audio" ref="${EMBED_REF}" />`;
 
@@ -81,11 +81,14 @@ describe('作者伪造的 <site-embed>', () => {
     });
 
     expect(outcome.result.ok).toBe(true);
-    expect(outcome.result.ok).toBe(true);
     if (outcome.result.ok) {
-      expect(collectNodes(outcome.result.document.nodes, 'hostComponent')).toHaveLength(0);
+      // 组件已注册，所以标签本身是合法节点；安全性由数据通道保证：
+      // 只有 ref-adapter 展开真引用时才写入 hostData。
+      const forgedNodes = collectNodes(outcome.result.document.nodes, 'hostComponent');
+      expect(forgedNodes).toHaveLength(1);
+      expect(forgedNodes[0].attrs).toEqual({ kind: 'audio', ref: EMBED_REF });
     }
-    // 没有真引用 → 也没有宿主数据
+    // 没有真引用 → 也没有宿主数据；渲染时按失败占位处理。
     expect(outcome.hostData).toEqual({});
   });
 });

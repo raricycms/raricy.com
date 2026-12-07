@@ -81,7 +81,7 @@ test.describe('ReactiveMD 发布与阅读', () => {
     await expect(body).toContainText('节奏 free');
     const { clip: stored } = await (await page.request.get(`/api/clipboard/${id}`)).json();
     expect(stored.content).toBe(source);
-    expect(stored.syntax_version).toBe('local-draft-3');
+    expect(stored.syntax_version).toBe('local-draft-4');
     const edited = source.replace('旧片段正文', '更新后的片段正文');
     const updated = await page.request.put(`/api/clipboard/${id}`, { data: { title, content: edited, format: 'reactive', publicity: true } });
     expect(updated.status(), await updated.text()).toBe(200);
@@ -171,19 +171,46 @@ test.describe('ReactiveMD 发布与阅读', () => {
     await expect(container).toContainText('第二行');
 
     // 五类引用：图片内联、剪贴板正文内联（不套外壳、不是卡片）、
-    // 伪造宿主标签只是文字
+    // 伪造宿主标签拿不到数据，只渲染失败占位
     const gallery = container.getByRole('region', { name: '图集示例' });
     await expect(gallery.locator(`img[src*="/api/images/${imageId}/raw"]`)).toHaveCount(1);
     await expect(container).toContainText('剪贴板里的公开正文');
     await expect(container.locator(`a[href="/clipboard/${clipId}"]`)).toHaveCount(0);
     await expect(container.locator('.vote-embed')).toHaveCount(0);
-    await expect(container).toContainText('<site-embed kind="vote"');
+    await expect(container.locator('.site-embed__status--error')).toHaveCount(1);
 
     // 脚注可跳、代码高亮还在；reactive 源码没有以字面量漏出来
     await expect(container.locator('.local-footnote-ref a')).toHaveCount(1);
     await expect(container.locator('pre code.hljs')).toHaveCount(1);
     await expect(container).not.toContainText('{{ n }}');
     await expect(container).not.toContainText('<panel');
+  });
+
+  test('cattca 互动小说块由组件包渲染并可交互', async ({ page }) => {
+    await loginViaApi(page, SEED_USERS.core.username);
+    const content = [
+      '<cattca label="端到端故事">',
+      "开始</input case: '甲' -> goto 甲: '乙' -> goto 乙;/>",
+      '</label 甲/>',
+      '选了甲。',
+      '</exit/>',
+      '</label 乙/>',
+      '选了乙。',
+      '</exit/>',
+      '</cattca>',
+    ].join('\n');
+    const blogId = await createBlogViaApi(page, { content, format: 'reactive' });
+
+    await page.goto(`/blog/${blogId}`);
+    const block = page.locator('.rmd-cattca');
+    await expect(block).toBeVisible();
+    await expect(block).toContainText('端到端故事');
+    await expect(block).toContainText('开始');
+    await block.getByRole('button', { name: '甲' }).click();
+    await expect(block).toContainText('选了甲。');
+    // 脚本源码不上屏
+    await expect(block).not.toContainText('</let');
+    await expect(block).not.toContainText('</input');
   });
 
   test('Markdown 正文保留加粗和可操作的 HTML 折叠', async ({ page }) => {
