@@ -369,19 +369,19 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
     group: 'plan',
     slug: 'plan/blogui/README',
     title: 'Blog UI、Flow Kit 与 Canvas Kit 总览',
-    summary: '单文件博客的完整样例、页面与正文分工、事件联动和现有发布链路。',
+    summary: '单文件博客的解谜样例、发布链路、组件联动与两种阅读模式。',
   },
   {
     group: 'plan',
     slug: 'plan/blogui/tooling',
     title: 'AI 创作与单文件打包规范',
-    summary: 'AI 直接生成正文或用本地工程构建同一份 RMD，涵盖素材引用、预览与诊断。',
+    summary: 'AI 通过公开索引创作单文件 RMD，涵盖本地打包、素材引用、预览与诊断。',
   },
   {
     group: 'plan',
     slug: 'plan/blogui/blogui',
     title: 'Blog UI 页面创作设计',
-    summary: '博客宿主如何采用根声明、布局代码和 CSS，在独立阅读与嵌入场景分配页面控制权。',
+    summary: '用代码修改详情页的样式、文案、数据呈现和布局，读者可随时切回原文并保留互动进度。',
   },
   {
     group: 'plan',
