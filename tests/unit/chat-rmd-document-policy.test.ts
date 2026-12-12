@@ -86,7 +86,7 @@ describe('静态视图前提', () => {
     const document = compiledPolicy('# 标题');
 
     expect(document.requiresRuntime).toBe(false);
-    expect(document.syntaxVersion).toBe('local-draft-3');
+    expect(document.syntaxVersion).toBe('local-draft-4');
     expect(document.componentConfigKey).toBe(CHAT_RMD_REACT_CONFIG_KEY);
     expect(document.usedComponents).toEqual([]);
     expect(document.componentDefinitions).toBeUndefined();

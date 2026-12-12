@@ -107,7 +107,7 @@ describe('findDynamicConstraintActivations：只看约束属性的值区间', ()
 });
 
 describe('findVersionDirectives：代码示例里的版本指令不算残留声明', () => {
-  const CURRENT = '<!-- reactive-md: local-draft-3 -->';
+  const CURRENT = '<!-- reactive-md: local-draft-4 -->';
   const OLD = '<!-- reactive-md: local-draft-2 -->';
 
   it('缩进代码块里的示例被屏蔽', () => {
@@ -118,7 +118,7 @@ describe('findVersionDirectives：代码示例里的版本指令不算残留声�
     ${OLD}
 
 尾部`;
-    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-3']);
+    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-4']);
   });
 
   it('引用块里的缩进代码示例被屏蔽', () => {
@@ -127,14 +127,23 @@ describe('findVersionDirectives：代码示例里的版本指令不算残留声�
 > 示例：
 >
 >     ${OLD}`;
-    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-3']);
+    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-4']);
   });
 
   it('<pre> 里的示例被屏蔽（含属性）', () => {
     const source = `${CURRENT}
 
 <pre class="example">${OLD}</pre>`;
-    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-3']);
+    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-4']);
+  });
+
+  it('cattca raw body 里的声明字面量被屏蔽', () => {
+    const source = `${CURRENT}
+
+<cattca title="x">
+${OLD}
+</cattca>`;
+    expect(findVersionDirectives(source).map((row) => row.version)).toEqual(['local-draft-4']);
   });
 
   it('真正的正文深处残留旧声明仍然被找到', () => {
@@ -146,7 +155,7 @@ ${OLD}
 
 尾部`;
     expect(findVersionDirectives(source).map((row) => row.version)).toEqual([
-      'local-draft-3',
+      'local-draft-4',
       'local-draft-2',
     ]);
   });
@@ -158,5 +167,55 @@ describe('migrateLocalSourceWithSiteBudget', () => {
     const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-9');
     expect(migrated.ok).toBe(false);
     expect(migrated.source).toBe(source);
+  });
+
+  it('draft-3 大文档在上游预算失败时按站点预算迁移', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(true);
+    expect(migrated.source).toContain('<!-- reactive-md: local-draft-4 -->');
+  });
+
+  it('draft-3 大文档含新激活标签时阻塞', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}\n<else />\n`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(false);
+    expect(migrated.diagnostics.map(({ code }) => code)).toContain('site.migration.new-tag');
+  });
+
+  it('代码围栏里的 <else> 示例不阻塞', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}\n\`\`\`\n<else />\n\`\`\`\n`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(true);
+  });
+
+  it('draft-3 大文档含 <dataset> 时阻塞', () => {
+    const source = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}\n<dataset name="x">\n</dataset>\n`;
+    const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-3');
+    expect(migrated.ok).toBe(false);
+    expect(migrated.diagnostics.map(({ code }) => code)).toContain('site.migration.new-tag');
+  });
+
+  it('draft-2 大文档含新激活的 <else> / <dataset> 时同样阻塞', () => {
+    for (const tag of ['<else />', '<dataset name="x">']) {
+      const source = `<!-- reactive-md: local-draft-2 -->\n\n${'段落\n\n'.repeat(6000)}\n${tag}\n`;
+      const migrated = migrateLocalSourceWithSiteBudget(source, 'local-draft-2');
+      expect(migrated.ok).toBe(false);
+      expect(migrated.diagnostics.map(({ code }) => code)).toContain('site.migration.new-tag');
+    }
+  });
+
+  it('代码 / <pre> / 转义 / 近似标签名不误阻塞', () => {
+    const base = `<!-- reactive-md: local-draft-3 -->\n\n${'段落\n\n'.repeat(6000)}`;
+    for (const snippet of [
+      '<pre><else /></pre>',
+      '    <else />',
+      '\\<else>',
+      '<dataset-x></dataset-x>',
+      '<cattca title="x">\n<else />\n<dataset name="x">\n</cattca>',
+    ]) {
+      const migrated = migrateLocalSourceWithSiteBudget(`${base}\n${snippet}\n`, 'local-draft-3');
+      expect(migrated.ok, snippet).toBe(true);
+    }
   });
 });

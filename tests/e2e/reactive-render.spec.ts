@@ -81,7 +81,7 @@ test.describe('ReactiveMD 发布与阅读', () => {
     await expect(body).toContainText('节奏 free');
     const { clip: stored } = await (await page.request.get(`/api/clipboard/${id}`)).json();
     expect(stored.content).toBe(source);
-    expect(stored.syntax_version).toBe('local-draft-3');
+    expect(stored.syntax_version).toBe('local-draft-4');
     const edited = source.replace('旧片段正文', '更新后的片段正文');
     const updated = await page.request.put(`/api/clipboard/${id}`, { data: { title, content: edited, format: 'reactive', publicity: true } });
     expect(updated.status(), await updated.text()).toBe(200);
