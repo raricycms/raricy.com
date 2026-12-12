@@ -4,7 +4,6 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { safeNextPath } from '@/lib/safe-url';
-import TurnstileWidget from '@/app/components/TurnstileWidget';
 import { showToast } from '@/app/components/toast';
 
 // 注册页 — 样式结构：auth-page > .container > register-container > register-header
@@ -16,16 +15,12 @@ export default function RegisterPage() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [inviteCode, setInviteCode] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
-  const [turnstileToken, setTurnstileToken] = useState('');
   const [loading, setLoading] = useState(false);
 
   const formRef = useRef<HTMLFormElement>(null);
   const passwordRef = useRef<HTMLInputElement>(null);
   const confirmPasswordRef = useRef<HTMLInputElement>(null);
   const inviteCodeRef = useRef<HTMLInputElement>(null);
-  // 与 TurnstileWidget 同一判据：启用后没有 token 就不该让表单提交（R3-639 / D 桶已批准）。
-  const turnstileRequired =
-    process.env.NEXT_PUBLIC_TURNSTILE_AVAILABLE === 'True' && !!process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY;
 
   function validatePassword() {
     if (!confirmPasswordRef.current) return;
@@ -41,11 +36,6 @@ export default function RegisterPage() {
       form.reportValidity();
       return;
     }
-    // Turnstile 启用时必须有 token：按钮已经禁用，但回车/程序化 submit 仍会走到这里。
-    if (turnstileRequired && !turnstileToken) {
-      showToast('请先完成人机验证', 'error');
-      return;
-    }
     setLoading(true);
     try {
       const res = await fetch('/api/auth/register', {
@@ -57,7 +47,6 @@ export default function RegisterPage() {
           email,
           password,
           invite_code: inviteCode.trim(),
-          turnstileToken: turnstileToken || undefined,
         }),
       });
       const data = await res.json();
@@ -188,8 +177,6 @@ export default function RegisterPage() {
               />
             </div>
 
-            <TurnstileWidget onToken={setTurnstileToken} />
-
             <div className="form-group">
               <div className="form-check">
                 <input
@@ -213,7 +200,7 @@ export default function RegisterPage() {
               className="button button-primary"
               style={{ width: '100%', marginTop: 20 }}
               id="submitBtn"
-              disabled={loading || (turnstileRequired && !turnstileToken)}
+              disabled={loading}
             >
               {loading ? (
                 <span>注册中…</span>

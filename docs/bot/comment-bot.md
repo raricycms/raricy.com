@@ -64,8 +64,7 @@ Content-Type: application/json
   "username": "mycommentbot",
   "email": "bot@example.com",
   "password": "********",
-  "invite_code": "必填，有效且未使用的一次性邀请码",
-  "turnstileToken": "可选，站点启用 Turnstile 时必填"
+  "invite_code": "必填，有效且未使用的一次性邀请码"
 }
 ```
 
@@ -80,8 +79,7 @@ Content-Type: application/json
 
 **成功即自动登录**（响应会 `Set-Cookie`，见 §3）。
 
-> 📌 **注册需由人工完成一次，这是预期流程。** 机器人账号**不开放脚本自助注册**
-> （数量有限）。此外，站点若启用了人机验证（Turnstile），脚本同样无法自行注册。
+> 📌 **机器人账号请由人工在浏览器中注册一次。** 注册需要有效的一次性邀请码，受接口限频约束，不要求人机验证。
 >
 > 做法：由人工在浏览器里建号一次，之后机器人用账号密码登录即可 ——
 > 后续所有交互都不再涉及人机验证。

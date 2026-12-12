@@ -58,7 +58,7 @@ export default function PrivacyPage() {
         </p>
         <p>
           本站应用目前未接入广告追踪或站外流量分析 SDK，也不主动调用设备定位功能。
-          这不涵盖安全限频、第三方人机验证、外部资源请求或第三方机器人独立进行的处理。
+          这不涵盖安全限频、外部资源请求或第三方机器人独立进行的处理。
         </p>
 
         <h2>2. Cookie 与浏览器本地存储</h2>
@@ -79,15 +79,8 @@ export default function PrivacyPage() {
         </p>
 
         <h2>3. 第三方服务与数据流向</h2>
-        <h3>3.1 Cloudflare Turnstile（可选人机验证）</h3>
-        <p>
-          注册页面在启用 Turnstile 时会加载 Cloudflare 的验证脚本，您的浏览器会直接与 Cloudflare 通信。
-          按其官方说明，该服务处理 IP、TLS 指纹、User-Agent、站点标识及来源等信号，用于区分真人与自动化访问。
-          本站还将验证令牌提交给 Cloudflare 校验；当前服务端校验不额外传递访客 IP 参数，
-          但这不影响 Cloudflare 从浏览器连接中取得 IP 和其他信号。详情及联系方式请参阅
-          <a href="https://www.cloudflare.com/turnstile-privacy-policy/" target="_blank" rel="noreferrer">Cloudflare Turnstile 隐私补充说明</a>。
-          该服务可能涉及境外处理；涉及个人信息跨境提供时，应依法履行相应义务。
-        </p>
+        <h3>3.1 注册验证</h3>
+        <p>公开注册使用一次性邀请码与服务端限频，不加载第三方人机验证。</p>
 
         <h3>3.2 第三方机器人及其外部服务</h3>
         <p>
@@ -225,7 +218,7 @@ export default function PrivacyPage() {
         <h2>10. 共享、分析与合法处理边界</h2>
         <p>
           10.1 本站自身不会出售、出租或交易您的个人信息。
-          但社区内容向有权限成员展示、机器人读取、OAuth 授权、鱼干交易及回调、人机验证和外部资源加载，
+          但社区内容向有权限成员展示、机器人读取、OAuth 授权、鱼干交易及回调和外部资源加载，
           均可能使第三方取得相关信息；具体情形已在第 3、4 节说明。依法履行行政、司法要求时也可能提供必要信息。
         </p>
         <p>

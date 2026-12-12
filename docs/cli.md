@@ -286,7 +286,7 @@ CLI 写下的每一条审计日志都落 `visibility='internal'`：**不进** `/
 | `user ban <username> --hours N --reason <原因>` | 禁言。`--hours` 上限 **87600 小时（10 年）**，超出直接 400 |
 | `user unban <username> [--reason <原因>]` | 解除禁言 |
 | `user force-logout <username> [--reason <原因>]` | 强制下线（比禁言轻一档） |
-| `user create <username> --password <初始密码> [--email <邮箱>] [--reason <原因>]` | 新建账号：站长专属，不经过人机验证与邀请码，角色直接是 core（见下） |
+| `user create <username> --password <初始密码> [--email <邮箱>] [--reason <原因>]` | 新建账号：站长专属，无需邀请码，角色直接是 core（见下） |
 
 ```bash
 # 重置密码：默认生成 16 位随机密码，只显示一次
@@ -324,17 +324,15 @@ npm run cli -- user unarchive alice --reason "复核后恢复" --yes
 
 #### user create（站长建号）
 
-生产机到 Cloudflare 的出口被墙，Turnstile 的服务端校验不可用。站长**继续开着**验证码
-（等于关闭匿名注册以防批量注册），改用这条命令手动给认可的人开号。
+公开注册要求一次性邀请码并受接口限频约束。站长也可在有 shell 权限时用此命令手动建号，无需邀请码。
 
 **这是现在唯一的手动建号入口** —— 管理后台的「用户管理 → 新建用户」网页入口已于
-2026-10 移除。它跟本命令是同一个功能，但它**只需网页 owner 权限**、且**绕过人机验证
-与邀请码**，等于让一个 owner 在浏览器里批量凭空造 core 小号；本命令要 shell 权限，
+2026-10 移除。它跟本命令是同一个功能，但它**只需网页 owner 权限**、且**无需邀请码**，等于让一个 owner 在浏览器里批量凭空造 core 小号；本命令要 shell 权限，
 是另一个信任边界，网页侧的 owner 够不着。
 
 ```bash
 # 不填邮箱 → 自动合成 <用户名>@users.invalid（RFC 2606 保留 TLD，永不投递）
-npm run cli -- user create alice --password 'Hunter2Hunter2' --reason "朋友，验证码过不去" --yes
+npm run cli -- user create alice --password 'Hunter2Hunter2' --reason "受邀成员手动开户" --yes
 
 # 有真实邮箱就填上，别用占位邮箱
 npm run cli -- user create bob --password 'Hunter2Hunter2' --email bob@example.com --yes
