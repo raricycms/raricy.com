@@ -75,6 +75,7 @@
   min-height: 44px;
   padding: .65rem .9rem;
   text-align: start;
+  overflow-wrap: anywhere;
   width: 100%;
 
   &:hover:not(:disabled) {
@@ -95,7 +96,8 @@
 
 .choiceSignal {
   font-size: .8rem;
-  max-width: 6em;
+  max-width: 45%;
+  overflow-wrap: anywhere;
   flex: 0 0 auto;
   color: var(--color-text-secondary);
 }

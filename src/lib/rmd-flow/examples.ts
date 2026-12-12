@@ -1,5 +1,12 @@
-// Both files exercise the same three host-registered commands.
-export const ARCHIVE_SOURCE = `<flow id="archive-041" start="intake">
+export const ARCHIVE_SOURCE = `<external name="story_card" type="boolean">
+<external name="story_visits" type="number">
+<external name="story_record" type="string">
+
+<flow id="archive-041" start="intake" revision="2">
+<fact name="card" type="bool" initial="false">
+<fact name="visits" type="int" initial="0" min="0" max="3">
+<fact name="record" type="enum" values="none,copy,original" initial="none">
+
 <scene id="intake">
 
 ## 01 · 交接窗口
@@ -22,9 +29,23 @@ export const ARCHIVE_SOURCE = `<flow id="archive-041" start="intake">
 
 墙上夹着一张进度表。昨夜的值班员在「封存」下打了勾，又用铅笔写了一个问号。
 
-<choice to="records" label="去档案室，找昨夜的原始记录">
+<if when="{{ story_card }}">
 
-<choice to="control" label="去监控室，听录音">
+你把蓝卡翻过来。手写的时间没变，你手表上的分针却正一点点走向它。
+
+</if>
+
+<if when="{{ story_visits > 0 }}">
+
+墙上多了一个铅笔数字：**{{ story_visits }}**。这是你进过监控室的次数。旁边有条小字：「同一张交接单，机房限入三次。」
+
+</if>
+
+<choice to="records" label="去档案室，找昨夜的原始记录" when="card=false">
+
+<choice to="control" label="去监控室，听录音" when="visits<3" set="visits+=1;record=copy">
+
+<choice to="seal" label="机房已关闭，封存档案" when="visits>=3">
 
 </scene>
 
@@ -44,7 +65,7 @@ export const ARCHIVE_SOURCE = `<flow id="archive-041" start="intake">
 </disclosure>
 </accordion>
 
-<choice to="hall" label="收下蓝卡，再回走廊" grant="blue-card" unless="blue-card">
+<choice to="hall" label="收下蓝卡，再回走廊" set="card=true">
 
 <choice to="hall" label="空手离开档案室">
 
@@ -58,7 +79,7 @@ export const ARCHIVE_SOURCE = `<flow id="archive-041" start="intake">
 
 控制台能调出另一卷未剪辑的录音，但必须用纸质交接卡核对编号。现在你可以就此封存，也可以继续追查。
 
-<choice to="tape" label="出示蓝卡，调出原始录音" needs="blue-card">
+<choice to="tape" label="出示蓝卡，调出原始录音" requires="card=true;record=copy" reason="需要蓝卡" set="record=original">
 
 <choice to="seal" label="按值班规定，封存当前档案">
 
@@ -82,9 +103,15 @@ export const ARCHIVE_SOURCE = `<flow id="archive-041" start="intake">
 
 </scene>
 
-<scene id="seal">
+<scene id="seal" ending="true">
 
 ## 结局 · 空白归档
+
+<if when="{{ story_record == 'original' }}">
+
+你刚听过第三个人放下杯子的声音。笔尖停在「两人」上，洇出一个墨点。
+
+</if>
 
 你把正本和副本装进同一只袋子，写上「无异常」。交接结束的时间是 01:17。打印机吐出明天的访客单，上面已经印好了你的签名。
 
@@ -92,7 +119,7 @@ export const ARCHIVE_SOURCE = `<flow id="archive-041" start="intake">
 
 </scene>
 
-<scene id="witness">
+<scene id="witness" ending="true">
 
 ## 结局 · 两份证词
 
@@ -158,7 +185,7 @@ export const CHEMISTRY_SOURCE = `<flow id="chemistry-ksp" start="question">
 
 </scene>
 
-<scene id="solution">
+<scene id="solution" ending="true">
 
 ## 结论 · 开始沉淀
 

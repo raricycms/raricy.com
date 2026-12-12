@@ -1,11 +1,11 @@
 'use client';
 
-import { createContext, useCallback, useContext, useEffect, useReducer, useRef, useState, type ReactNode } from 'react';
+import { createContext, useCallback, useContext, useEffect, useLayoutEffect, useReducer, useRef, useState, type ReactNode } from 'react';
 import { createLocalRuntime, type LocalDocument } from 'reactive-md';
 import { createReactConfig, defineReactComponent, LocalDocumentView, type LocalComponentContext } from 'reactive-md/react/unstyled';
 import {
-  choiceAvailability, choiceComponent, flowComponent, flowConfig, followChoice, noAuthorHtml, sceneComponent,
-  startFlow, type FlowPlan, type FlowState,
+  choiceAvailability, choiceComponent, factComponent, flowComponent, flowConfig, flowStatus, followChoice, noAuthorHtml, sceneComponent,
+  startFlow, storyExternals, type FlowPlan, type FlowState,
 } from './kit';
 import styles from './reader.module.scss';
 
@@ -20,13 +20,17 @@ function FlowView(ctx: LocalComponentContext) {
   const selected = ctx.children.items().find((item) => item.id === current?.nodeId);
   if (!current || !selected) return null;
 
+  const status = flowStatus(plan, state);
   return (
-    <div className={styles.reader} data-flow-id={plan.id} data-flow-scene={state.scene}>
+    <div className={styles.reader} data-flow-status={status} data-flow-id={plan.id} data-flow-scene={state.scene}>
       <div className={styles.logbar}>
-        <span className={styles.readout}>行动 {state.moves} <span aria-hidden="true">·</span> 记录 {state.flags.size}</span>
+        <span className={styles.readout}>行动 {state.moves}{state.flags.size > 0 && <> · 标记 {state.flags.size}</>}</span>
         <button className={styles.reset} type="button" onClick={onRestart}>重来</button>
       </div>
       {ctx.children.renderItems([selected])}
+      {status === 'blocked' && <p role="alert">当前条件下没有可用选项。请重来或检查分支条件。</p>}
+      {status === 'unmarked' && <p role="status">此处没有后续选项，作者未标明结局。</p>}
+      {status === 'ending' && <p role="status">本线完</p>}
     </div>
   );
 }
@@ -57,14 +61,16 @@ function ChoiceView(ctx: LocalComponentContext) {
   const scene = reader.state.scene;
   const choice = reader.plan.scenes.get(scene)?.choices.get(ctx.content.id);
   if (!choice) return null;
-  const availability = choiceAvailability(choice, reader.state.flags);
+  const availability = choiceAvailability(reader.plan, reader.state, choice);
+  if (availability === 'hidden') return null;
+  const reason = availability === 'limit' ? '超出数值范围' : choice.reason ?? '条件未满足';
   return (
     <div className={styles.choice}>
       <button type="button" className={styles.choiceButton} disabled={availability !== 'available'}
         onClick={() => reader.choose(scene, choice.nodeId)}>
         <span>{choice.label}</span>
         <span className={styles.choiceSignal} aria-hidden={availability === 'available' ? true : undefined}>
-          {availability === 'needs-flag' ? '条件未满足' : availability === 'already-used' ? '已经完成' : '→'}
+          {availability === 'available' ? '→' : reason}
         </span>
       </button>
     </div>
@@ -75,6 +81,7 @@ function emptyComponent(_ctx: LocalComponentContext): ReactNode { return null; }
 
 const reactConfig = createReactConfig(flowConfig, {
   components: [
+    defineReactComponent(factComponent, { render: emptyComponent, renderStatic: emptyComponent }),
     defineReactComponent(flowComponent, { render: FlowView, renderStatic: StaticFlowView }),
     defineReactComponent(sceneComponent, { render: SceneView, renderStatic: emptyComponent }),
     defineReactComponent(choiceComponent, { render: ChoiceView, renderStatic: emptyComponent }),
@@ -83,8 +90,30 @@ const reactConfig = createReactConfig(flowConfig, {
 
 const noExternalResources = () => false;
 
-function RunningDocument({ document, plan, onRestart }: { document: LocalDocument; plan: FlowPlan; onRestart: () => void }) {
-  const [runtime] = useState(() => createLocalRuntime(document));
+type ReaderProps = {
+  document: LocalDocument;
+  plan: FlowPlan;
+  initial?: FlowState;
+  onProgress?: (state: FlowState) => void;
+  onReset?: () => void;
+};
+
+function RunningDocument({ document, plan, initial, onProgress, onRestart }: ReaderProps & { onRestart: () => void }) {
+  const [state, dispatch] = useReducer(
+    (current: FlowState, choice: { scene: string; nodeId: string; moves: number }) =>
+      followChoice(plan, current, choice.scene, choice.nodeId, choice.moves),
+    plan,
+    (value) => initial ?? startFlow(value),
+  );
+  const [runtime] = useState(() => createLocalRuntime(document, { externalValues: storyExternals(plan, state) }));
+  const [projectionFailed, setProjectionFailed] = useState(false);
+  useLayoutEffect(() => {
+    if (plan.published.length) {
+      const diagnostics = runtime.setExternalValues(storyExternals(plan, state));
+      setProjectionFailed(diagnostics.length > 0);
+    }
+  }, [runtime, plan, state]);
+  useEffect(() => { onProgress?.(state); }, [onProgress, state]);
   const mounted = useRef(false);
   useEffect(() => {
     mounted.current = true;
@@ -94,12 +123,9 @@ function RunningDocument({ document, plan, onRestart }: { document: LocalDocumen
       queueMicrotask(() => { if (!mounted.current) runtime.dispose(); });
     };
   }, [runtime]);
-  const [state, dispatch] = useReducer(
-    (current: FlowState, choice: { scene: string; nodeId: string }) => followChoice(plan, current, choice.scene, choice.nodeId),
-    plan,
-    startFlow,
-  );
-  const choose = useCallback((scene: string, nodeId: string) => dispatch({ scene, nodeId }), []);
+  const choose = useCallback((scene: string, nodeId: string) =>
+    dispatch({ scene, nodeId, moves: state.moves }), [state.moves]);
+  if (projectionFailed) return <div role="alert">剧情变量无法显示。<button type="button" onClick={onRestart}>重来</button></div>;
   return (
     <ReaderContext.Provider value={{ plan, state, choose, onRestart }}>
       <div className={styles.document}>
@@ -110,8 +136,11 @@ function RunningDocument({ document, plan, onRestart }: { document: LocalDocumen
   );
 }
 
-export function FlowReader({ document, plan }: { document: LocalDocument; plan: FlowPlan }) {
+export function FlowReader({ initial, onReset, ...props }: ReaderProps) {
   const [generation, setGeneration] = useState(0);
-  const onRestart = useCallback(() => setGeneration((value) => value + 1), []);
-  return <RunningDocument key={generation} document={document} plan={plan} onRestart={onRestart} />;
+  const onRestart = useCallback(() => {
+    onReset?.();
+    setGeneration((value) => value + 1);
+  }, [onReset]);
+  return <RunningDocument key={generation} {...props} initial={generation === 0 ? initial : undefined} onRestart={onRestart} />;
 }
