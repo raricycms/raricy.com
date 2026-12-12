@@ -367,6 +367,12 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
   },
   {
     group: 'plan',
+    slug: 'plan/blogui/MVP',
+    title: '互动博客初版范围与验收',
+    summary: '以第 041 号档案为例，明确单文件发布、三个模块的初版能力、后续候选和验收条件。',
+  },
+  {
+    group: 'plan',
     slug: 'plan/blogui/README',
     title: 'Blog UI、Flow Kit 与 Canvas Kit 总览',
     summary: '单文件博客的解谜样例、发布链路、组件联动与两种阅读模式。',

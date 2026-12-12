@@ -18,11 +18,8 @@
 
 | 主题 | 启动条件或待决定的问题 |
 | --- | --- |
-| 单文件博客 | 以 `docs/plan/blogui/README.md` §2.3 的档案为共同样例，验证原表单粘贴、发布校验、两种模式的首屏与完整源码回填，目标不改数据库 |
-| AI 创作与本地打包 | 按 `docs/plan/blogui/tooling.md` 验证公开接口索引、工程打包和双模式预览，检查产物不擅自添加跳关或剧透 |
-| BlogUI | 按 `docs/plan/blogui/blogui.md` 验证标题边框、导航改词、评论重排与赞数变换，检查右上角「查看原文」始终可用且切换保留正文进度 |
-| FlowKit | 按 `docs/plan/blogui/flowkit.md` 验证 RMD 内联文档、并行剧情、子流程返回和读档，确认模式切换与附件直达遵守剧情条件 |
-| CanvasKit | 按 `docs/plan/blogui/canvaskit.md` 验证 RMD 画布脚本、多画布、音频和存档，检查进度保持、事件去重、故障重试与资源隔离 |
+| 互动博客初版 | 按 `docs/plan/blogui/MVP.md` §4 验证脚本隔离、性能、进度切换和 AI 创作。用 `docs/plan/blogui/README.md` §2.3 的档案从粘贴到发布走完全程，以 `docs/plan/blogui/MVP.md` §5 为通过条件 |
+| 互动博客后续能力 | 按 `docs/plan/blogui/MVP.md` §3 分开评估复杂布局、并行剧情、多画布、打包和游戏托管。由具体作品需求决定优先级 |
 | 故事区重做 | 确认作品试点与作者授权，再按 `docs/plan/story-rebuild-plan.md` 实施。工具与出版分别见 `docs/plan/story-review-tooling.md`、`docs/plan/story-editorial-design.md` |
 | 异文第二章、切页动画 | 确定游戏章节或动效试点后，再按 `docs/plan/yiwen-chapter-two.md`、`docs/plan/page-transition-plan.md` 验收 |
 | 编辑器扩展 | 明确就地装饰、表格辅助或大纲的实际编辑需求后单独选做 |

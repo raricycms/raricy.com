@@ -76,7 +76,7 @@
 
 ## 计划与历史
 
-下一步与候选项见 `plan/README.md`。单文件博客的发布流程与完整示例见 `plan/blogui/README.md`。分篇设计包括 `plan/blogui/tooling.md`（AI 创作与打包）、`plan/blogui/blogui.md`（样式、文案、数据呈现、布局与原文模式）、`plan/blogui/flowkit.md`（文档与剧情）、`plan/blogui/canvaskit.md`（画布脚本）。故事区重做、异文第二章、切页动画和维护工作的设计按主题从计划页进入。已交付的每日一言、ReactiveMD、讨论区、编辑器、格式转换器、手工间与测试审计记录在 `docs/archive/`，站内目录提供逐篇入口。
+下一步与候选项见 `plan/README.md`。互动博客先看 `plan/blogui/MVP.md`（初版范围与验收），再看 `plan/blogui/README.md`（发布流程与完整示例）。分篇设计包括 `plan/blogui/tooling.md`（AI 创作与打包）、`plan/blogui/blogui.md`（样式、文案、数据呈现、布局与原文模式）、`plan/blogui/flowkit.md`（文档与剧情）、`plan/blogui/canvaskit.md`（画布脚本）。故事区重做、异文第二章、切页动画和维护工作的设计按主题从计划页进入。已交付的每日一言、ReactiveMD、讨论区、编辑器、格式转换器、手工间与测试审计记录在 `docs/archive/`，站内目录提供逐篇入口。
 
 ## bot/ —— 站外机器人开发者
 
