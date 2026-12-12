@@ -369,7 +369,13 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
     group: 'plan',
     slug: 'plan/blog-ui-sdk',
     title: '博客详情页 UI SDK 设计',
-    summary: '单篇博客的布局、文案、ReactiveMD 主题、嵌套文档、Flow Kit 与 Canvas 扩展边界。',
+    summary: '单篇博客的布局、文案、ReactiveMD 主题、嵌套文档、Flow Kit 与 Canvas Kit 扩展边界。',
+  },
+  {
+    group: 'plan',
+    slug: 'plan/canvas-kit-api',
+    title: 'Canvas Kit v1 作者脚本接口规范',
+    summary: 'RMD 画布脚本的输入、绘图、素材、计算、剧情事件、运行限制与示例。',
   },
   {
     group: 'plan',
