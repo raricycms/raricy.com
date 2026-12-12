@@ -1,0 +1,105 @@
+.document {
+  min-width: 0;
+
+  :global(.md-document.local-document) {
+    --ink: var(--color-text-primary);
+    --surface: var(--color-background-card);
+    --document-bg: transparent;
+    width: 100%;
+    max-width: none;
+    color: var(--color-text-primary);
+    padding: 0;
+  }
+}
+
+.reader {
+  color: var(--color-text-primary);
+}
+
+.logbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: .5rem;
+  padding-bottom: .75rem;
+}
+
+.readout {
+  color: var(--color-text-secondary);
+  font-size: .82rem;
+  font-variant-numeric: tabular-nums;
+}
+
+.reset {
+  border: 0;
+  background: var(--color-background-page);
+  color: var(--color-text-secondary);
+  border-radius: 999px;
+  padding: .5rem .85rem;
+  cursor: pointer;
+}
+
+.scene {
+  max-width: 66ch;
+  padding: .2rem 0 .3rem;
+  line-height: 1.8;
+  scroll-margin-top: 6rem;
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 8px;
+    border-radius: 12px;
+  }
+
+  > :global(h2) {
+    margin-top: .35rem;
+    font-size: clamp(1.25rem, 3vw, 1.65rem);
+  }
+}
+
+.choice {
+  margin: .65rem 0;
+}
+
+.choiceButton {
+  background-color: var(--color-brand-secondary);
+  border: 0;
+  border-radius: 16px;
+  color: var(--color-text-primary);
+  cursor: pointer;
+  display: flex;
+  font: inherit;
+  gap: .8rem;
+  align-items: center;
+  justify-content: space-between;
+  min-height: 44px;
+  padding: .65rem .9rem;
+  text-align: start;
+  width: 100%;
+
+  &:hover:not(:disabled) {
+    background-color: color-mix(in srgb, var(--color-brand-primary) 17%, var(--color-background-card));
+  }
+
+  &:disabled {
+    background: var(--color-background-page);
+    color: var(--color-text-secondary);
+    cursor: not-allowed;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+.choiceSignal {
+  font-size: .8rem;
+  max-width: 6em;
+  flex: 0 0 auto;
+  color: var(--color-text-secondary);
+}
+
+.staticFlow {
+  color: var(--color-text-secondary);
+}
