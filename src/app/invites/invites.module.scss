@@ -1,51 +1,226 @@
 @use '../../styles-scss/abstracts/variables' as v;
 
 .page {
-  width: min(100%, 45rem);
-  margin-inline: auto;
-  padding: 1rem 1rem 2rem;
+  padding-block: v.$space-4 v.$space-8;
+}
 
-  h2 {
-    font-size: 1.125rem;
-    margin-block: 0 0.5rem;
-  }
+.layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-items: start;
+  gap: v.$space-4;
 
-  p {
-    margin-block: 0.25rem 0;
-  }
-
-  > section + section {
-    margin-top: 1.5rem;
+  @media (min-width: 900px) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.8fr);
+    gap: v.$space-6;
   }
 }
 
-.panel {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: 0.75rem 1rem;
-  padding: 1rem 1.25rem;
+.card {
+  min-width: 0;
+  padding: v.$space-6;
   border-radius: v.$radius-card;
   background: var(--color-background-card);
+
+  @media (max-width: 768px) {
+    padding: v.$space-4;
+    border-radius: v.$radius-field;
+  }
+}
+
+.heading {
+  margin: 0 0 v.$space-4;
+  font-size: 1.125rem;
+  font-weight: 600;
+}
+
+.quotaInset {
+  display: grid;
+  gap: v.$space-3;
+  padding: v.$space-4;
+  border-radius: v.$radius-field;
+  background: var(--color-brand-secondary);
+}
+
+.ticket {
+  color: var(--color-brand-primary);
+}
+
+.quotaCount {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 0 v.$space-2;
+  margin: 0;
+  font-size: 0.875rem;
+  color: var(--color-text-secondary);
+
+  strong {
+    color: var(--color-text-primary);
+    font-size: 2rem;
+    font-weight: 700;
+    line-height: 1.1;
+  }
+}
+
+.meter {
+  display: block;
+  width: 100%;
+  height: 0.5rem;
+  background: var(--color-background-card);
+  border-radius: v.$radius-max;
+  overflow: hidden;
+
+  &::-webkit-meter-bar {
+    height: 100%;
+    border: 0;
+    background: var(--color-background-card);
+  }
+
+  &::-webkit-meter-optimum-value {
+    background: var(--color-brand-primary);
+    border-radius: v.$radius-max;
+  }
+
+  &::-moz-meter-bar {
+    background: var(--color-brand-primary);
+    border-radius: v.$radius-max;
+  }
+}
+
+.meta,
+.rules,
+.notice {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+
+.meta,
+.rules {
+  color: var(--color-text-secondary);
+}
+
+.notice a {
+  color: var(--color-brand-primary);
+  text-decoration: underline;
+  text-underline-offset: 0.18em;
+}
+
+.rules {
+  margin-block: v.$space-4;
+}
+
+.issue > :global(.btn),
+.actions > :global(.btn),
+.pagination > :global(.btn) {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+
+@media (max-width: 575.98px) {
+  .issue > :global(.btn) {
+    width: 100%;
+  }
 }
 
 .list {
   display: grid;
-  gap: 0.5rem;
-  margin-block: 0 1rem;
+  gap: v.$space-2;
+  margin: 0;
   padding: 0;
   list-style: none;
 }
 
-.actions {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 0.5rem;
+.row,
+.empty {
+  padding: v.$space-3 v.$space-4;
+  border-radius: 18px;
+  background: var(--color-background-content);
 }
 
-.meta {
+.row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: v.$space-2 v.$space-4;
+}
+
+.rowInfo {
+  display: grid;
+  gap: v.$space-1;
+  min-width: 0;
+}
+
+.identity,
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: v.$space-2;
+}
+
+.code {
+  max-width: 100%;
+  color: var(--color-text-primary);
+  font-size: 1rem;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.status {
+  padding: 0.2rem 0.55rem;
+  border-radius: v.$radius-max;
+  background: var(--color-background-card);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 600;
+
+  &[data-status='active'] {
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+  }
+}
+
+.empty {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: v.$space-3;
+  min-height: 9rem;
   color: var(--color-text-secondary);
   font-size: 0.875rem;
+  text-align: center;
+
+  svg {
+    color: var(--color-brand-primary);
+  }
+
+  p {
+    margin: 0;
+  }
+}
+
+.pagination {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, max-content));
+  justify-content: center;
+  align-items: center;
+  gap: v.$space-2;
+  margin-top: v.$space-4;
+  color: var(--color-text-secondary);
+  font-size: 0.875rem;
+
+  span {
+    grid-column: 2;
+  }
+
+  span + a {
+    grid-column: 3;
+  }
 }
