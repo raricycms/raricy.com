@@ -18,6 +18,7 @@
 
 | 主题 | 启动条件或待决定的问题 |
 | --- | --- |
+| 博客详情页 UI SDK | 见 `docs/plan/blog-ui-sdk.md`。建议先用一篇档案体文章试做整页换装、RMD 主题与附件返回，验证普通阅读可独立使用，再决定是否接入 Flow Kit 和 Canvas |
 | 故事区重做 | 确认作品试点与作者授权，再按 `docs/plan/story-rebuild-plan.md` 实施。工具与出版分别见 `docs/plan/story-review-tooling.md`、`docs/plan/story-editorial-design.md` |
 | 异文第二章、切页动画 | 确定游戏章节或动效试点后，再按 `docs/plan/yiwen-chapter-two.md`、`docs/plan/page-transition-plan.md` 验收 |
 | 编辑器扩展 | 明确就地装饰、表格辅助或大纲的实际编辑需求后单独选做 |

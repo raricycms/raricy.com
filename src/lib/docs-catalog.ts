@@ -367,6 +367,12 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
   },
   {
     group: 'plan',
+    slug: 'plan/blog-ui-sdk',
+    title: '博客详情页 UI SDK 设计',
+    summary: '单篇博客的布局、文案、ReactiveMD 主题、嵌套文档、Flow Kit 与 Canvas 扩展边界。',
+  },
+  {
+    group: 'plan',
     slug: 'plan/story-rebuild-plan',
     title: '故事区重做计划',
     summary: '故事区的作品样板、内容编辑与分批出版流程。',
