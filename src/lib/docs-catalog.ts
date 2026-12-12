@@ -367,15 +367,27 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
   },
   {
     group: 'plan',
-    slug: 'plan/blog-ui-sdk',
-    title: '博客详情页 UI SDK 设计',
-    summary: '单篇博客的布局、文案、ReactiveMD 主题、嵌套文档、Flow Kit 与 Canvas Kit 扩展边界。',
+    slug: 'plan/blogui/README',
+    title: 'Blog UI、Flow Kit 与 Canvas Kit 总览',
+    summary: '作品包、跨组件事件、博客发布链路、权限与联合验收。',
   },
   {
     group: 'plan',
-    slug: 'plan/canvas-kit-api',
-    title: 'Canvas Kit v1 作者脚本接口规范',
-    summary: 'RMD 画布脚本的输入、绘图、素材、计算、剧情事件、运行限制与示例。',
+    slug: 'plan/blogui/blogui',
+    title: 'Blog UI 页面创作设计',
+    summary: '空白布局、可复用组件、作品文案、页面交互与作用域主题。',
+  },
+  {
+    group: 'plan',
+    slug: 'plan/blogui/flowkit',
+    title: 'Flow Kit 文档与剧情设计',
+    summary: '文档导航、分支与并行流程、状态共享、存档和档案示例。',
+  },
+  {
+    group: 'plan',
+    slug: 'plan/blogui/canvaskit',
+    title: 'Canvas Kit 作者脚本接口规范',
+    summary: '画布脚本、绘制与输入、多画布、音频、进度、事件与运行预算。',
   },
   {
     group: 'plan',

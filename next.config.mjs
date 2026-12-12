@@ -34,6 +34,16 @@ const nextConfig = {
       'format-converter-roadmap',
     ];
     return [
+      {
+        source: '/docs/plan/blog-ui-sdk',
+        destination: '/docs/plan/blogui/README',
+        permanent: true,
+      },
+      {
+        source: '/docs/plan/canvas-kit-api',
+        destination: '/docs/plan/blogui/canvaskit',
+        permanent: true,
+      },
       ...archivedPlans.map((name) => ({
         source: '/docs/plan/' + name,
         destination: '/docs/archive/' + name,

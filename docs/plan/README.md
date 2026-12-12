@@ -18,7 +18,10 @@
 
 | 主题 | 启动条件或待决定的问题 |
 | --- | --- |
-| 博客详情页 UI SDK | 见 `docs/plan/blog-ui-sdk.md`。用档案体文章试做换装与文档导航。独立验证 Flow Kit 剧情，按 `docs/plan/canvas-kit-api.md` 验证作者可从空白画布写出新游戏，完成隔离与预算验收后再接入事件联动 |
+| 作品创作与联动 | 见 `docs/plan/blogui/README.md`。用档案库和天文工作台验证三套能力能独立使用、组合、导入导出和安全回退 |
+| Blog UI | 按 `docs/plan/blogui/blogui.md` 从空白搭建桌面，试作自定义组件、作用域样式与交互，验证窄屏、键盘和普通阅读 |
+| Flow Kit | 按 `docs/plan/blogui/flowkit.md` 验证多文档、并行剧情、子流程返回和读档，检查可见性与事件隔离 |
+| Canvas Kit | 按 `docs/plan/blogui/canvaskit.md` 试作作者脚本、多画布、音频和存档，完成隔离与资源预算验收 |
 | 故事区重做 | 确认作品试点与作者授权，再按 `docs/plan/story-rebuild-plan.md` 实施。工具与出版分别见 `docs/plan/story-review-tooling.md`、`docs/plan/story-editorial-design.md` |
 | 异文第二章、切页动画 | 确定游戏章节或动效试点后，再按 `docs/plan/yiwen-chapter-two.md`、`docs/plan/page-transition-plan.md` 验收 |
 | 编辑器扩展 | 明确就地装饰、表格辅助或大纲的实际编辑需求后单独选做 |
