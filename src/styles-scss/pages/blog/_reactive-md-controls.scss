@@ -1,0 +1,225 @@
+// 聪明山默认正文的组件表面。上游负责布局和语义；这里只替换视觉，不重做控件。
+@use '../../abstracts/variables' as v;
+@use '../../abstracts/mixins' as m;
+
+// 不改主动退出默认样式的控件，也不穿透引用中的其他主题。
+$theme-owned: ':not(:where(.md-document[data-rmd-theme]:not([data-rmd-theme="default"]) *))';
+$owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
+$field: ':is(.md-text-input, .md-select-input, [data-rmd-component="select"] [data-rmd-part="trigger"])';
+
+@mixin surfaces {
+  :is(.md-panel, .md-card, .local-quiz)#{$owned} {
+    background-color: var(--color-background-content);
+    border: 0;
+    border-radius: v.$radius-card;
+    box-shadow: none;
+    min-width: 0;
+
+    @media (max-width: 768px) {
+      border-radius: v.$radius-field;
+    }
+  }
+
+  :is(.md-panel-title, .local-panel-title, .md-card-title, .local-disclosure-heading)#{$owned} {
+    margin: 0;
+    font-size: 1.1rem;
+  }
+
+  // group 用于归组，不再额外画出一层卡片。卡里的子卡用不同表面区分。
+  .md-group#{$owned} {
+    border: 0;
+    box-shadow: none;
+    background: transparent;
+  }
+
+  :is(.md-panel, .md-card, .local-quiz) :is(.md-panel, .md-card, .local-quiz, .local-disclosure, .md-disclosure)#{$owned} {
+    background-color: var(--color-background-card);
+  }
+
+  :is(.md-status, .md-badge, .md-alert)#{$owned} {
+    border: 0;
+    box-shadow: none;
+  }
+
+  // 状态色一起跟随宿主深浅主题，不将上游浅色警告底带进深色正文。
+  @each $tone, $fill, $ink in (
+    ('info', --color-brand-secondary, --color-brand-primary),
+    ('success', --color-success-secondary, --color-success-primary),
+    ('warning', --color-accent-amber-soft, --color-accent-amber),
+    ('danger', --color-warning-secondary, --color-warning-primary),
+    ('error', --color-warning-secondary, --color-warning-primary)
+  ) {
+    :is(.md-status-#{$tone}, .md-badge-#{$tone}, .md-alert-#{$tone})#{$owned} {
+      background-color: var(#{$fill});
+      color: color-mix(in srgb, var(--color-text-primary) 72%, var(#{$ink}));
+    }
+  }
+
+  .local-accordion#{$owned} {
+    border: 0;
+  }
+
+  :is(.local-disclosure, .md-disclosure)#{$owned} {
+    margin-block: v.$space-2;
+    border: 0;
+    border-radius: v.$radius-field;
+    background-color: var(--color-background-content);
+  }
+
+  .local-disclosure-trigger#{$theme-owned} {
+    border: 0;
+    border-radius: v.$radius-field;
+    transition: background-color v.$feedback-duration v.$feedback-easing;
+
+    &:is(:hover, [aria-expanded='true']) {
+      background-color: var(--color-brand-secondary);
+    }
+  }
+
+  [data-rmd-component='select']#{$owned} {
+    --rmd-select-border-width: 0;
+    --rmd-select-menu-border-width: 0;
+    --rmd-select-menu-background: var(--color-background-card);
+    --rmd-select-menu-radius: #{v.$radius-field};
+    --rmd-select-item-highlight-background: var(--color-brand-secondary);
+  }
+
+  #{$field}#{$owned} {
+    @include m.field-surface;
+    border-radius: v.$radius-max;
+    min-width: 0;
+    max-width: 100%;
+    min-height: 40px;
+
+    &:is(textarea) {
+      border-radius: v.$radius-field;
+    }
+
+    &:is([readonly], :disabled) {
+      background-color: var(--color-background-subtle);
+      color: var(--color-text-secondary);
+    }
+
+    &:is([aria-invalid='true'], :user-invalid) {
+      background-color: var(--color-warning-secondary);
+    }
+
+    // 系统强制色下 box-shadow 不显示，用真实焦点轮廓兜底。
+    @media (forced-colors: active) {
+      &:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      min-height: 44px;
+      font-size: max(1rem, var(--text-sm, 1rem));
+    }
+  }
+
+  :is(.md-button, .md-button-secondary, .md-button-quiet, .local-jump-button)#{$owned}:not(.md-button-primary, .md-tab, .local-choice) {
+    @include m.btn-secondary;
+    box-shadow: none;
+  }
+
+  .md-button-primary#{$owned} {
+    @include m.btn-primary;
+    box-shadow: none;
+  }
+
+  // 上游有的 jump 用链接呈现，但按钮形态要和普通文本链接区分。
+  a.local-jump-button#{$owned} {
+    padding-inline: v.$space-3;
+    background-color: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+    text-decoration: none;
+
+    &[aria-disabled='true'] {
+      background-color: transparent;
+      color: var(--color-text-secondary);
+      opacity: .5;
+      cursor: not-allowed;
+    }
+  }
+
+  :is(.md-tablist, .local-choice-list)#{$owned} {
+    border: 0;
+  }
+
+  // 上游标签栏还用内阴影和伪元素画两条线，去掉边框本身并不会移除它们。
+  .md-tablist#{$owned} {
+    gap: v.$space-1;
+    box-shadow: none;
+
+    &::after {
+      content: none;
+    }
+  }
+
+  .md-tab#{$owned} {
+    box-shadow: none;
+  }
+
+  :is(.md-tab:not([data-rmd-appearance='custom']), .local-choice)#{$theme-owned} {
+    @include m.btn-tab;
+    text-decoration: none;
+
+    &:is([aria-selected='true'], [aria-current='page'], [aria-current='true'], .is-selected),
+    &:is([aria-selected='true'], [aria-current='page'], [aria-current='true'], .is-selected):is(:hover, :active) {
+      background-color: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    &:is(:disabled, [aria-disabled='true']) {
+      opacity: .5;
+      cursor: not-allowed;
+    }
+  }
+
+  // 两到四个选项已有会移动的选中底块，不重复给按钮涂一层。
+  .local-choice-list[data-rmd-segments]#{$owned} {
+    border-radius: v.$radius-max;
+    background-color: var(--color-background-page);
+    --pu-segmented-thumb: var(--color-brand-secondary);
+
+    &::before {
+      border: 0;
+      border-radius: v.$radius-max;
+      box-shadow: none;
+    }
+
+    .local-choice.is-selected#{$theme-owned} {
+      background-color: transparent;
+    }
+
+    .local-choice.is-selected#{$theme-owned}:is(:hover, :active) {
+      background-color: transparent;
+    }
+  }
+
+  .local-steps-dot#{$owned} {
+    border: 0;
+    box-shadow: none;
+    background-color: var(--color-background-content);
+
+    &.is-complete {
+      background-color: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    &.is-current {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
+      color: var(--color-brand-primary);
+    }
+  }
+
+  // 保留当前项的可见性，即使系统把背景色都替换掉。
+  @media (forced-colors: active) {
+    :is(.md-tab[aria-selected='true'], .local-choice.is-selected)#{$theme-owned} {
+      outline: 1px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+}

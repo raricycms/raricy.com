@@ -816,11 +816,11 @@ Markdown 正文与自由内容有独立的排版规则。新增表情、用户�
 
 ReactiveMD 正文由上游 `reactive-md/screen.css` 提供基础版式，站点对齐规则住在
 `src/styles-scss/pages/blog/_reactive-md.scss`（在 `main.scss` 的
-`pages/blog/reactive-md` 登记）。**所有覆写都限定在 `.reactive-document .md-document`
-下**，理由有两条：上游 CSS 由客户端组件 import，与全站样式的加载顺序不保证，多一层
-`.reactive-document` 把权重提到 0-2-x，胜负不靠顺序；站内其它地方将来若直接用
-`.md-document`，也不该被博客的排版口径污染。**不改上游 CSS，不写全局
-`.md-document` 规则。**
+`pages/blog/reactive-md` 登记）。正文外壳共享宽度与换行规则；站点配色、排版和组件表面
+只作用于 `.reactive-document .md-document[data-rmd-theme='default']`。
+默认组件表面在 `_reactive-md-controls.scss`：卡片以底色与圆角分层，输入使用本站字段表面，
+导航用淡底表示选中；保留键盘焦点、错误态和正文表格/分隔线。**不改上游 CSS，不写全局
+`.md-document` 规则。** 非默认主题不继承默认主题的外观覆写。
 
 > 聊天正文是另一条受限路径：用 `reactive-md/react/minimal` 与
 > `reactive-md/styles/minimal.css`（无图表 / 控件样式，聊天策略本来也不允许这些节点），
