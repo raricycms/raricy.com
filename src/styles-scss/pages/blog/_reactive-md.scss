@@ -503,9 +503,26 @@
   background: transparent;
 }
 
-.reactive-cattca--player .cattca-reader {
+.reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) {
   height: clamp(360px, 58vh, 640px);
   min-height: 360px;
+}
+
+// 阅读器自行用 gap 排段落。正文主题的段间距不能再叠一遍，尤其是列表和分隔线。
+// 测量探针和显示页都在这个作用域里；不改变插件外的博客排版。
+.reactive-document .md-document .reactive-cattca--player {
+  .cattca-reader__page-content {
+    gap: 0.65em;
+
+    p, h1, h2, h3, h4, h5, h6, ul, ol, li, blockquote, pre, table, hr, img {
+      margin: 0;
+    }
+  }
+
+  .cattca-reader__title {
+    margin: 0;
+    font-size: 1.05rem;
+  }
 }
 
 .reactive-cattca--player .cattca-reader:focus-visible {
@@ -519,7 +536,7 @@
     padding: 0.85rem;
   }
 
-  .reactive-cattca--player .cattca-reader {
+  .reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) {
     height: clamp(340px, 70vh, 560px);
     min-height: 340px;
   }

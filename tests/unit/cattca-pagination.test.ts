@@ -78,6 +78,31 @@ describe('页码换算', () => {
 });
 
 describe('paginateHtml', () => {
+  it('按各自阅读器的宿主环境量高，临时测量不残留', () => {
+    const probe = document.createElement('div');
+    const original = document.createElement('div');
+    probe.appendChild(original);
+    document.body.appendChild(probe);
+    // 同样的文字，在嵌入环境里实际占用两倍高度。
+    Object.defineProperty(proto, 'scrollHeight', {
+      configurable: true,
+      get() {
+        return (this.textContent ?? '').length * (probe.contains(this) ? 20 : 10);
+      },
+    });
+    try {
+      const html = '<p>12345</p><p>67890</p>';
+      const metrics = { width: 200, height: 100 };
+      expect(paginateHtml(html, metrics)).toEqual([html]);
+      expect(paginateHtml(html, { ...metrics, measureHost: probe })).toEqual([
+        '<p>12345</p>', '<p>67890</p>',
+      ]);
+      expect(Array.from(probe.children)).toEqual([original]);
+    } finally {
+      probe.remove();
+    }
+  });
+
   it('在块边界处分页，且不丢文字', () => {
     const long = '字'.repeat(80);
     const html = `<p>${long}</p><h2>标题</h2><p>短段</p>`;
@@ -99,6 +124,14 @@ describe('paginateHtml', () => {
     for (const page of pages) {
       expect(plain(page).length).toBeLessThanOrEqual(50);
     }
+  });
+
+  it('超长标题可以跨页，仍保留标题级别和全部文字', () => {
+    const title = '档案'.repeat(20);
+    const pages = paginateHtml(`<h2>${title}</h2>`, { width: 200, height: 100 });
+    expect(pages).toHaveLength(4);
+    expect(pages.every((page) => page.startsWith('<h2>'))).toBe(true);
+    expect(plain(pages.join(''))).toBe(title);
   });
 
   it('列表在条目之间分页，条目不丢', () => {

@@ -92,6 +92,7 @@ export default function CattcaReader({
   const [logsOpen, setLogsOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
   const [choiceCollapsed, setChoiceCollapsed] = useState(false);
+  const [inputDraft, setInputDraft] = useState('');
 
   const total = pages.length;
   // 对开必须由**当前实际可用宽度**决定，不能只看 fullscreen：手机全屏只有
@@ -112,9 +113,6 @@ export default function CattcaReader({
   const inputOpen = showChoices && pending?.kind === 'input';
   // 对开页按「左页先打、右页后打」顺序显示；第一个还没显示完的可见页拿到 active。
   const activePageKey = visiblePages.find((page) => !revealed.has(page.key))?.key ?? null;
-  const interactionOpen = inputOpen || choiceOpen;
-  const interactionOpenRef = useRef(false);
-  interactionOpenRef.current = interactionOpen;
 
   // 阶段尺寸 → 对开页判定（工具页半栏不强行双页；宽屏才双页；手机全屏同样
   // 只有 390px 宽，不能因为 fullscreen 就双页）。
@@ -148,21 +146,17 @@ export default function CattcaReader({
   }, [spread, onSpreadChange]);
 
   // 量正文可用尺寸；分页和最终页面共用同一套排版，所以这里的宽高就是分页依据。
-  // 用 clientWidth/clientHeight 而不是 getBoundingClientRect：正文容器有
-  // `scrollbar-gutter: stable`，border box 比真正能排字的宽度多一个滚动条槽
-  // （Chromium 上约 10px），拿 rect 会让每页多塞一行。
+  // clientWidth 已扣除稳定滚动条槽，但取整时可能把 239.8px 报成 240px，
+  // 正好跨过一行多排一个汉字的边界。宽高各留 1px 余量，不把半行挤出纸页。
   const reportMetrics = useCallback(() => {
-    // 输入/选项面板打开时不要重排：移动端软键盘弹起会改变可视高度，把正在输入的
-    // 那一页当场重分页会明显跳一下。关掉面板后 interactionOpen 变化会再量一次。
-    if (interactionOpenRef.current) return;
+    // 软键盘弹出时先保住正在输入的页和焦点，失焦/提交后再按新尺寸分页。
+    if (inputRef.current && inputRef.current === document.activeElement) return;
     const stage = stageRef.current;
     if (!stage) return;
-    const el =
-      stage.querySelector<HTMLElement>('.cattca-reader__probe .cattca-reader__page-content') ??
-      stage.querySelector<HTMLElement>('.cattca-reader__page-content');
-    if (!el) return;
-    const width = el.clientWidth;
-    const height = el.clientHeight;
+    const el = stage.querySelector<HTMLElement>('.cattca-reader__probe .cattca-reader__page-content');
+    if (!el?.parentElement) return;
+    const width = el.clientWidth - 1;
+    const height = el.clientHeight - 1;
     if (width < 80 || height < 80) return;
     const style = window.getComputedStyle(el);
     const fontSize = style.fontSize;
@@ -176,6 +170,7 @@ export default function CattcaReader({
     onMetricsChange({
       width,
       height,
+      measureHost: el.parentElement,
       fontSize,
       lineHeight,
       fontFamily,
@@ -186,7 +181,7 @@ export default function CattcaReader({
 
   useLayoutEffect(() => {
     reportMetrics();
-  }, [reportMetrics, pageIndex, pages.length, mode, fullscreen, stageSize.width, stageSize.height, interactionOpen]);
+  }, [reportMetrics, pageIndex, pages.length, mode, fullscreen, stageSize.width, stageSize.height, inputOpen]);
 
   // 图片在分页时还没解码完的话，高度会被低估；等它们真正占据布局后重新分页。
   // 即使 image.complete 为真也排一次检查：分页时量的是隐藏 measure 里的副本，
@@ -238,12 +233,10 @@ export default function CattcaReader({
     };
   }, [onRelayout]);
 
-  // 窗口/手机旋转导致高度变化时重新量高、重新分页；交互面板打开期间跳过，
-  // 否则移动端软键盘弹起会把正在输入的页面重排掉。
+  // 选项出现后仍要响应旋转、退出全屏与切换阅读模式。
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
     const onResize = () => {
-      if (interactionOpenRef.current) return;
       if (timer) clearTimeout(timer);
       timer = setTimeout(() => reportMetrics(), 180);
     };
@@ -294,6 +287,7 @@ export default function CattcaReader({
 
   useEffect(() => {
     setChoiceCollapsed(false);
+    setInputDraft('');
   }, [pending]);
 
   useEffect(() => {
@@ -681,6 +675,9 @@ export default function CattcaReader({
                 className="cattca-reader__text-field"
                 type="text"
                 autoComplete="off"
+                value={inputDraft}
+                onChange={(event) => setInputDraft(event.currentTarget.value)}
+                onBlur={reportMetrics}
                 onKeyDown={(event) => {
                   if (event.key === 'Enter' && !event.nativeEvent.isComposing) {
                     event.preventDefault();

@@ -286,6 +286,18 @@ const CattcaPlayer = forwardRef<CattcaPlayerHandle, CattcaPlayerProps>(function 
     appendSegment(renderMarkdown(buffer));
   }, [appendSegment]);
 
+  // 只在读者已经看到本段交互时跟随末页。仅有 pending 并不说明已经读到最后。
+  const atPrompt = useCallback(() => {
+    if (!pendingRef.current) return false;
+    const current = segmentsRef.current;
+    const total = totalPagesOf(current);
+    const visible = visiblePageIndexes(pageIndexRef.current, total, spreadRef.current);
+    return visible.includes(total - 1) && visible.every((index) => {
+      const key = pageKeyAt(current, index);
+      return key !== null && revealedRef.current.has(key);
+    });
+  }, []);
+
   const repaginateAll = useCallback(
     (nextMetrics: PageMetrics) => {
       const current = segmentsRef.current;
@@ -323,19 +335,24 @@ const CattcaPlayer = forwardRef<CattcaPlayerHandle, CattcaPlayerProps>(function 
       );
       if (same) return;
 
+      const keepPrompt = atPrompt();
       segmentsRef.current = next;
       setSegments(next);
 
       let start = 0;
       for (let i = 0; i < currentSegment; i += 1) start += next[i].pages.length;
-      const target = start + Math.min(pageInSegment, next[currentSegment].pages.length - 1);
+      const target = keepPrompt
+        ? totalPagesOf(next) - 1
+        : start + Math.min(pageInSegment, next[currentSegment].pages.length - 1);
       commitPageIndex(target);
 
       const nextRevealed = remapRevealed(current, next, revealedRef.current);
+      const promptKey = keepPrompt ? pageKeyAt(next, target) : null;
+      if (promptKey) nextRevealed.add(promptKey);
       revealedRef.current = nextRevealed;
       setRevealed(nextRevealed);
     },
-    [commitPageIndex],
+    [commitPageIndex, atPrompt],
   );
 
   // 拖动窗口 / 切换布局会连续触发 metrics；等尺寸稳定后再重排，避免每个 RO tick
@@ -448,8 +465,10 @@ const CattcaPlayer = forwardRef<CattcaPlayerHandle, CattcaPlayerProps>(function 
 
   const handleSpreadChange = useCallback((next: boolean) => {
     if (spreadRef.current === next) return;
+    // 对开变回单页时，右页上的输入/选项也要保留。
+    if (!next && atPrompt()) commitPageIndex(totalPagesOf(segmentsRef.current) - 1);
     spreadRef.current = next;
-  }, []);
+  }, [atPrompt, commitPageIndex]);
 
   const handleMetricsChange = useCallback((next: PageMetrics) => {
     const previous = metricsRef.current;
