@@ -5,8 +5,7 @@
 .site-footer {
   background-color: var(--color-background-card);
   color: var(--color-text-primary);
-//  margin-top: 2rem;
-  padding: 0 var(--safe-right) calc(1.5rem + var(--safe-bottom)) var(--safe-left);
+  padding: 1.5rem var(--safe-right) calc(1.5rem + var(--safe-bottom)) var(--safe-left);
   box-shadow: var(--shadow-card-brand);
 }
 .site-footer a { color: var(--color-brand-primary); text-decoration: none; }
@@ -36,12 +35,70 @@
 .site-footer-left, .site-footer-right { flex: 1; }
 .site-footer h5 {
   color: var(--color-text-primary);
-  margin-bottom: 1rem;
+  margin: 0 0 0.75rem;
   /* Match Bootstrap h5 scale */
   font-size: 1.25rem;
   line-height: 1.2;
   font-weight: 500;
 }
-.site-footer p { color: var(--color-text-primary); margin-bottom: 0.5rem; }
+.site-footer p {
+  color: var(--color-text-primary);
+  margin: 0 0 0.4rem;
+
+  &:last-child { margin-bottom: 0; }
+}
 .social-links a { color: var(--color-text-primary); display: inline-block; margin-right: 1rem; vertical-align: baseline; }
 .social-links a:last-child { margin-right: 0; }
+
+/* 移动端收紧底栏厚度：清掉多余行距，并将版权与社交图标合并为同一行。 */
+@media (max-width: 767px) {
+  .site-footer {
+    padding-top: 1rem;
+    padding-bottom: calc(1rem + var(--safe-bottom));
+  }
+
+  .site-footer-row {
+    gap: 0.6rem;
+  }
+
+  .site-footer-left,
+  .site-footer-right {
+    width: 100%;
+    flex: none;
+  }
+
+  .site-footer h5 {
+    font-size: 1rem;
+    margin-bottom: 0.35rem;
+  }
+
+  .site-footer p {
+    font-size: 0.78rem;
+    margin-bottom: 0.25rem;
+  }
+
+  .site-footer-right {
+    display: flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding-top: 0.15rem;
+
+    .footer-copy {
+      margin: 0 !important;
+      color: var(--color-text-secondary);
+      font-size: 0.74rem;
+    }
+  }
+
+  .social-links {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+  }
+
+  .social-links a {
+    margin-right: 0.75rem;
+  }
+}

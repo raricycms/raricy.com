@@ -66,18 +66,51 @@
      时地址栏一收整段就变高，下面的 sticky 层、画幅缩放、页脚位置跟着重排一次 ——
      而那次重排不在合成线程上，读数正是「滑到一半背景忽然重算位置和大小」。
      行程 90vh：vh 在手机上等于地址栏收起后的大视口，同样不随滚动变化。 */
-  height: calc(100vh + 90vh);
-  height: calc(100svh + 90vh);
+  height: calc(100vh + 65vh);
+  height: calc(100svh + 65vh);
 }
 
-/* 固定在视口的那一层：山景、蒙层、首屏文字、卡片都画在这里。
-   top 取顶栏高度而不是 0：body 的 padding-top 已经把内容推到顶栏下方，
-   若吸附到 0，滚动一开始整层会先被顶栏压上去一截，看起来像「先滚了一下」。 */
+/* 首页从视口最顶端铺下来：抵消 body 为固定顶栏留的空白，让山景天空自然漫到
+   半透明毛玻璃顶栏背后（桌面与移动端统一）。 */
+.home-stage {
+  margin-top: calc(-1 * var(--navbar-height));
+}
+
+/* 首页页脚改为固定在视口下沿的抽屉：一次滚动越过阈值后整块平滑滑入，不会停在半截。
+   默认不挂 transition，直到首次触发底栏弹出（is-footer-anim）后才启用过渡，避免首屏加载时闪现底栏离场动画。 */
+.js body:has(.home-stage) .site-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+  transform: translateY(100%);
+  visibility: hidden;
+  pointer-events: none;
+  transition: none;
+}
+
+.js body:has(.home-stage.is-footer-anim) .site-footer {
+  transition:
+    transform v.$motion-duration v.$motion-easing,
+    visibility 0s linear v.$motion-duration;
+}
+
+.js body:has(.home-stage.is-footer-open) .site-footer {
+  transform: translateY(0);
+  visibility: visible;
+  pointer-events: auto;
+  transition:
+    transform v.$motion-duration v.$motion-easing,
+    visibility 0s;
+}
+
+/* 固定在视口的那一层：山景、蒙层、首屏文字、卡片都画在这里。 */
 .home-stage__viewport {
   position: sticky;
-  top: var(--navbar-height);
-  height: calc(100vh - var(--navbar-height));
-  height: calc(100dvh - var(--navbar-height));
+  top: 0;
+  height: 100vh;
+  height: 100dvh;
   overflow: hidden;
   isolation: isolate;
 }
@@ -169,6 +202,8 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   // inline transform（视差）分开叠加 —— 若也写 transform，动画会顶掉视差，视差一恢复
   // 层就会跳一下。天空层不参与（data-depth 0.12）。
   &__layer:not([data-depth='0.12']) {
+    // 透视消逝点锚定在主峰山腰 (1330, 350)，使推进与滚动缩放围绕主峰向外扩张并托高主峰。
+    transform-origin: 1330px 350px;
     animation: hero-layer-rise v.$motion-duration v.$motion-easing backwards;
   }
 
@@ -252,8 +287,8 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 .hero-content {
   position: relative;
   max-width: 510px;
-  // 整体压到首屏中线略偏下：标题顶边不再贴到顶栏附近。
-  padding-top: 96px;
+  // 舞台从视口顶端起算，上内距让开固定顶栏并将主体压到首屏中线略偏下。
+  padding-top: calc(var(--navbar-height) + 96px);
   padding-bottom: 48px;
 }
 
@@ -376,8 +411,10 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   padding: 12px 24px;
   font-size: 0.95rem;
 
-  -webkit-backdrop-filter: blur(8px);
-  backdrop-filter: blur(8px);
+  // 与 Toast 一致的毛玻璃配方：78% 卡片底混 16% 品牌蓝 + 14px 背景模糊，避免山景色彩透出弄脏按钮。
+  background-color: color-mix(in srgb, var(--color-background-card) 78%, var(--color-brand-primary) 16%);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
 }
 
 .hero-explore:focus-visible {
@@ -398,11 +435,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   // 窄屏：山景画幅同样铺满视口，首屏用一条 transform 把它压到文字下方、并向左移
   // 露出主峰一侧；展开时归零。两个形态之间只动 transform —— 若首屏用小画幅、
   // 展开时改成全屏，尺寸会瞬间跳一次，推进动画就断了。
-  // 窄屏让首页从页面最顶端铺下来：抵消 body 为固定顶栏留的空白，sticky 层吸附在 0，
-  // 顶栏下方那一条才不会露出另一种底色。桌面端保持顶栏下方开始的原样。
-  .home-stage { margin-top: calc(-1 * var(--navbar-height)); }
   .home-stage__viewport {
-    top: 0;
     // 层高取 lvh（地址栏收起后的高度）：无论地址栏在不在，这一层都盖满屏，且整次
     // 滚动里高度不变。画幅另按 svh 定高（见下面的 .hero-scene），两者差出来的那一条
     // 由山体的绘制溢出补上，于是背景不会随可见高度重新缩放、重新居中。
@@ -411,8 +444,9 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   }
   .home-stage__copy {
     align-items: flex-start;
-    // 这个节点就是容器本身：内距直接写在它上面（含顶栏高度）。
-    padding-top: 170px;
+    // 紧接顶栏留出呼吸：让主标题区落在视口上三分之一，与右上天体及下方主峰形成「上文、中天、下山」的海报构图。
+    padding-top: calc(var(--navbar-height) + clamp(32px, 7svh, 64px));
+    padding-inline: 24px;
   }
   .hero-scene {
     inset: 0 auto auto 0;
@@ -425,23 +459,19 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
     height: 100svh;
     max-width: none;
   }
-  // 首屏把「山」这一组压到文字下方、并向左移露出主峰；天空层（日月）完全不动。
-  // 位移只写在 world 上，展开时归零 —— 若改整个 SVG 的位移，日月会跟着漂。
-  // 纵向写定值（用户单位，≈ 一屏的 26%）：SVG 里百分比是按 world 的 bbox 解析的，
-  // 不是画幅高度，用 26% 会变成三百多个单位。
-  .hero-scene__world {
-    transform: translate(-195px, 80px);
-    transition: transform v.$motion-duration v.$motion-easing;
+  // 窄屏初始构图偏移与推进动画由 HeroLandscape 在同一条 lens 时间线上插值，
+  // 避免父级 .hero-scene__world 的 CSS 过渡与子层 JS 推进抢时间线导致抽搐。
+  html:not(.js) .hero-scene__world {
+    transform: translate(-300px, 95px);
   }
-  .home-stage.is-expanded .hero-scene__world { transform: translate(0, 0); }
   // 窄屏日月的位移与尺寸由脚本按屏幕百分比算（见 HeroLandscape 的 layoutSky）：
   // 这里不再写死 translate / scale，桌面端也不受影响。
   .hero-content { max-width: 100%; padding: 0; }
-  .hero-eyebrow { margin-bottom: 24px; font-size: 0.85rem; letter-spacing: 0.1em; }
-  .hero-title { margin-bottom: 16px; font-size: clamp(4rem, 12vw, 5rem); }
-  .hero-tagline { margin-bottom: 18px; font-size: 1.35rem; }
-  .hero-description { margin-bottom: 24px; font-size: 0.875rem; }
-  .hero-explore { min-height: 44px; padding: 10px 20px; }
+  .hero-eyebrow { margin-bottom: 12px; font-size: 0.82rem; letter-spacing: 0.16em; }
+  .hero-title { margin-bottom: 14px; font-size: clamp(3rem, 11.5vw, 4rem); line-height: 1.08; letter-spacing: -0.04em; }
+  .hero-tagline { margin-bottom: 10px; font-size: 1.15rem; letter-spacing: 0.06em; }
+  .hero-description { max-width: 280px; margin-bottom: 24px; font-size: 0.875rem; line-height: 1.75; }
+  .hero-explore { min-height: 44px; padding: 10px 22px; font-size: 0.9rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -459,13 +489,18 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   .hero-scene__moon circle { transition: none; animation: none; }
   // 推进与卡片视图的编排同样不做过渡：状态直接到位。
   .home-stage .home-stage__scrim,
+  .home-stage .home-features,
   .home-stage .home-features .home-display,
+  .home-stage .home-features .home-subtitle,
   .home-stage .home-features .home-grid-item,
   .home-stage.is-expanded .home-features .home-grid-item:nth-child(1),
   .home-stage.is-expanded .home-features .home-grid-item:nth-child(2),
   .home-stage.is-expanded .home-features .home-grid-item:nth-child(3),
   .home-stage.is-expanded .home-features .home-grid-item:nth-child(4),
-  .home-stage .home-features .home-display { transition: none; }
+  .home-stage .home-features .home-display,
+  .js body:has(.home-stage) .site-footer,
+  .js body:has(.home-stage.is-footer-anim) .site-footer,
+  .js body:has(.home-stage.is-footer-open) .site-footer { transition: none; }
 }
 
 /* 卡片样式优化 */
@@ -476,31 +511,35 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 .feature-card { display: block; transition: box-shadow v.$feedback-duration v.$feedback-easing; cursor: pointer;  border-radius: 30px; overflow: hidden; position: relative; height: 100%; background-color: var(--color-background-card); box-shadow: none; border: none;  }
 .feature-card:hover { box-shadow: 0 2px 25px var(--card-glow); }
 
-.feature-card .card-body { padding: 2rem; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; height: 100%; ; border: none;}
+.feature-card .card-body { padding: 36px 26px 32px; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; height: 100%; border: none; }
 
 /* Increase card title size for better readability */
 .feature-card .card-title {
-  font-size: 1.25rem;
+  margin: 0 0 10px;
+  font-size: 1.35rem;
   line-height: 1.3;
   font-weight: 600;
 }
 
 .feature-card .card-text {
+  margin: 0 0 24px;
+  font-size: 0.95rem;
+  line-height: 1.65;
   color: var(--color-text-secondary);
 }
 @media (min-width: 768px) {
-  .feature-card .card-title { font-size: 1.35rem; }
+  .feature-card .card-title { font-size: 1.45rem; }
 }
 @media (min-width: 992px) {
-  .feature-card .card-title { font-size: 1.5rem; }
+  .feature-card .card-title { font-size: 1.55rem; }
 }
 
 /* 图标样式（本地SVG作为mask，可着色并保持居中） */
 .feature-icon {
-  width: 3rem;
-  height: 3rem;
+  width: 3.4rem;
+  height: 3.4rem;
   display: inline-block;
-  margin-bottom: 1rem;
+  margin-bottom: 16px;
   transition: transform v.$motion-duration v.$motion-easing;
   background-color: currentColor;
   -webkit-mask-repeat: no-repeat;
@@ -523,18 +562,11 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 .card-tool  { --card-accent: var(--color-accent-cyan);      --card-glow: var(--color-accent-cyan-soft); }
 .card-game  { --card-accent: var(--color-accent-violet);   --card-glow: var(--color-accent-violet-soft); }
 
-/* 玩具卡是四张里唯一用 lucide 内联 SVG 的（其余三张是 3rem 的 mask 方块，
-   见下面各卡那几行）。⚠️ 尺寸选择器必须是 `.feature-card .feature-game-icon`
-   而不是光秃秃的 `.feature-game-icon`：`components/_icons.scss` 里
-   `svg.lucide { width: 1em; height: 1em }` 的权重是 0-1-1，压得过 0-1-0 ——
-   写成后者时这颗图标会渲染成正文一个字的 16px，与另外三张的 48px 并排，
-   而页面上不会报任何错（2026-10 的首页就是这样崩的）。 */
-.feature-card .feature-game-icon { width: 3rem; height: 3rem; margin-bottom: 1rem; color: var(--card-accent); }
-
-/* 图标只需取色，形状（mask）仍各卡一支 */
+/* 四张功能卡统一使用同源本地 SVG mask 图标（3rem，颜色跟随 --card-accent）。 */
 .feature-card .feature-icon { color: var(--card-accent); }
 
 .card-story .feature-icon { -webkit-mask-image: url('/static/img/icons/book.svg'); mask-image: url('/static/img/icons/book.svg'); }
+.card-game  .feature-icon { -webkit-mask-image: url('/static/img/icons/controller.svg'); mask-image: url('/static/img/icons/controller.svg'); }
 .card-blog  .feature-icon { -webkit-mask-image: url('/static/img/icons/journal-text.svg'); mask-image: url('/static/img/icons/journal-text.svg'); }
 .card-tool  .feature-icon { -webkit-mask-image: url('/static/img/icons/tools.svg'); mask-image: url('/static/img/icons/tools.svg'); }
 
@@ -543,6 +575,9 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
    page.tsx 里四张卡给的变体与卡片色相本来就是对应的（primary/warning/info/success
    ↔ 蓝/琥珀/青/绿），所以观感与改前一致，但从此由 --card-accent 统一驱动。 */
 .feature-card .home-btn {
+  padding: 9px 20px;
+  font-size: 0.92rem;
+  font-weight: 600;
   color: var(--card-accent);
   background: var(--card-glow);
 
@@ -572,40 +607,57 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   flex-direction: column;
   align-items: center;
   justify-content: center;
+  // 水平外框与顶栏/底栏共用 site-width-ladder + 16px 页边距，确保卡片左右边缘与全站基线严丝合缝对齐。
+  width: 100%;
+  margin-inline: auto;
+  @include m.site-width-ladder;
   // 标题与卡片之间的竖直间距由 .home-grid 的 margin-top 单独给。
-  gap: 10px;
-  padding: clamp(56px, 8vh, 96px) clamp(18px, 4vw, 56px) clamp(32px, 6vh, 64px);
+  // 视觉中心比几何中心偏上（且卡片区重量集中于下半部分），因此底部留白刻意大于顶部，
+  // 将整组内容向上托起约可视区高度的 4–5%，同时随底栏滑入动态让出其高度。
+  gap: 8px;
+  padding: calc(var(--navbar-height) + 12px) v.$space-4 clamp(56px, 9vh, 96px);
+  transform: translate3d(0, 0, 0);
+  transition: transform v.$motion-duration v.$motion-easing;
   pointer-events: none;
 
   .home-display {
     margin: 0;
     color: var(--color-text-primary);
-    font-size: clamp(3rem, 5.2vw, 4.6rem);
+    font-size: clamp(3.2rem, 5.5vw, 4.8rem);
     line-height: 1.1;
+  }
+
+  .home-subtitle {
+    margin: 6px 0 0;
+    color: var(--color-text-secondary);
+    font-size: clamp(1.15rem, 1.5vw, 1.4rem);
+    letter-spacing: 0.04em;
+    line-height: 1.5;
   }
 
   .home-grid {
     display: grid;
     // 列数跟着实际卡片走：专注模式屏蔽玩具区时只剩三张，写死 4 列会空出右侧一整格。
     grid-template-columns: repeat(var(--home-card-count, 4), minmax(0, 1fr));
-    gap: clamp(16px, 1.8vw, 26px);
-    width: min(1180px, 100%);
+    gap: 20px;
+    width: 100%;
     // 标题组与卡片之间的竖直间距。
-    margin-top: clamp(32px, 5.2vh, 64px);
+    margin-top: clamp(22px, 3.2vh, 36px);
   }
 
   .home-grid-item { min-width: 0; }
 }
 
-/* 卡片表面：标准卡片色（与站内其它卡片一致），不再做磨砂玻璃。 */
+/* 卡片表面：标准卡片色（与站内其它卡片一致），桌面大舞台卡片使用 36px 饱满大圆角。 */
 .home-features .feature-card {
   background: var(--color-background-card);
   border: none;
-  border-radius: 34px;
+  border-radius: 36px;
 }
 
 /* 标题与四张卡各自入场：从下方升起并淡入，依次错开。 */
 .home-features .home-display,
+.home-features .home-subtitle,
 .home-features .home-grid-item {
   opacity: 0;
   translate: 0 32px;
@@ -614,16 +666,22 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
     opacity v.$feedback-duration v.$feedback-easing;
 }
 
+.home-stage.is-footer-open .home-features {
+  transform: translate3d(0, calc(-1 * var(--home-footer-shift, 0px)), 0);
+}
+
 .home-stage.is-expanded .home-features {
   pointer-events: auto;
 
   .home-display,
+  .home-subtitle,
   .home-grid-item {
     opacity: 1;
     translate: 0;
   }
 
   .home-display { transition-delay: 60ms; }
+  .home-subtitle { transition-delay: 95ms; }
 }
 
 @for $i from 1 through 4 {
@@ -642,52 +700,100 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 
 @media (max-width: 767px) {
   .home-features {
-    gap: 10px;
-    padding: 64px 26px 24px;
+    justify-content: center;
+    justify-content: safe center;
+    gap: 6px;
+    padding: calc(var(--navbar-height) + 14px) v.$space-4 44px;
     // 层高是 lvh，地址栏展开时可见区只有 svh：把差出来的那一条补到下内距，卡片组的
-    // 居中基准才与可见区中线一致（不补的话静止态整组会往下多出半个差值）。
-    padding-bottom: calc(24px + 100lvh - 100svh);
+    // 居中基准才与可见区中线一致；同时保持底部留白大于顶部以对齐视觉中心。
+    padding-bottom: calc(clamp(44px, 7.5vh, 72px) + 100lvh - 100svh);
   }
 
-  .home-features .home-display { font-size: 2.8rem; }
+  .home-stage.is-footer-open .home-features {
+    // 仅用整数像素合成层位移上移，避免小数像素或层提升切换引起字体轻微大小/清晰度跳变。
+    transform: translate3d(0, calc(-1 * var(--home-footer-shift, 0px)), 0);
+  }
+
+  .home-features .home-display { font-size: clamp(2.35rem, 9vw, 2.85rem); }
+
+  .home-features .home-subtitle { font-size: 1.05rem; }
 
   .home-features .home-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
+    grid-template-columns: minmax(0, 1fr);
     gap: 12px;
-    margin-top: 26px;
+    margin-top: 14px;
   }
 
-  .home-features .feature-card { border-radius: 26px; }
+  .home-features .feature-card { border-radius: v.$radius-card; }
 
-  .home-features .card-body { padding: 16px 12px; }
-
-  .home-features .feature-icon,
-  .home-features .feature-game-icon {
-    width: 2.1rem;
-    height: 2.1rem;
-    margin-bottom: 8px;
+  .home-features .card-body {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-rows: auto auto;
+    align-items: center;
+    column-gap: 14px;
+    row-gap: 4px;
+    padding: 15px 18px;
+    text-align: left;
   }
 
-  .home-features .card-title { font-size: 1.05rem; margin-bottom: 6px; }
+  .home-features .feature-icon {
+    grid-column: 1;
+    grid-row: 1 / 3;
+    width: 2.5rem;
+    height: 2.5rem;
+    margin-bottom: 0;
+  }
+
+  .home-features .card-title {
+    grid-column: 2;
+    grid-row: 1;
+    font-size: 1.15rem;
+    margin: 0;
+  }
 
   .home-features .card-text {
-    font-size: 0.78rem;
+    grid-column: 2;
+    grid-row: 2;
+    margin: 0;
+    font-size: 0.85rem;
     line-height: 1.5;
     display: -webkit-box;
-    -webkit-line-clamp: 3;
+    -webkit-line-clamp: 2;
     -webkit-box-orient: vertical;
     overflow: hidden;
   }
 
-  // 按钮文字与底座垂直居中：inline-flex 让行高不再把文字顶到上半格。
-  .home-features .home-btn {
+  // 右侧引导收为轻巧的 40px 圆形箭头指示：保留分类色呼应，同时把横向宽度让给标题与说明。
+  // 选择器需高于桌面端的 `.feature-card .card-body .home-btn`（0-3-0），才能覆盖 `margin-top: auto` 实现真正垂直居中。
+  .home-features .feature-card .card-body .home-btn {
+    position: relative;
+    grid-column: 3;
+    grid-row: 1 / 3;
+    align-self: center;
+    margin-top: 0;
+    margin-bottom: 0;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 34px;
-    padding: 6px 12px;
-    font-size: 0.75rem;
-    line-height: 1;
+    flex: none;
+    width: 40px;
+    height: 40px;
+    min-height: 40px;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 0;
+    line-height: 0;
+
+    &::after {
+      content: '';
+      width: 9px;
+      height: 9px;
+      margin-left: -2px;
+      border-top: 2px solid currentColor;
+      border-right: 2px solid currentColor;
+      transform: rotate(45deg);
+    }
   }
 }
 
@@ -697,7 +803,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 html:not(.js) {
   .hero-section { height: auto; min-height: 88vh; }
   .home-stage__viewport { position: static; height: auto; }
-  .home-stage__copy { position: static; padding-top: 64px; }
+  .home-stage__copy { position: static; padding-top: calc(var(--navbar-height) + 64px); }
 
   .home-features {
     position: static;
@@ -706,6 +812,7 @@ html:not(.js) {
 
     .home-grid { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); }
     .home-display,
+    .home-subtitle,
     .home-grid-item { opacity: 1; translate: 0; }
   }
 }
@@ -721,8 +828,10 @@ html:not(.js) {
   .home-stage__copy {
     position: static;
     min-height: 100%;
-    padding: 12px 20px 24px;
+    padding: calc(var(--navbar-height) + 12px) 20px 24px;
   }
+
+  .hero-content { padding-top: 0; padding-bottom: 16px; }
 
   // 首屏文字压一档：「开始探索」要在横屏手机的一屏里看得见。
   .hero-eyebrow { margin-bottom: 16px; }
@@ -741,7 +850,12 @@ html:not(.js) {
     z-index: 3;
     min-height: 100%;
     justify-content: flex-start;
-    padding: 24px 18px 40px;
+    padding: calc(var(--navbar-height) + 16px) 18px 40px;
+  }
+
+  .home-stage.is-footer-open .home-features {
+    transform: none;
+    padding-bottom: calc(40px + var(--home-footer-h, 0px));
   }
 }
 

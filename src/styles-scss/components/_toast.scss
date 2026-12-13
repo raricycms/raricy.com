@@ -15,36 +15,48 @@
   right: calc(12px + var(--safe-right));
 }
 
-// 右上角这枚提示是**长胶囊 + 状态色淡底的毛玻璃**：不描边、不投影。
+// 右上角这枚提示是**长胶囊 + 卡片底混状态色的毛玻璃**：不描边、不投影。
 //
-// 每条提示自带两枚变量：
-//   · --toast-accent —— 状态色主色（成功绿 / 错误红 / 提示蓝 / 警告橙），文字与叉用它；
-//   · --toast-tint   —— 该状态色的 secondary 淡底（10% 透明），就是胶囊背景本身。
-// 背景只铺这一层淡底，其余交给 backdrop-filter —— 浮起来靠「半透明 + 模糊」，
-// 不靠阴影（前一版的光晕已经去掉，阴影令牌的消费者清单里也没有它了）。
-//
-// 文字与叉直接用状态色原值、不压深（浅色主题的令牌本来就比暗色那组暗一档）：
-// 与淡底同一支，观感统一。代价是浅色淡底上对比度偏柔 —— 这是刻意的取舍，
-// 别为了「更稳」又把它偷偷混黑。
+// 每条提示自带 --toast-accent（状态主色：成功绿 / 错误红 / 提示蓝 / 警告琥珀），
+// 背景采用 78% 卡片底色混入 16% 状态色并叠 14px 背景模糊 —— 保留通透磨砂感，
+// 同时在复杂图片、代码块或密集正文上方依旧清晰可读。
 .toast {
   --toast-accent: var(--color-brand-primary);
   --toast-tint: var(--color-brand-secondary);
   pointer-events: auto;
   background: var(--toast-tint);
+  background: color-mix(in srgb, var(--color-background-card) 78%, var(--toast-accent) 16%);
   color: var(--toast-accent);
   // 长胶囊：单行约 50px 高，999px 会被浏览器夹到高度的一半，两端正好是完整的半圆。
   border-radius: 999px;
-  // 背景只有 10% 淡底，玻璃感全靠这一层：背后的页面被揉开，再透出一点状态色。
-  -webkit-backdrop-filter: blur(12px);
-  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   margin: 8px 0;
   opacity: 0;
-  transform: translateY(-6px);
-  transition: opacity v.$feedback-duration v.$feedback-easing, transform v.$motion-duration v.$motion-easing;
+  translate: 0 0;
+  transform: translateX(calc(100% + 24px));
+  transition:
+    opacity v.$feedback-duration v.$feedback-easing,
+    transform v.$motion-duration v.$motion-easing,
+    translate v.$motion-duration v.$motion-easing;
 }
 .toast.show {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateX(0);
+}
+.toast.leaving {
+  opacity: 0;
+  transform: translateY(14px);
+  pointer-events: none;
+  transition:
+    opacity v.$feedback-duration v.$feedback-easing,
+    transform v.$motion-duration v.$motion-easing,
+    translate v.$motion-duration v.$motion-easing;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    transition: none;
+  }
 }
 
 .toast__content {

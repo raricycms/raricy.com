@@ -83,6 +83,30 @@ function logout() {
 
 window.logout = logout;
 
+const TOAST_MOTION = {
+    duration: 720,
+    easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+    composite: 'add',
+};
+
+function isReducedMotion() {
+    return Boolean(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
+}
+
+function flipToastPositions(items) {
+    if (!items.length || isReducedMotion()) return;
+    for (const item of items) {
+        const dy = item.top - item.el.getBoundingClientRect().top;
+        if (Math.abs(dy) > 0.5 && typeof item.el.animate === 'function') {
+            // composite: 'add' 直接在合成层叠加位移，不打断元素正在进行的水平滑入或已有竖直让位动画。
+            item.el.animate(
+                [{ translate: `0 ${dy}px` }, { translate: '0 0px' }],
+                TOAST_MOTION,
+            );
+        }
+    }
+}
+
 // 显示消息提示（原生实现，无Bootstrap）
 function showToast(message, type = 'info') {
     const toastContainer = document.getElementById('toast-container') || createToastContainer();
@@ -107,9 +131,16 @@ function showToast(message, type = 'info') {
     const closeBtn = toast.querySelector('.toast__close');
     closeBtn.addEventListener('click', () => hideAndRemoveToast(toast));
 
-    toastContainer.appendChild(toast);
+    const existing = Array.from(toastContainer.querySelectorAll('.toast:not(.leaving)')).map((el) => ({
+        el,
+        top: el.getBoundingClientRect().top,
+    }));
 
-    // 动画展示
+    toastContainer.prepend(toast);
+    flipToastPositions(existing);
+
+    // 强制提交新 toast 的初始 off-screen 样式，确保下一帧必播入场过渡。
+    void toast.offsetWidth;
     requestAnimationFrame(() => {
         toast.classList.add('show');
     });
@@ -137,16 +168,30 @@ function hideAndRemoveToast(toastEl) {
     if (!toastEl || toastEl.dataset.hiding === '1') return;
     toastEl.dataset.hiding = '1';
     toastEl.classList.remove('show');
+    toastEl.classList.add('leaving');
+    let removed = false;
     const remove = () => {
-        if (toastEl && toastEl.parentNode) {
-            toastEl.parentNode.removeChild(toastEl);
+        if (removed) return;
+        removed = true;
+        toastEl.removeEventListener('transitionend', onEnd);
+        const parent = toastEl.parentNode;
+        if (parent) {
+            const siblings = Array.from(parent.querySelectorAll('.toast:not(.leaving)'))
+                .filter((el) => el !== toastEl)
+                .map((el) => ({
+                    el,
+                    top: el.getBoundingClientRect().top,
+                }));
+            parent.removeChild(toastEl);
+            flipToastPositions(siblings);
         }
     };
-    // 首选等过渡结束再摘（保留淡出动画）。但 transitionend 不保证会来：
-    // 元素已在移除中、标签页被节流、或过渡时长被改成 0 时都不派发，
-    // 那时元素会以 opacity:0 的透明空壳永远留在容器里，兜底计时器负责摘掉它。
-    toastEl.addEventListener('transitionend', remove, { once: true });
-    setTimeout(remove, 400);
+    const onEnd = (e) => {
+        if (e.target === toastEl && e.propertyName === 'opacity') remove();
+    };
+    // 离场时略向下移动（translateY 14px）并按 240ms 淡出，淡出完成即刻摘除节点让其余 toast 顺滑补位。
+    toastEl.addEventListener('transitionend', onEnd);
+    setTimeout(remove, isReducedMotion() ? 0 : 300);
 }
 
 // 创建toast容器
@@ -200,6 +245,7 @@ function applyTopbar(data) {
             const count = data.count;
             if (count > 0) {
                 badge.style.display = 'flex';
+                badge.classList.toggle('multi-digit', count >= 10);
                 if (count > 99) {
                     badge.textContent = '99+';
                     badge.classList.add('large-count');
@@ -211,6 +257,7 @@ function applyTopbar(data) {
             } else {
                 badge.style.display = 'none';
                 badge.classList.remove('has-notifications');
+                badge.classList.remove('multi-digit');
                 badge.classList.remove('large-count');
             }
         }

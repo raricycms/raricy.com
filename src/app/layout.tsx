@@ -11,6 +11,7 @@ import FooterGate from './components/FooterGate';
 import NotificationHeartbeat from './components/NotificationHeartbeat';
 import SiteScrollbar from './components/SiteScrollbar';
 import Scrollbars from './components/Scrollbars';
+import SmoothWheelScroll from './components/SmoothWheelScroll';
 import FrameBuster from './components/FrameBuster';
 import { getCurrentUser, isCoreUser } from '@/lib/auth';
 import { frameUrlFor } from '@/lib/frame-service';
@@ -58,7 +59,7 @@ const DARK_THEME_COLOR = '#131517';
 //
 // React 19 按 meta 的 content 匹配 hydration 节点；先改它会让 React 再插一条浅色声明。
 // 这条可变 meta 完全交由 JS 管理，首帧与页面主题一致；禁用 JS 时使用浏览器默认窗口色。
-const noFlashScript = `(function(){document.documentElement.classList.add('js');try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.setAttribute('name','theme-color');document.head.appendChild(m);}m.setAttribute('content',t==='dark'?'${DARK_THEME_COLOR}':'${LIGHT_THEME_COLOR}');}catch(e){}})();`;
+const noFlashScript = `(function(){var d=document.documentElement;d.classList.add('js');if(location.pathname==='/'&&location.hash!=='#features'){d.classList.add('home-nav-glass');}try{var t=localStorage.getItem('theme');if(t!=='light'&&t!=='dark'){t=(window.matchMedia&&window.matchMedia('(prefers-color-scheme: dark)').matches)?'dark':'light';}d.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(!m){m=document.createElement('meta');m.setAttribute('name','theme-color');document.head.appendChild(m);}m.setAttribute('content',t==='dark'?'${DARK_THEME_COLOR}':'${LIGHT_THEME_COLOR}');}catch(e){}})();`;
 
 export default async function RootLayout({ children }: { children: React.ReactNode }) {
   const user = await getCurrentUser();
@@ -96,6 +97,7 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         {/* 自绘滚动条：原生那条占布局宽度，跨页面与锁滚动时顶栏会跟着横移（见组件内说明） */}
         <SiteScrollbar />
         <Scrollbars />
+        <SmoothWheelScroll />
         <main>{children}</main>
         {/* /chat 是满屏工作台，不渲染页脚（见 FooterGate） */}
         <FooterGate>
