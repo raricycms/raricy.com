@@ -1,0 +1,3320 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>聪明山 · Raricy 设计语言与标准控件文档</title>
+  <style>
+    /* =========================================================================
+       1. 自托管字体（位于仓库内打开时直接生效，离开仓库优雅回退）
+       ========================================================================= */
+    @font-face {
+      font-family: 'Outfit';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('../public/static/fonts/outfit/Outfit-Latin-Variable.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Kumbh Sans';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('../public/static/fonts/kumbh-sans/KumbhSans-Latin-Variable.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('../public/static/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('../public/static/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Raricy Numeric';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('../public/static/fonts/raricy-numeric/RaricyNumeric-Regular.woff2') format('woff2');
+      unicode-range: U+0023-0025, U+002B-003A, U+00D7, U+2030, U+2212;
+    }
+    @font-face {
+      font-family: 'Raricy Numeric';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('../public/static/fonts/raricy-numeric/RaricyNumeric-Bold.woff2') format('woff2');
+      unicode-range: U+0023-0025, U+002B-003A, U+00D7, U+2030, U+2212;
+    }
+
+    /* =========================================================================
+       2. 站点设计令牌（与 src/styles-scss/base/_root.scss & _variables.scss 一致）
+       ========================================================================= */
+    :root {
+      --font-body: 'Kumbh Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      --font-brand: 'Outfit', var(--font-body);
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-numeric: 'Raricy Numeric', var(--font-body);
+
+      --radius-max: 999px;
+      --radius-card: 30px;
+      --radius-field: 20px;
+      --radius-large: 10px;
+      --radius-small: 5px;
+
+      --motion-duration: 720ms;
+      --motion-easing: cubic-bezier(0.16, 1, 0.3, 1);
+      --feedback-duration: 240ms;
+      --feedback-easing: ease-out;
+
+      --scrim-modal: rgba(0, 0, 0, 0.5);
+      --scrim-viewer: rgba(0, 0, 0, 0.8);
+      --navbar-height: 62px;
+    }
+
+    :root,
+    [data-theme="light"] {
+      color-scheme: light;
+      --color-brand-primary: #2563EB;
+      --color-brand-secondary: rgba(37, 99, 235, 0.1);
+      --color-background-page: #F8FAFC;
+      --color-background-card: #fff;
+      --color-background-content: #f4f6f9;
+      --color-background-subtle: #f3f4f6;
+      --color-border: #E2E8F0;
+      --color-text-primary: #0f172a;
+      --color-text-secondary: #64748B;
+      --color-text-tertiary: #dde4ee;
+
+      --color-warning-primary: #ea3b3b;
+      --color-warning-secondary: rgba(255, 47, 47, 0.1);
+      --color-success-primary: #10b981;
+      --color-success-secondary: rgba(16, 185, 129, 0.1);
+      --color-star-primary: #f1c40f;
+      --color-star-secondary: rgba(241, 196, 15, 0.12);
+
+      --color-accent-blue: #3b82f6;
+      --color-accent-blue-soft: rgba(59, 130, 246, 0.12);
+      --color-accent-amber: #f59e0b;
+      --color-accent-amber-soft: rgba(245, 158, 11, 0.12);
+      --color-accent-cyan: #06b6d4;
+      --color-accent-cyan-soft: rgba(6, 182, 212, 0.12);
+      --color-accent-violet: #8b5cf6;
+      --color-accent-violet-soft: rgba(139, 92, 246, 0.12);
+
+      --shadow-card-brand: 0 2px 25px rgba(37, 99, 235, 0.15);
+      --shadow-focus-brand: 0 0 25px rgba(37, 99, 235, 0.28);
+      --shadow-glow-brand: 0 2px 14px rgba(37, 99, 235, 0.35);
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --color-brand-primary: #23A5FF;
+      --color-brand-secondary: rgba(35, 165, 255, 0.1);
+      --color-background-page: #131517;
+      --color-background-card: #181A1D;
+      --color-background-content: #21252A;
+      --color-background-subtle: #1e2024;
+      --color-border: #334155;
+      --color-text-primary: #f1f5f9;
+      --color-text-secondary: #94A3B8;
+      --color-text-tertiary: #2b3036;
+
+      --color-warning-primary: #FF3535;
+      --color-warning-secondary: rgba(255, 53, 53, 0.1);
+      --color-success-primary: #10b981;
+      --color-success-secondary: rgba(16, 185, 129, 0.12);
+      --color-star-primary: #ffd93d;
+      --color-star-secondary: rgba(255, 217, 61, 0.14);
+
+      --color-accent-blue: #60a5fa;
+      --color-accent-blue-soft: rgba(96, 165, 250, 0.16);
+      --color-accent-amber: #fbbf24;
+      --color-accent-amber-soft: rgba(251, 191, 36, 0.16);
+      --color-accent-cyan: #22d3ee;
+      --color-accent-cyan-soft: rgba(34, 211, 238, 0.16);
+      --color-accent-violet: #a78bfa;
+      --color-accent-violet-soft: rgba(167, 139, 250, 0.16);
+
+      --shadow-card-brand: 0 2px 20px rgba(35, 165, 255, 0.1);
+      --shadow-focus-brand: 0 0 20px rgba(35, 165, 255, 0.32);
+      --shadow-glow-brand: 0 2px 14px rgba(35, 165, 255, 0.38);
+    }
+
+    /* =========================================================================
+       3. 全局重置与滚条
+       ========================================================================= */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      transition: color var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+      -webkit-tap-highlight-color: transparent;
+    }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      padding-top: var(--navbar-height);
+      background: var(--color-background-page);
+      color: var(--color-text-primary);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      line-height: 1.6;
+    }
+    button, input, select, textarea { font-family: inherit; }
+    code, pre { font-family: var(--font-mono); }
+    a { color: inherit; text-decoration: none; }
+    .numeric, time {
+      font-family: var(--font-numeric);
+      font-variant-numeric: tabular-nums;
+    }
+    svg.ic {
+      width: 1em;
+      height: 1em;
+      vertical-align: -0.125em;
+      flex: none;
+      display: inline-block;
+    }
+
+    ::-webkit-scrollbar { width: 10px; height: 10px; }
+    ::-webkit-scrollbar-track { background: transparent; }
+    ::-webkit-scrollbar-thumb {
+      background: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+      background-clip: padding-box;
+      border: 2px solid transparent;
+      border-radius: 999px;
+    }
+    ::-webkit-scrollbar-thumb:hover { border-width: 0; }
+    ::-webkit-scrollbar-thumb:active { background: var(--color-brand-secondary); border-width: 0; }
+
+    /* =========================================================================
+       4. 统一容器阶梯（960 / 1140 + 16px）
+       ========================================================================= */
+    .site-container,
+    .container {
+      width: 100%;
+      margin-inline: auto;
+      padding-inline: 16px;
+    }
+    @media (min-width: 992px) {
+      .site-container, .container { max-width: 960px; }
+    }
+    @media (min-width: 1200px) {
+      .site-container, .container { max-width: 1140px; }
+    }
+
+    /* =========================================================================
+       5. 顶栏（复刻 layout/_header.scss）
+       ========================================================================= */
+    .site-navbar {
+      position: fixed;
+      inset: 0 0 auto 0;
+      z-index: 1030;
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+    }
+    .site-container {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      height: var(--navbar-height);
+      gap: 12px;
+    }
+    .site-brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+      white-space: nowrap;
+      font-size: 1.45rem;
+    }
+    .site-brand__latin {
+      font-family: var(--font-brand);
+      font-weight: 600;
+      color: var(--color-text-primary);
+    }
+    .site-brand__chinese {
+      margin-left: 0.45em;
+      font-size: 1.15rem;
+      font-weight: 400;
+      color: var(--color-text-secondary);
+    }
+    .site-nav {
+      position: relative;
+      display: flex;
+      align-items: center;
+      list-style: none;
+      margin: 0 auto 0 42px;
+      padding: 0;
+      gap: 8px;
+    }
+    .site-nav::before {
+      content: '';
+      position: absolute;
+      left: -21px;
+      top: 50%;
+      width: 1px;
+      height: 1.4rem;
+      background: var(--color-border);
+      transform: translateY(-50%);
+    }
+    .site-link {
+      display: inline-flex;
+      align-items: center;
+      padding: 8px 14px;
+      border-radius: var(--radius-max);
+      color: var(--color-text-secondary);
+      font-size: 0.92rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .site-link:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .site-link.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .site-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: none;
+    }
+    .nav-icon-btn {
+      width: 44px;
+      height: 44px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-primary);
+      cursor: pointer;
+      font-size: 1.15rem;
+    }
+    .nav-icon-btn:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .nav-icon-btn svg {
+      transition: transform var(--motion-duration) var(--motion-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    /* 顶栏用户同壳下拉 */
+    .user-dd {
+      position: relative;
+      height: 48px;
+      min-width: 158px;
+    }
+    .user-dd__shell {
+      position: absolute;
+      top: 0;
+      right: 0;
+      min-width: 100%;
+      border-radius: 24px;
+      background: var(--color-background-card);
+      overflow: hidden;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .user-dd:hover .user-dd__shell,
+    .user-dd.is-open .user-dd__shell {
+      box-shadow: var(--shadow-card-brand);
+    }
+    .user-dd__toggle {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      height: 48px;
+      padding: 8px 18px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.95rem;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .user-dd__toggle svg {
+      width: 16px;
+      height: 16px;
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .user-dd__panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+      transition: grid-template-rows var(--motion-duration) var(--motion-easing),
+                  visibility 0s var(--motion-duration);
+    }
+    .user-dd__clip { min-height: 0; overflow: hidden; }
+    .user-dd__menu {
+      list-style: none;
+      margin: 0;
+      padding: 0 8px 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+    .user-dd__menu li {
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  transform var(--motion-duration) var(--motion-easing);
+    }
+    .user-dd__item {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+      min-height: 38px;
+      padding: 8px 12px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-primary);
+      font-size: 0.88rem;
+      cursor: pointer;
+      text-align: left;
+    }
+    .user-dd__item:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .user-dd__item--danger { color: var(--color-warning-primary); }
+    .user-dd__item--danger:hover {
+      background: var(--color-warning-secondary);
+      color: var(--color-warning-primary);
+    }
+    .user-dd.is-open .user-dd__panel {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      transition: grid-template-rows var(--motion-duration) var(--motion-easing), visibility 0s;
+    }
+    .user-dd.is-open .user-dd__toggle svg { transform: rotate(180deg); }
+    .user-dd.is-open .user-dd__menu li { opacity: 1; transform: translateY(0); }
+    .user-dd.is-open .user-dd__menu li:nth-child(1) { transition-delay: 55ms; }
+    .user-dd.is-open .user-dd__menu li:nth-child(2) { transition-delay: 83ms; }
+    .user-dd.is-open .user-dd__menu li:nth-child(3) { transition-delay: 111ms; }
+
+    @media (max-width: 900px) {
+      .site-nav { display: none; }
+    }
+
+    /* =========================================================================
+       6. 文档外壳排版
+       ========================================================================= */
+    .doc-hero {
+      background: var(--color-background-card);
+      padding: 40px 0 44px;
+      text-align: center;
+    }
+    .doc-hero__eyebrow {
+      display: inline-block;
+      margin: 0 0 12px;
+      padding: 4px 14px;
+      border-radius: 999px;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-size: 0.82rem;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+    }
+    .doc-hero h1 {
+      margin: 0 0 12px;
+      font-size: clamp(2.1rem, 4.4vw, 3.2rem);
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      line-height: 1.2;
+    }
+    .doc-hero p {
+      max-width: 680px;
+      margin: 0 auto 24px;
+      color: var(--color-text-secondary);
+      font-size: 1rem;
+    }
+    .doc-hero__actions {
+      display: inline-flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .doc-main {
+      padding: 36px 0 88px;
+      display: flex;
+      flex-direction: column;
+      gap: 56px;
+    }
+    .doc-section {
+      scroll-margin-top: calc(var(--navbar-height) + 20px);
+    }
+    .doc-section__head {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+    .doc-section__badge {
+      width: 36px;
+      height: 36px;
+      border-radius: 50%;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 700;
+      font-size: 0.9rem;
+      flex: none;
+    }
+    .doc-section__title {
+      margin: 0;
+      font-size: 1.55rem;
+      font-weight: 700;
+      line-height: 1.25;
+    }
+    .doc-section__desc {
+      margin: 4px 0 0;
+      color: var(--color-text-secondary);
+      font-size: 0.9rem;
+    }
+
+    .doc-card {
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+      padding: 28px;
+    }
+    .doc-card__title {
+      margin: 0 0 6px;
+      font-size: 1.1rem;
+      font-weight: 600;
+    }
+    .doc-card__sub {
+      margin: 0 0 20px;
+      color: var(--color-text-secondary);
+      font-size: 0.85rem;
+    }
+    .grid-2 {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 18px;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .grid-5 {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 16px;
+    }
+    .stack { display: flex; flex-direction: column; gap: 20px; }
+    .row { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
+    .row--tight { gap: 8px; }
+    .label-mini {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+      margin-bottom: 8px;
+      display: block;
+    }
+    .mono-tag {
+      display: inline-block;
+      padding: 2px 7px;
+      border-radius: var(--radius-small);
+      background: var(--color-background-content);
+      color: var(--color-text-primary);
+      font-family: var(--font-mono);
+      font-size: 0.76rem;
+    }
+    @media (max-width: 992px) {
+      .grid-5, .grid-4, .grid-3 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 768px) {
+      .grid-2, .grid-3, .grid-4, .grid-5 { grid-template-columns: 1fr; }
+      .doc-card { padding: 20px; border-radius: 22px; }
+    }
+
+    /* =========================================================================
+       7. 标准控件样式（直接对齐站内 SCSS 配方）
+       ========================================================================= */
+
+    /* 7.1 头像（8% 方角）与符号圆（50%） */
+    .avatar {
+      position: relative;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      border-radius: 8%;
+      overflow: hidden;
+      background: linear-gradient(135deg, var(--color-brand-primary), var(--color-accent-cyan));
+      color: #fff;
+      font-weight: 700;
+      user-select: none;
+    }
+    .avatar--alt {
+      background: linear-gradient(135deg, var(--color-accent-violet), var(--color-brand-primary));
+    }
+    .avatar--warm {
+      background: linear-gradient(135deg, var(--color-accent-amber), var(--color-warning-primary));
+    }
+    .symbol-circle {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+      border-radius: 50%;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    /* 7.2 按钮三档 */
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 10px 20px;
+      border: none;
+      border-radius: var(--radius-max);
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-size: 0.92rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: color var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing),
+                  filter var(--feedback-duration) var(--feedback-easing);
+    }
+    .btn-primary:hover:not(:disabled) {
+      background: var(--color-brand-primary);
+      color: #fff;
+    }
+    .btn-primary:active:not(:disabled) { filter: brightness(0.5); }
+    .btn-primary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-primary--danger {
+      background: var(--color-warning-secondary);
+      color: var(--color-warning-primary);
+    }
+    .btn-primary--danger:hover:not(:disabled) {
+      background: var(--color-warning-primary);
+      color: #fff;
+    }
+
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 18px;
+      border: none;
+      border-radius: var(--radius-max);
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.92rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+    .btn-secondary:hover:not(:disabled) {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .btn-secondary:active:not(:disabled) {
+      background: var(--color-brand-primary);
+      color: #fff;
+    }
+    .btn-secondary:disabled { opacity: 0.5; cursor: not-allowed; }
+
+    .btn-secondary--danger { color: var(--color-warning-primary); }
+    .btn-secondary--danger:hover:not(:disabled) {
+      background: var(--color-warning-secondary);
+      color: var(--color-warning-primary);
+    }
+    .btn-secondary--danger:active:not(:disabled) {
+      background: var(--color-warning-primary);
+      color: #fff;
+    }
+
+    .btn-tab {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 8px 16px;
+      border: none;
+      border-radius: var(--radius-max);
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.9rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: color var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+    .btn-tab:hover:not(:disabled),
+    .btn-tab:active:not(:disabled),
+    .btn-tab.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .btn-tab.is-active { font-weight: 600; }
+
+    /* 博客「创建」主按钮 */
+    .upload-button {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      width: 105px;
+      height: 44px;
+      padding: 8px 10px;
+      border: none;
+      border-radius: 999px;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-size: 19px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .upload-button:hover { background: var(--color-brand-primary); color: #fff; }
+    .upload-button:active { filter: brightness(0.5); }
+
+    /* 7.3 输入框与内嵌搜索框 */
+    .field-input,
+    .field-textarea {
+      display: block;
+      width: 100%;
+      border: none;
+      background: var(--color-background-page);
+      color: var(--color-text-primary);
+      font-size: 0.92rem;
+      line-height: 1.5;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .field-input {
+      padding: 10px 16px;
+      border-radius: var(--radius-max);
+    }
+    .field-textarea {
+      padding: 12px 16px;
+      border-radius: var(--radius-field);
+      min-height: 88px;
+      resize: vertical;
+    }
+    .field-input:focus,
+    .field-textarea:focus {
+      outline: 0;
+      box-shadow: var(--shadow-focus-brand);
+    }
+    .field-input::placeholder,
+    .field-textarea::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    .search-form {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      width: 100%;
+    }
+    .search-field {
+      position: relative;
+      display: flex;
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+    }
+    .search-input {
+      flex: 1;
+      min-width: 0;
+      height: 42px;
+      padding: 0 80px 0 16px;
+      border: none;
+      border-radius: 999px;
+      background: var(--color-background-page);
+      color: var(--color-text-primary);
+      font-size: 0.92rem;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .search-input:focus {
+      outline: 0;
+      box-shadow: var(--shadow-focus-brand);
+    }
+    .search-input::placeholder { color: var(--color-text-secondary); }
+    .search-btn {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      bottom: 4px;
+      padding: 0 18px;
+      border: none;
+      border-radius: 999px;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .search-btn:hover { background: var(--color-brand-primary); color: #fff; }
+    .search-btn:active { filter: brightness(0.5); }
+    .search-clear {
+      border: none;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.88rem;
+      cursor: pointer;
+      padding: 6px 4px;
+      white-space: nowrap;
+    }
+    .search-clear:hover { color: var(--color-warning-primary); }
+    .search-clear[hidden] { display: none; }
+
+    /* 7.4 RichComposer 富文本面板 + 匿名圆钮 */
+    .composer-panel {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 6px 10px 10px;
+      border-radius: var(--radius-field);
+      background: var(--color-background-subtle);
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .composer-panel:focus-within {
+      box-shadow: var(--shadow-focus-brand);
+    }
+    .composer-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 2px;
+    }
+    .composer-icon-btn {
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      font-size: 1rem;
+    }
+    .composer-icon-btn:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .composer-icon-btn:active {
+      background: var(--color-brand-primary);
+      color: #fff;
+    }
+    .composer-input {
+      width: 100%;
+      min-height: 74px;
+      border: none;
+      background: transparent;
+      color: var(--color-text-primary);
+      padding: 6px;
+      font-size: 0.94rem;
+      line-height: 1.5;
+      resize: none;
+    }
+    .composer-input:focus { outline: none; }
+    .composer-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 10px;
+      padding-top: 2px;
+    }
+    .composer-hint {
+      margin-right: auto;
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+    }
+    .anon-toggle {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.78rem;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      user-select: none;
+    }
+    .anon-box {
+      position: relative;
+      width: 20px;
+      height: 20px;
+      flex: none;
+    }
+    .anon-box input {
+      appearance: none;
+      -webkit-appearance: none;
+      position: absolute;
+      inset: 0;
+      margin: 0;
+      border: none;
+      border-radius: 50%;
+      background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+      cursor: pointer;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .anon-box svg {
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 12px;
+      height: 12px;
+      transform: translate(-50%, -50%);
+      color: var(--color-text-secondary);
+      pointer-events: none;
+    }
+    .anon-toggle:hover .anon-box input { background: var(--color-brand-secondary); }
+    .anon-toggle:hover .anon-box svg { color: var(--color-brand-primary); }
+    .anon-toggle.is-checked .anon-box input {
+      background: var(--color-brand-primary);
+      box-shadow: var(--shadow-glow-brand);
+    }
+    .anon-toggle.is-checked .anon-box svg { color: #fff; }
+
+    /* 7.5 胶囊滑块（Segmented） */
+    .segmented {
+      position: relative;
+      display: inline-flex;
+      align-items: stretch;
+      height: 42px;
+      padding: 4px;
+      border-radius: var(--radius-max);
+      background: var(--color-background-content);
+    }
+    .segmented__thumb {
+      position: absolute;
+      top: 4px;
+      bottom: 4px;
+      left: 4px;
+      width: calc((100% - 8px) / var(--seg-n, 2));
+      border-radius: var(--radius-max);
+      background: var(--color-brand-secondary);
+      transform: translateX(calc(var(--seg-i, 0) * 100%));
+      transition: transform var(--motion-duration) var(--motion-easing);
+      pointer-events: none;
+    }
+    .segmented__btn {
+      position: relative;
+      z-index: 1;
+      flex: 1 1 0;
+      border: none;
+      border-radius: var(--radius-max);
+      background: transparent;
+      color: var(--color-text-secondary);
+      padding: 0 14px;
+      font-size: 0.85rem;
+      font-weight: 400;
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .segmented__btn.is-active {
+      color: var(--color-brand-primary);
+      font-weight: 600;
+    }
+
+    /* 7.6 同壳展开：博客栏目下拉（BlogCategorySelect） */
+    .cat-select {
+      position: relative;
+      height: 42px;
+      width: 122px;
+      flex: none;
+      transition: width var(--motion-duration) var(--motion-easing);
+    }
+    .cat-select.is-open { width: 204px; z-index: 20; }
+    .cat-select__shell {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      overflow: hidden;
+      border-radius: 21px;
+      background: var(--color-background-page);
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+    .cat-select.is-open .cat-select__shell {
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+    }
+    .cat-select__toggle {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      width: 100%;
+      height: 42px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.88rem;
+      cursor: pointer;
+    }
+    .cat-select__toggle:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .cat-select__toggle svg {
+      width: 16px;
+      height: 16px;
+      flex: none;
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .cat-select.is-open .cat-select__toggle svg { transform: rotate(180deg); }
+    .cat-select__panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+      transition: grid-template-rows var(--motion-duration) var(--motion-easing),
+                  visibility 0s var(--motion-duration);
+    }
+    .cat-select.is-open .cat-select__panel {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      transition: grid-template-rows var(--motion-duration) var(--motion-easing), visibility 0s;
+    }
+    .cat-select__clip { min-height: 0; overflow: hidden; }
+    .cat-select__options {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      padding: 4px 6px 8px;
+      opacity: 0;
+      transform: translateY(-8px);
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  transform var(--motion-duration) var(--motion-easing);
+    }
+    .cat-select.is-open .cat-select__options {
+      opacity: 1;
+      transform: translateY(0);
+      transition-delay: 55ms;
+    }
+    .cat-select__opt {
+      display: block;
+      width: 100%;
+      padding: 9px 12px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.85rem;
+      text-align: left;
+      cursor: pointer;
+    }
+    .cat-select__opt:hover,
+    .cat-select__opt.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .cat-select__opt--child { padding-left: 26px; }
+    .cat-select__parent {
+      display: flex;
+      align-items: center;
+      border-radius: 999px;
+    }
+    .cat-select__parent > .cat-select__opt { flex: 1; }
+    .cat-select__subtoggle {
+      width: 34px;
+      height: 34px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .cat-select__subtoggle:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .cat-select__subtoggle svg {
+      width: 15px;
+      height: 15px;
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .cat-select__subtoggle[aria-expanded="true"] svg { transform: rotate(180deg); }
+    .cat-select__children {
+      display: grid;
+      grid-template-rows: 0fr;
+      transition: grid-template-rows var(--motion-duration) var(--motion-easing);
+    }
+    .cat-select__children.is-expanded { grid-template-rows: 1fr; }
+
+    /* 7.7 同壳展开：窄屏个人悬浮胶囊沙盒（BlogPersonalSidebar） */
+    .fab-stage {
+      position: relative;
+      height: 390px;
+      border-radius: 24px;
+      background: var(--color-background-page);
+      overflow: hidden;
+      padding: 20px;
+    }
+    .fab-stage__hint {
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+    }
+    .fab-scrim {
+      position: absolute;
+      inset: 0;
+      background: var(--scrim-modal);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .fab-stage.is-open .fab-scrim { opacity: 1; pointer-events: auto; }
+    .fab-shell {
+      position: absolute;
+      right: 18px;
+      bottom: 18px;
+      z-index: 2;
+      width: 129px;
+      height: 70px;
+      border-radius: 35px;
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+      overflow: hidden;
+      transition: width var(--motion-duration) var(--motion-easing),
+                  height var(--motion-duration) var(--motion-easing),
+                  border-radius var(--motion-duration) var(--motion-easing);
+    }
+    .fab-stage.is-open .fab-shell {
+      width: 272px;
+      height: 334px;
+      border-radius: 30px;
+    }
+    .fab-avatar {
+      position: absolute;
+      top: 13px;
+      left: 65px;
+      width: 44px;
+      height: 44px;
+      z-index: 1;
+      font-size: 1rem;
+      transition: top var(--motion-duration) var(--motion-easing),
+                  left var(--motion-duration) var(--motion-easing),
+                  width var(--motion-duration) var(--motion-easing),
+                  height var(--motion-duration) var(--motion-easing);
+    }
+    .fab-stage.is-open .fab-avatar {
+      top: 22px;
+      left: 20px;
+      width: 48px;
+      height: 48px;
+    }
+    .fab-toggle {
+      position: absolute;
+      z-index: 3;
+      top: 13px;
+      right: 20px;
+      width: 44px;
+      height: 44px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      transition: top var(--motion-duration) var(--motion-easing),
+                  right var(--motion-duration) var(--motion-easing),
+                  width var(--motion-duration) var(--motion-easing),
+                  height var(--motion-duration) var(--motion-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+    .fab-toggle svg {
+      width: 18px;
+      height: 18px;
+      opacity: 0;
+      transition: opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .fab-stage.is-open .fab-toggle {
+      top: 26px;
+      right: 12px;
+      width: 36px;
+      height: 36px;
+    }
+    .fab-stage.is-open .fab-toggle:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+    .fab-stage.is-open .fab-toggle svg { opacity: 1; transition-delay: 55ms; }
+    .fab-body {
+      padding: 24px 20px 80px;
+      width: 272px;
+      opacity: 0;
+      transform: translateY(-8px);
+      pointer-events: none;
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  transform var(--motion-duration) var(--motion-easing);
+    }
+    .fab-stage.is-open .fab-body {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+      transition-delay: 55ms;
+    }
+    .fab-create {
+      position: absolute;
+      z-index: 2;
+      left: 13px;
+      bottom: 13px;
+      width: 44px;
+      height: 44px;
+      padding: 8px;
+      border: none;
+      border-radius: 999px;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      display: flex;
+      align-items: center;
+      justify-content: flex-start;
+      gap: 0;
+      font-size: 18px;
+      font-weight: 700;
+      cursor: pointer;
+      overflow: hidden;
+      transition: left var(--motion-duration) var(--motion-easing),
+                  bottom var(--motion-duration) var(--motion-easing),
+                  width var(--motion-duration) var(--motion-easing),
+                  gap var(--motion-duration) var(--motion-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+    .fab-create:hover { background: var(--color-brand-primary); color: #fff; }
+    .fab-create__icon {
+      width: 28px;
+      height: 28px;
+      flex: none;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .fab-create__label {
+      max-width: 0;
+      opacity: 0;
+      overflow: hidden;
+      white-space: nowrap;
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  max-width var(--motion-duration) var(--motion-easing);
+    }
+    .fab-stage.is-open .fab-create {
+      left: 20px;
+      bottom: 18px;
+      width: 105px;
+      gap: 8px;
+    }
+    .fab-stage.is-open .fab-create__label {
+      max-width: 60px;
+      opacity: 1;
+      transition-delay: 55ms;
+    }
+
+    /* 7.8 统计胶囊与属性小标 */
+    .stat-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+    }
+    .stat-pill--likes { background: var(--color-warning-secondary); color: var(--color-warning-primary); }
+    .stat-pill--comments { background: var(--color-success-secondary); color: var(--color-success-primary); }
+    .stat-pill--fish { background: var(--color-brand-secondary); color: var(--color-brand-primary); }
+
+    .meta-tag {
+      display: inline-block;
+      padding: 2px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      white-space: nowrap;
+    }
+    .meta-tag--cat { background: var(--color-background-content); color: var(--color-text-secondary); }
+    .meta-tag--link { background: var(--color-accent-cyan-soft); color: var(--color-accent-cyan); }
+    .meta-tag--public { background: var(--color-accent-amber-soft); color: var(--color-accent-amber); }
+
+    /* 7.9 首页四色功能卡 */
+    .feature-card {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 28px 22px;
+      border-radius: var(--radius-card);
+      background: var(--color-background-card);
+      cursor: pointer;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .feature-card:hover { box-shadow: 0 2px 25px var(--card-glow); }
+    .feature-card--story { --card-accent: var(--color-accent-blue); --card-glow: var(--color-accent-blue-soft); }
+    .feature-card--game  { --card-accent: var(--color-accent-violet); --card-glow: var(--color-accent-violet-soft); }
+    .feature-card--blog  { --card-accent: var(--color-accent-amber); --card-glow: var(--color-accent-amber-soft); }
+    .feature-card--tool  { --card-accent: var(--color-accent-cyan); --card-glow: var(--color-accent-cyan-soft); }
+    .feature-card__icon {
+      width: 44px;
+      height: 44px;
+      color: var(--card-accent);
+      margin-bottom: 12px;
+    }
+    .feature-card__title {
+      margin: 0 0 8px;
+      font-size: 1.25rem;
+      font-weight: 600;
+    }
+    .feature-card__text {
+      margin: 0 0 18px;
+      font-size: 0.85rem;
+      color: var(--color-text-secondary);
+      line-height: 1.55;
+    }
+    .feature-card__btn {
+      margin-top: auto;
+      padding: 6px 14px;
+      border-radius: 999px;
+      background: var(--card-glow);
+      color: var(--card-accent);
+      font-size: 0.86rem;
+      font-weight: 500;
+    }
+    .feature-card:hover .feature-card__btn,
+    .feature-card__btn:hover {
+      background: var(--card-accent);
+      color: #fff;
+    }
+
+    /* 7.10 博客列表卡与骨架屏 */
+    .blog-item {
+      position: relative;
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+      padding: 22px 26px;
+      cursor: pointer;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .blog-item:hover { box-shadow: var(--shadow-card-brand); }
+    .blog-item__head {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+      margin-bottom: 12px;
+    }
+    .blog-item__title {
+      margin: 0;
+      font-size: 1.25rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--color-text-primary);
+    }
+    .blog-item:hover .blog-item__title { color: var(--color-brand-primary); }
+    .blog-item__stats { display: flex; gap: 8px; flex: none; }
+    .blog-item__desc {
+      margin: 0 0 18px;
+      font-size: 0.9rem;
+      color: var(--color-text-secondary);
+      line-height: 1.5;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+    }
+    .blog-item__meta {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      font-size: 0.8rem;
+      color: var(--color-text-secondary);
+    }
+    .blog-item__author { display: inline-flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+
+    .skeleton-line {
+      background: var(--color-background-subtle);
+      border-radius: 8px;
+      animation: sk-pulse 1.4s ease-in-out infinite;
+    }
+    @keyframes sk-pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.52; }
+    }
+
+    /* 7.11 博客详情：48px 等高操作条 + 横向管理胶囊 */
+    .read-controls {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .read-back-btn {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .read-back-btn:hover { background: var(--color-brand-primary); color: #fff; }
+    .read-back-btn:active { filter: brightness(0.5); }
+
+    .read-row {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      height: 48px;
+      padding: 4px;
+      border-radius: 24px;
+      background: var(--color-background-content);
+    }
+    .react-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      height: 40px;
+      min-width: 40px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 20px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: color var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+    .react-btn--like { --rb-p: var(--color-warning-primary); --rb-s: var(--color-warning-secondary); }
+    .react-btn--fish { --rb-p: var(--color-brand-primary); --rb-s: var(--color-brand-secondary); }
+    .react-btn--star { --rb-p: var(--color-star-primary); --rb-s: var(--color-star-secondary); width: 40px; padding: 0; }
+    .react-btn:hover { background: var(--rb-s); color: var(--rb-p); }
+    .react-btn.is-active { background: var(--rb-s); color: var(--rb-p); }
+    .react-btn.is-active:hover,
+    .react-btn:active { background: var(--rb-p); color: #fff; }
+    .react-count {
+      display: inline-flex;
+      overflow: hidden;
+      white-space: nowrap;
+      font-size: 0.85rem;
+      font-weight: 700;
+      transition: width var(--motion-duration) var(--motion-easing),
+                  opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .react-count > span { margin-left: 6px; }
+
+    .manage-control {
+      display: inline-grid;
+      grid-template-columns: 48px 0fr;
+      height: 48px;
+      border-radius: 24px;
+      background: var(--color-background-content);
+      transition: grid-template-columns var(--motion-duration) var(--motion-easing);
+    }
+    .manage-control.is-open { grid-template-columns: 48px 1fr; }
+    .manage-control__toggle {
+      width: 48px;
+      height: 48px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .manage-control__toggle:hover { background: var(--color-text-tertiary); }
+    .manage-control__toggle svg {
+      width: 20px;
+      height: 20px;
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .manage-control.is-open .manage-control__toggle svg { transform: rotate(-180deg); }
+    .manage-control__panel { min-width: 0; overflow: hidden; }
+    .manage-menu {
+      display: flex;
+      align-items: center;
+      width: max-content;
+      height: 48px;
+      gap: 4px;
+      padding: 4px 4px 4px 0;
+    }
+    .manage-menu__item {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 40px;
+      padding: 0 12px;
+      border: none;
+      border-radius: 20px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.85rem;
+      cursor: pointer;
+      white-space: nowrap;
+      opacity: 0;
+      transform: translateX(-8px);
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  transform var(--motion-duration) var(--motion-easing),
+                  color var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+    .manage-menu__item:hover { background: var(--color-brand-secondary); color: var(--color-brand-primary); }
+    .manage-menu__item--danger { color: var(--color-warning-primary); }
+    .manage-menu__item--danger:hover { background: var(--color-warning-secondary); color: var(--color-warning-primary); }
+    .manage-control.is-open .manage-menu__item { opacity: 1; transform: translateX(0); }
+    .manage-control.is-open .manage-menu__item:nth-child(1) { transition-delay: 55ms; }
+    .manage-control.is-open .manage-menu__item:nth-child(2) { transition-delay: 83ms; }
+    .manage-control.is-open .manage-menu__item:nth-child(3) { transition-delay: 111ms; }
+    .manage-control.is-open .manage-menu__item:nth-child(4) { transition-delay: 139ms; }
+
+    /* 7.12 分页、Alert、Toast、Modal */
+    .pager { display: flex; align-items: center; flex-wrap: wrap; gap: 4px; }
+    .pager-input {
+      width: 52px;
+      height: 34px;
+      border: none;
+      border-radius: 999px;
+      background: var(--color-background-content);
+      color: var(--color-text-primary);
+      text-align: center;
+      font-size: 0.85rem;
+      margin-left: 10px;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .pager-input:focus { outline: 0; box-shadow: var(--shadow-focus-brand); }
+
+    .alert {
+      padding: 12px 16px;
+      border-radius: var(--radius-large);
+      font-size: 0.9rem;
+    }
+    .alert--info { background: var(--color-brand-secondary); color: var(--color-brand-primary); }
+    .alert--warning { background: var(--color-accent-amber-soft); color: var(--color-accent-amber); }
+    .alert--danger { background: var(--color-warning-secondary); color: var(--color-warning-primary); }
+
+    .toast-container {
+      position: fixed;
+      top: 74px;
+      right: 16px;
+      width: 340px;
+      max-width: calc(100vw - 32px);
+      z-index: 1080;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .toast {
+      --toast-accent: var(--color-brand-primary);
+      pointer-events: auto;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 12px 14px 12px 20px;
+      border-radius: 999px;
+      background: color-mix(in srgb, var(--color-background-card) 78%, var(--toast-accent) 16%);
+      color: var(--toast-accent);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      font-size: 0.9rem;
+      font-weight: 500;
+      opacity: 0;
+      transform: translateY(-6px);
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  transform var(--motion-duration) var(--motion-easing);
+    }
+    .toast.show { opacity: 1; transform: translateY(0); }
+    .toast--success { --toast-accent: var(--color-success-primary); }
+    .toast--error   { --toast-accent: var(--color-warning-primary); }
+    .toast--info    { --toast-accent: var(--color-brand-primary); }
+    .toast--warning { --toast-accent: var(--color-accent-amber); }
+    .toast__close {
+      margin-left: auto;
+      border: none;
+      background: transparent;
+      color: inherit;
+      font-size: 1.15rem;
+      cursor: pointer;
+      padding: 2px 6px;
+      line-height: 1;
+    }
+
+    .modal {
+      position: fixed;
+      inset: 0;
+      z-index: 1050;
+      display: flex;
+      padding: 16px;
+      overflow-y: auto;
+      visibility: hidden;
+      pointer-events: none;
+      transition: visibility 0s var(--motion-duration);
+    }
+    .modal::before {
+      content: '';
+      position: fixed;
+      inset: 0;
+      background: var(--scrim-modal);
+      opacity: 0;
+      transition: opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .modal.is-open {
+      visibility: visible;
+      pointer-events: auto;
+      transition: visibility 0s;
+    }
+    .modal.is-open::before { opacity: 1; }
+    .modal__dialog {
+      position: relative;
+      z-index: 1;
+      width: 100%;
+      max-width: 480px;
+      margin: auto;
+      transform: translateY(80vh);
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .modal.is-open .modal__dialog { transform: none; }
+    .modal__card {
+      background: var(--color-background-card);
+      color: var(--color-text-primary);
+      border-radius: var(--radius-card);
+      padding: 24px;
+    }
+    .modal__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 14px;
+    }
+    .modal__title { margin: 0; font-size: 1.2rem; font-weight: 600; }
+    .modal__foot {
+      display: flex;
+      justify-content: flex-end;
+      gap: 8px;
+      margin-top: 20px;
+    }
+
+    /* =========================================================================
+       8. 文档专属可视化区块（色板 / 光晕 / 动效台 / 页面范式）
+       ========================================================================= */
+    .pillar-card {
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+    .pillar-card__vis {
+      height: 76px;
+      border-radius: 16px;
+      background: var(--color-background-page);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 10px;
+    }
+    .pillar-card h3 { margin: 0; font-size: 1rem; font-weight: 700; }
+    .pillar-card p { margin: 0; font-size: 0.82rem; color: var(--color-text-secondary); line-height: 1.55; }
+
+    .swatch {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      padding: 10px 12px;
+      border-radius: 16px;
+      background: var(--color-background-page);
+      cursor: pointer;
+      border: none;
+      width: 100%;
+      text-align: left;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .swatch:hover { box-shadow: var(--shadow-card-brand); }
+    .swatch__chip {
+      width: 38px;
+      height: 38px;
+      border-radius: 12px;
+      flex: none;
+    }
+    .swatch__name { display: block; font-size: 0.84rem; font-weight: 600; color: var(--color-text-primary); }
+    .swatch__meta { display: block; font-size: 0.74rem; color: var(--color-text-secondary); font-family: var(--font-mono); }
+
+    .shadow-box {
+      padding: 22px 18px;
+      border-radius: 24px;
+      background: var(--color-background-card);
+      text-align: center;
+    }
+    .shadow-box--lift { box-shadow: var(--shadow-card-brand); }
+    .shadow-box--focus { box-shadow: var(--shadow-focus-brand); }
+
+    /* 动效对比台 */
+    .motion-track {
+      position: relative;
+      height: 44px;
+      border-radius: 999px;
+      background: var(--color-background-page);
+      padding: 4px;
+      overflow: hidden;
+    }
+    .motion-puck {
+      width: 88px;
+      height: 36px;
+      border-radius: 999px;
+      background: var(--color-brand-primary);
+      color: #fff;
+      font-size: 0.78rem;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transform: translateX(0);
+    }
+    .motion-puck--geo {
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .motion-puck--fb {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing),
+                  box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .motion-demo.is-active .motion-puck--geo { transform: translateX(calc(var(--travel, 220px))); }
+    .motion-demo.is-active .motion-puck--fb {
+      background: var(--color-brand-primary);
+      color: #fff;
+      box-shadow: var(--shadow-glow-brand);
+    }
+
+    /* 首页微缩舞台演示 */
+    .mini-home {
+      --orbit: 0deg;
+      position: relative;
+      min-height: 420px;
+      border-radius: var(--radius-card);
+      overflow: hidden;
+      background: radial-gradient(ellipse at 85% 15%, color-mix(in srgb, var(--color-accent-cyan) 22%, var(--color-background-card)), transparent 65%),
+                  color-mix(in srgb, var(--color-brand-primary) 5%, var(--color-background-card));
+      isolation: isolate;
+    }
+    [data-theme="dark"] .mini-home {
+      --orbit: -180deg;
+    }
+    .mini-home__svg {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+    }
+    .mini-home__world {
+      transform-origin: 55% 60%;
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .mini-home.is-expanded .mini-home__world {
+      transform: scale(1.16) translate(-28px, -6px);
+    }
+    .mini-home__sun,
+    .mini-home__moon {
+      transform-origin: 760px 300px;
+      transition: transform var(--motion-duration) var(--motion-easing),
+                  opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .mini-home__sun { transform: rotate(var(--orbit)); opacity: 1; }
+    .mini-home__moon { transform: rotate(calc(var(--orbit) + 180deg)); opacity: 0; }
+    [data-theme="dark"] .mini-home__sun { opacity: 0; }
+    [data-theme="dark"] .mini-home__moon { opacity: 1; }
+
+    .mini-home__scrim {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      background: color-mix(in srgb, var(--color-background-page) 58%, transparent);
+      opacity: 0;
+      -webkit-backdrop-filter: blur(0);
+      backdrop-filter: blur(0);
+      pointer-events: none;
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  backdrop-filter var(--motion-duration) var(--motion-easing);
+    }
+    .mini-home.is-expanded .mini-home__scrim {
+      opacity: 1;
+      -webkit-backdrop-filter: blur(10px) saturate(115%);
+      backdrop-filter: blur(10px) saturate(115%);
+    }
+    .mini-home__nav {
+      position: relative;
+      z-index: 4;
+      height: 46px;
+      padding: 0 22px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.85rem;
+      font-weight: 600;
+      background: color-mix(in srgb, var(--color-background-card) 42%, transparent);
+      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: blur(14px);
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+    .mini-home.is-expanded .mini-home__nav {
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+    }
+    .mini-home__copy {
+      position: relative;
+      z-index: 2;
+      padding: 30px 40px 42px;
+      max-width: 440px;
+      transition: transform var(--motion-duration) var(--motion-easing),
+                  opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .mini-home.is-expanded .mini-home__copy {
+      opacity: 0;
+      transform: translateX(-44px);
+      pointer-events: none;
+    }
+    .mini-home__features {
+      position: absolute;
+      inset: 0;
+      z-index: 3;
+      padding: 28px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      align-items: center;
+      gap: 18px;
+      opacity: 0;
+      transform: translateY(28px);
+      pointer-events: none;
+      transition: transform var(--motion-duration) var(--motion-easing),
+                  opacity var(--feedback-duration) var(--feedback-easing);
+    }
+    .mini-home.is-expanded .mini-home__features {
+      opacity: 1;
+      transform: translateY(0);
+      pointer-events: auto;
+    }
+    .mini-home__grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      width: 100%;
+    }
+    @media (max-width: 768px) {
+      .mini-home__grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+
+    /* 博客主页筛选条实景 */
+    .blog-filters-demo {
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) auto auto;
+      align-items: center;
+      gap: 10px;
+      padding: 12px;
+      border-radius: 999px;
+      background: var(--color-background-card);
+    }
+    @media (max-width: 768px) {
+      .blog-filters-demo {
+        grid-template-columns: minmax(0, 1fr) auto;
+        border-radius: 26px;
+      }
+      .blog-filters-demo .search-form { grid-column: 1 / -1; }
+    }
+
+    /* 博客详情正文与评论楼中楼 */
+    .read-card-demo {
+      max-width: 900px;
+      margin: 0 auto;
+      padding: 36px 34px;
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+    }
+    .read-hero-demo { text-align: center; margin-bottom: 24px; }
+    .read-hero-demo h3 {
+      margin: 0 0 14px;
+      font-size: clamp(1.5rem, 3vw, 2.2rem);
+      font-weight: 650;
+      line-height: 1.35;
+      letter-spacing: -0.02em;
+    }
+    .ts-details { position: relative; display: inline-block; }
+    .ts-details summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      color: var(--color-text-secondary);
+      font-size: 0.85rem;
+      padding: 6px 8px;
+      border-radius: 6px;
+    }
+    .ts-details summary::-webkit-details-marker { display: none; }
+    .ts-details summary:hover { color: var(--color-brand-primary); }
+    .ts-panel {
+      position: absolute;
+      left: 50%;
+      top: calc(100% + 6px);
+      transform: translateX(-50%);
+      z-index: 10;
+      min-width: 240px;
+      padding: 14px 18px;
+      border-radius: 16px;
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+      text-align: left;
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+      display: grid;
+      gap: 6px;
+    }
+    .prose-demo { font-size: 1.04rem; line-height: 1.95; }
+    .prose-demo h4 {
+      margin: 1.2em 0 0.7em;
+      font-size: 1.45rem;
+      padding-bottom: 8px;
+      border-bottom: 2px solid var(--color-brand-primary);
+    }
+    .prose-demo blockquote {
+      margin: 1.2em 0;
+      padding: 8px 16px;
+      border-left: 4px solid var(--color-text-secondary);
+      background: var(--color-background-content);
+      color: var(--color-text-secondary);
+      border-radius: 0 10px 10px 0;
+    }
+    .prose-demo pre {
+      margin: 1.2em 0;
+      padding: 14px 16px;
+      border-radius: 15px;
+      background: var(--color-background-content);
+      overflow-x: auto;
+      font-size: 0.86rem;
+      line-height: 1.5;
+    }
+    .prose-demo code:not(pre code) {
+      background: var(--color-background-content);
+      padding: 2px 6px;
+      border-radius: 5px;
+      font-size: 0.88em;
+    }
+
+    /* 评论楼中楼 */
+    .comment-card {
+      padding: 18px 20px;
+      border-radius: var(--radius-card);
+      background: var(--color-background-card);
+    }
+    .comment-card--depth1 {
+      padding: 14px 16px;
+      border-radius: var(--radius-field);
+      background: var(--color-background-content);
+    }
+    .comment-card--depth2 {
+      padding: 14px 16px;
+      border-radius: var(--radius-field);
+      background: var(--color-background-card);
+    }
+    .comment-children {
+      margin-top: 12px;
+      padding-left: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .comment-children[hidden] { display: none; }
+    .comment-meta {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 10px;
+      font-size: 0.9rem;
+    }
+    .comment-time { margin-left: auto; font-size: 0.75rem; color: var(--color-text-secondary); }
+    .comment-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin-top: 10px;
+    }
+    .comment-act {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      height: 30px;
+      padding: 0 10px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .comment-act:hover { background: var(--color-brand-secondary); color: var(--color-brand-primary); }
+    .comment-act--like:hover,
+    .comment-act--like.is-liked { background: var(--color-warning-secondary); color: var(--color-warning-primary); }
+    .comment-collapse {
+      margin-left: auto;
+      width: 30px;
+      height: 30px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+    }
+    .comment-collapse:hover { background: var(--color-brand-secondary); color: var(--color-brand-primary); }
+    .comment-collapse svg {
+      width: 16px;
+      height: 16px;
+      transition: transform var(--motion-duration) var(--motion-easing);
+    }
+    .comment-collapse[aria-expanded="false"] svg { transform: rotate(-90deg); }
+
+    .doc-footer {
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+      padding: 24px 0;
+      color: var(--color-text-secondary);
+      font-size: 0.85rem;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- =======================================================================
+       固定顶栏（公共框架实景）
+       ======================================================================= -->
+  <header class="site-navbar">
+    <div class="site-container">
+      <a class="site-brand" href="#top">
+        <svg width="28" height="28" viewBox="0 0 32 32" aria-hidden="true">
+          <rect width="32" height="32" rx="8" fill="var(--color-brand-secondary)" />
+          <circle cx="23" cy="9" r="3.2" fill="#fb787c" />
+          <path d="M5 24 L13.5 11.5 L19 19 L22.5 15 L27 24 Z" fill="var(--color-brand-primary)" />
+        </svg>
+        <span>
+          <span class="site-brand__latin">Raricy</span>
+          <span class="site-brand__chinese">聪明山</span>
+        </span>
+      </a>
+
+      <ul class="site-nav" id="docNav">
+        <li><a class="site-link is-active" href="#pillars">设计语言</a></li>
+        <li><a class="site-link" href="#foundations">视觉基础</a></li>
+        <li><a class="site-link" href="#motion">动效语法</a></li>
+        <li><a class="site-link" href="#controls">标准控件</a></li>
+        <li><a class="site-link" href="#pages">三大页面</a></li>
+      </ul>
+
+      <div class="site-actions">
+        <button class="nav-icon-btn" id="themeToggle" type="button" title="切换明暗主题" aria-label="切换明暗主题">
+          <svg class="ic" id="themeIcon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="9"></circle>
+            <path d="M12 3a9 9 0 0 0 0 18z" fill="currentColor"></path>
+          </svg>
+        </button>
+
+        <div class="user-dd" id="navUserMenu">
+          <div class="user-dd__shell">
+            <button class="user-dd__toggle" type="button" id="navUserToggle" aria-expanded="false">
+              <span>设计师</span>
+              <span class="avatar" style="width:30px;height:30px;font-size:0.8rem;">山</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 12 15 18 9"></polyline></svg>
+            </button>
+            <div class="user-dd__panel">
+              <div class="user-dd__clip">
+                <ul class="user-dd__menu">
+                  <li><button class="user-dd__item" type="button" data-toast="点击了同壳用户菜单项（信息提示）" data-toast-type="info">个人主页</button></li>
+                  <li><button class="user-dd__item" type="button" data-toast="主题与偏好已同步" data-toast-type="success">账号设置</button></li>
+                  <li><button class="user-dd__item user-dd__item--danger" type="button" data-toast="危险操作走警示红" data-toast-type="error">退出登录</button></li>
+                </ul>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- 顶部毛玻璃 Toast 容器 -->
+  <div class="toast-container" id="toastContainer" aria-live="polite"></div>
+
+  <!-- =======================================================================
+       Hero 导语带
+       ======================================================================= -->
+  <section class="doc-hero" id="top">
+    <div class="container">
+      <span class="doc-hero__eyebrow">Raricy Design System · 交互式规范</span>
+      <h1>聪明山设计语言</h1>
+      <p>
+        以<strong>首页</strong>、<strong>博客主页</strong>与<strong>博客详情页</strong>为唯一设计样本提炼而成：
+        三阶无边纸面、同心胶囊几何、三阶同色梯度、一束品牌蓝光，以及两档舒展的同壳动效。
+        本页中所有控件与主题切换均为真实可交互实现。
+      </p>
+      <div class="doc-hero__actions">
+        <button class="btn-primary" type="button" id="heroThemeBtn">切换浅色 / 深色主题</button>
+        <button class="btn-secondary" type="button" id="heroModalBtn">打开模态弹窗</button>
+        <button class="btn-secondary" type="button" data-toast="这是一条毛玻璃胶囊提示（悬停可暂停消失）" data-toast-type="info">触发 Toast 提示</button>
+      </div>
+    </div>
+  </section>
+
+  <main class="container doc-main">
+    <!-- =====================================================================
+         一、统一设计语言：五大支柱
+         ===================================================================== -->
+    <section class="doc-section" id="pillars">
+      <div class="doc-section__head">
+        <span class="doc-section__badge numeric">01</span>
+        <div>
+          <h2 class="doc-section__title">统一设计语言 · 五大支柱</h2>
+          <p class="doc-section__desc">三个页面虽任务迥异，但视觉与交互全部收敛到以下五条彼此咬合的规则。</p>
+        </div>
+      </div>
+
+      <div class="grid-5">
+        <article class="pillar-card">
+          <div class="pillar-card__vis">
+            <div style="width:100%;height:100%;border-radius:14px;background:var(--color-background-card);padding:8px;display:flex;align-items:center;justify-content:center;">
+              <div style="width:100%;height:100%;border-radius:10px;background:var(--color-background-content);display:flex;align-items:center;justify-content:center;font-size:0.72rem;color:var(--color-text-secondary);">Page → Card → Content</div>
+            </div>
+          </div>
+          <h3>三阶无边纸面</h3>
+          <p>用页面底、卡片底、卡内底三阶纯色与留白建层级；卡片常态不描边、不投影。</p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-card__vis" style="gap:6px;">
+            <span style="padding:5px 10px;border-radius:999px;font-size:0.72rem;color:var(--color-text-secondary);">静默</span>
+            <span style="padding:5px 10px;border-radius:999px;font-size:0.72rem;background:var(--color-brand-secondary);color:var(--color-brand-primary);font-weight:700;">10%</span>
+            <span style="padding:5px 10px;border-radius:999px;font-size:0.72rem;background:var(--color-brand-primary);color:#fff;font-weight:700;">100%</span>
+          </div>
+          <h3>三阶同色梯度</h3>
+          <p>透明灰 → 10% 淡底彩字 → 100% 实底白字，统一统领按钮、导航、徽章与状态切换。</p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-card__vis">
+            <div style="width:76px;height:36px;border-radius:999px;background:var(--color-background-card);box-shadow:var(--shadow-focus-brand);display:flex;align-items:center;justify-content:center;font-size:0.74rem;color:var(--color-brand-primary);font-weight:600;">蓝光</div>
+          </div>
+          <h3>单一品牌蓝光</h3>
+          <p>淘汰黑色阴影，全站仅保留抬起、聚焦、点亮三束品牌蓝光；状态只变色不抖尺寸。</p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-card__vis" style="gap:8px;">
+            <span style="width:42px;height:24px;border-radius:999px;background:var(--color-brand-secondary);display:inline-block;"></span>
+            <span style="width:30px;height:30px;border-radius:10px;background:var(--color-background-card);display:inline-block;"></span>
+            <span class="avatar" style="width:26px;height:26px;font-size:0.7rem;">人</span>
+            <span class="symbol-circle" style="width:26px;height:26px;font-size:0.7rem;">★</span>
+          </div>
+          <h3>同心胶囊几何</h3>
+          <p>单行即胶囊、主卡 30px、多行/内层 20px、展开壳半高锁圆角；头像 8% 方角、图标 50% 圆。</p>
+        </article>
+
+        <article class="pillar-card">
+          <div class="pillar-card__vis" style="flex-direction:column;gap:4px;">
+            <span class="mono-tag">720ms · 形变</span>
+            <span class="mono-tag">240ms · 反馈</span>
+          </div>
+          <h3>两档同壳动效</h3>
+          <p>形变起步快末段缓，反馈利落不闪跳；展开面板与触发器同壳生长，绝不凭空飞出。</p>
+        </article>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         二、基础视觉系统
+         ===================================================================== -->
+    <section class="doc-section" id="foundations">
+      <div class="doc-section__head">
+        <span class="doc-section__badge numeric">02</span>
+        <div>
+          <h2 class="doc-section__title">基础视觉系统</h2>
+          <p class="doc-section__desc">点击任意色卡可复制对应的 CSS 变量名；切换右上角明暗主题可实时观察双主题映射。</p>
+        </div>
+      </div>
+
+      <div class="stack">
+        <!-- 色彩系统 -->
+        <div class="doc-card">
+          <h3 class="doc-card__title">2.1 色彩与三阶表面</h3>
+          <p class="doc-card__sub">三阶底色承担结构层级；功能色与分类色各司其职，且每组均为「主色 + 10%–16% 淡底」成对出现。</p>
+
+          <span class="label-mini">表面与文字层级</span>
+          <div class="grid-3" style="margin-bottom:20px;">
+            <button class="swatch" type="button" data-copy="--color-background-page">
+              <span class="swatch__chip" style="background:var(--color-background-page);border:1px solid var(--color-border);"></span>
+              <span><span class="swatch__name">一阶 · 页面底</span><span class="swatch__meta">--color-background-page</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-background-card">
+              <span class="swatch__chip" style="background:var(--color-background-card);border:1px solid var(--color-border);"></span>
+              <span><span class="swatch__name">二阶 · 卡片底</span><span class="swatch__meta">--color-background-card</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-background-content">
+              <span class="swatch__chip" style="background:var(--color-background-content);"></span>
+              <span><span class="swatch__name">三阶 · 卡内嵌底</span><span class="swatch__meta">--color-background-content</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-background-subtle">
+              <span class="swatch__chip" style="background:var(--color-background-subtle);"></span>
+              <span><span class="swatch__name">弱背景（主评论框/骨架）</span><span class="swatch__meta">--color-background-subtle</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-text-primary">
+              <span class="swatch__chip" style="background:var(--color-text-primary);"></span>
+              <span><span class="swatch__name">主要文字</span><span class="swatch__meta">--color-text-primary</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-text-secondary">
+              <span class="swatch__chip" style="background:var(--color-text-secondary);"></span>
+              <span><span class="swatch__name">辅助文字</span><span class="swatch__meta">--color-text-secondary</span></span>
+            </button>
+          </div>
+
+          <span class="label-mini">语义功能色（成对：100% 主色 / 10% 淡底）</span>
+          <div class="grid-4" style="margin-bottom:20px;">
+            <button class="swatch" type="button" data-copy="--color-brand-primary">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-brand-primary) 50%,var(--color-brand-secondary) 50%);"></span>
+              <span><span class="swatch__name">品牌蓝 · 行动/投喂</span><span class="swatch__meta">--color-brand-*</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-warning-primary">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-warning-primary) 50%,var(--color-warning-secondary) 50%);"></span>
+              <span><span class="swatch__name">警示红 · 危险/点赞</span><span class="swatch__meta">--color-warning-*</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-success-primary">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-success-primary) 50%,var(--color-success-secondary) 50%);"></span>
+              <span><span class="swatch__name">成功绿 · 成功/评论</span><span class="swatch__meta">--color-success-*</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-star-primary">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-star-primary) 50%,var(--color-star-secondary) 50%);"></span>
+              <span><span class="swatch__name">收藏黄 · 仅星标</span><span class="swatch__meta">--color-star-*</span></span>
+            </button>
+          </div>
+
+          <span class="label-mini">分类强调色（并列区分，不承载褒贬：首页四张功能卡与可见性标签）</span>
+          <div class="grid-4">
+            <button class="swatch" type="button" data-copy="--color-accent-blue">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-accent-blue) 50%,var(--color-accent-blue-soft) 50%);"></span>
+              <span><span class="swatch__name">故事蓝</span><span class="swatch__meta">--color-accent-blue</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-accent-violet">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-accent-violet) 50%,var(--color-accent-violet-soft) 50%);"></span>
+              <span><span class="swatch__name">玩具紫</span><span class="swatch__meta">--color-accent-violet</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-accent-amber">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-accent-amber) 50%,var(--color-accent-amber-soft) 50%);"></span>
+              <span><span class="swatch__name">博客 / 公开琥珀</span><span class="swatch__meta">--color-accent-amber</span></span>
+            </button>
+            <button class="swatch" type="button" data-copy="--color-accent-cyan">
+              <span class="swatch__chip" style="background:linear-gradient(135deg,var(--color-accent-cyan) 50%,var(--color-accent-cyan-soft) 50%);"></span>
+              <span><span class="swatch__name">工具 / 凭链青</span><span class="swatch__meta">--color-accent-cyan</span></span>
+            </button>
+          </div>
+        </div>
+
+        <!-- 字体与排印 -->
+        <div class="grid-2">
+          <div class="doc-card">
+            <h3 class="doc-card__title">2.2 四套字体与等宽数字</h3>
+            <p class="doc-card__sub">全部自托管 <code>.woff2</code>；统计、时间与页码走 <code>Raricy Numeric</code>（无斜杠 0 + 等宽防跳动）。</p>
+            <div class="stack" style="gap:14px;">
+              <div style="padding:14px 16px;border-radius:16px;background:var(--color-background-page);">
+                <span class="label-mini">Outfit · 品牌英文 (--font-brand)</span>
+                <div style="font-family:var(--font-brand);font-size:1.75rem;font-weight:600;">Raricy.com</div>
+              </div>
+              <div style="padding:14px 16px;border-radius:16px;background:var(--color-background-page);">
+                <span class="label-mini">Kumbh Sans + 系统中文 · 界面正文 (--font-body)</span>
+                <div style="font-size:1.1rem;font-weight:500;">聪明山 · 我们总将找到答案 2026</div>
+              </div>
+              <div style="padding:14px 16px;border-radius:16px;background:var(--color-background-page);">
+                <span class="label-mini">Raricy Numeric · 数据数字 (--font-numeric + tabular-nums)</span>
+                <div class="numeric" style="font-size:1.35rem;font-weight:700;letter-spacing:0.04em;">0123456789 · +42 · 2026-12-13</div>
+              </div>
+              <div style="padding:14px 16px;border-radius:16px;background:var(--color-background-page);">
+                <span class="label-mini">JetBrains Mono · 代码 (--font-mono)</span>
+                <div style="font-family:var(--font-mono);font-size:0.9rem;">const motion = { ms: 720, feedback: 240 };</div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <h3 class="doc-card__title">2.3 字级阶梯</h3>
+            <p class="doc-card__sub">以大跨度字号落差建立视觉重心，不靠过度加粗或杂色堆砌。</p>
+            <div class="stack" style="gap:12px;">
+              <div><span class="mono-tag">首页主标 · clamp(4.5rem, 7.5vw, 6.75rem) / 800</span><div style="font-size:3rem;font-weight:800;letter-spacing:-0.05em;line-height:1.1;margin-top:4px;">聪明山</div></div>
+              <div><span class="mono-tag">博客 Hero · 3.2rem / 700</span><div style="font-size:2.2rem;font-weight:700;line-height:1.2;margin-top:4px;">博客</div></div>
+              <div><span class="mono-tag">详情标题 · clamp(1.75rem, 3.4vw, 2.625rem) / 650</span><div style="font-size:1.55rem;font-weight:650;line-height:1.35;margin-top:4px;">关于同壳展开与柔和纸面的设计笔记</div></div>
+              <div><span class="mono-tag">卡片标题 · 1.3rem / 600</span><div style="font-size:1.25rem;font-weight:600;margin-top:4px;">列表卡片标题与评论区标题</div></div>
+              <div><span class="mono-tag">长文正文 1.15rem / 2.0 · 摘要 0.9rem · 辅助 0.75–0.8rem</span><div style="font-size:0.92rem;color:var(--color-text-secondary);margin-top:4px;">清晰可读的正文排版与安静退后的辅助元信息，下限不低于 0.75rem。</div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 圆角、头像与光晕 -->
+        <div class="grid-2">
+          <div class="doc-card">
+            <h3 class="doc-card__title">2.4 同心胶囊几何与身份形状</h3>
+            <p class="doc-card__sub">圆角直接编码类别；头像（8% 方角）与符号底座（50% 圆形）永不混用。</p>
+
+            <span class="label-mini">容器圆角阶梯</span>
+            <div class="row" style="margin-bottom:20px;">
+              <div style="padding:10px 18px;border-radius:999px;background:var(--color-brand-secondary);color:var(--color-brand-primary);font-size:0.84rem;font-weight:700;">胶囊 999px</div>
+              <div style="padding:14px 18px;border-radius:30px;background:var(--color-background-page);font-size:0.84rem;">主卡 30px</div>
+              <div style="padding:12px 16px;border-radius:20px;background:var(--color-background-page);font-size:0.84rem;">多行 / 子卡 20px</div>
+              <div style="padding:10px 14px;border-radius:10px;background:var(--color-background-page);font-size:0.84rem;">次级块 10px</div>
+              <div style="padding:6px 10px;border-radius:5px;background:var(--color-background-content);font-size:0.82rem;">内联 5px</div>
+            </div>
+
+            <span class="label-mini">头像（统一 8% 方角：20 / 28 / 32 / 38 / 48px） vs 符号底座（统一 50% 圆形）</span>
+            <div class="row" style="align-items:flex-end;gap:14px;">
+              <span class="avatar" style="width:20px;height:20px;font-size:0.62rem;" title="20px 列表">A</span>
+              <span class="avatar" style="width:28px;height:28px;font-size:0.75rem;" title="28px 子评论">A</span>
+              <span class="avatar" style="width:32px;height:32px;font-size:0.85rem;" title="32px 顶栏/页眉">A</span>
+              <span class="avatar" style="width:38px;height:38px;font-size:0.95rem;" title="38px 根评论">A</span>
+              <span class="avatar" style="width:48px;height:48px;font-size:1.15rem;" title="48px 侧栏">A</span>
+              <span style="width:1px;height:34px;background:var(--color-border);margin-inline:4px;"></span>
+              <span class="symbol-circle" style="width:32px;height:32px;" title="32px 引用卡图标">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+              </span>
+              <span class="symbol-circle" style="width:36px;height:36px;" title="36px 评论区标题图标">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+              </span>
+              <span class="symbol-circle" style="width:44px;height:44px;" title="44px 空态图标底座">
+                <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+              </span>
+            </div>
+          </div>
+
+          <div class="doc-card" style="background:var(--color-background-page);padding:24px;">
+            <h3 class="doc-card__title">2.5 单一光源 · 三束品牌蓝光</h3>
+            <p class="doc-card__sub">卡片常态平放无影；全站只有以下三束品牌蓝光，无黑色阴影。</p>
+            <div class="grid-2" style="gap:16px;">
+              <div class="shadow-box">
+                <div style="font-weight:600;margin-bottom:4px;">常态卡片</div>
+                <div class="mono-tag">box-shadow: none</div>
+              </div>
+              <div class="shadow-box shadow-box--lift">
+                <div style="font-weight:600;color:var(--color-brand-primary);margin-bottom:4px;">抬起光 · 浮层 / 可点悬停</div>
+                <div class="mono-tag">--shadow-card-brand</div>
+              </div>
+              <div class="shadow-box shadow-box--focus">
+                <div style="font-weight:600;color:var(--color-brand-primary);margin-bottom:4px;">聚焦光 · 均匀四周</div>
+                <div class="mono-tag">--shadow-focus-brand</div>
+              </div>
+              <div class="shadow-box" style="display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;">
+                <span style="width:28px;height:28px;border-radius:50%;background:var(--color-brand-primary);color:#fff;box-shadow:var(--shadow-glow-brand);display:inline-flex;align-items:center;justify-content:center;">
+                  <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                </span>
+                <div class="mono-tag">--shadow-glow-brand</div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         三、动效语法体验台
+         ===================================================================== -->
+    <section class="doc-section" id="motion">
+      <div class="doc-section__head">
+        <span class="doc-section__badge numeric">03</span>
+        <div>
+          <h2 class="doc-section__title">两档统一动效语法</h2>
+          <p class="doc-section__desc">几何形变统一 720ms 急起缓收；颜色与光晕统一 240ms ease-out，避免第一帧闪跳。</p>
+        </div>
+      </div>
+
+      <div class="doc-card motion-demo" id="motionDemo">
+        <div class="row" style="justify-content:space-between;margin-bottom:18px;">
+          <div>
+            <h3 class="doc-card__title" style="margin-bottom:2px;">实时节奏对比</h3>
+            <p class="doc-card__sub" style="margin:0;">点击按钮同时触发形变档与反馈档，观察「颜色先落定、位移舒缓收尾」的手感。</p>
+          </div>
+          <button class="btn-primary" type="button" id="playMotionBtn">触发切换</button>
+        </div>
+        <div class="grid-2">
+          <div>
+            <span class="label-mini">形变档 · 720ms cubic-bezier(0.16, 1, 0.3, 1)</span>
+            <div class="motion-track" id="motionTrack">
+              <div class="motion-puck motion-puck--geo numeric">720ms</div>
+            </div>
+          </div>
+          <div>
+            <span class="label-mini">反馈档 · 240ms ease-out（底色 / 文字 / 光晕）</span>
+            <div class="motion-track" style="display:flex;align-items:center;justify-content:center;">
+              <div class="motion-puck motion-puck--fb numeric" style="width:140px;">240ms 反馈</div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         四、标准控件实景库
+         ===================================================================== -->
+    <section class="doc-section" id="controls">
+      <div class="doc-section__head">
+        <span class="doc-section__badge numeric">04</span>
+        <div>
+          <h2 class="doc-section__title">标准控件实景库</h2>
+          <p class="doc-section__desc">每一枚控件均可直接悬停、点击、聚焦与展开，完整还原三大基准页的真实交互细节。</p>
+        </div>
+      </div>
+
+      <div class="stack">
+        <!-- 4.1 按钮三档与状态开关 -->
+        <div class="doc-card">
+          <h3 class="doc-card__title">4.1 按钮三档、语义变体与状态开关</h3>
+          <p class="doc-card__sub">全部遵循「透明灰 → 10% 淡底彩字 → 100% 实底白字」梯度，悬停绝不做垂直位移。</p>
+
+          <div class="grid-2">
+            <div class="stack" style="gap:16px;">
+              <div>
+                <span class="label-mini">主要行动（btn-primary）与博客创建按钮</span>
+                <div class="row">
+                  <button class="btn-primary" type="button">主要按钮</button>
+                  <button class="upload-button" type="button">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                    <span>创建</span>
+                  </button>
+                  <button class="btn-primary btn-primary--danger" type="button">危险确认</button>
+                  <button class="btn-primary" type="button" disabled>禁用态</button>
+                </div>
+              </div>
+
+              <div>
+                <span class="label-mini">次级操作（btn-secondary）</span>
+                <div class="row">
+                  <button class="btn-secondary" type="button">取消操作</button>
+                  <button class="btn-secondary btn-secondary--danger" type="button">删除条目</button>
+                  <button class="btn-secondary" type="button" disabled>已禁用</button>
+                </div>
+              </div>
+
+              <div>
+                <span class="label-mini">切页 / 筛选（btn-tab · 点击切换，当前项不闪实底）</span>
+                <div class="row row--tight" id="demoTabs">
+                  <button class="btn-tab is-active" type="button">全部文章</button>
+                  <button class="btn-tab" type="button">我发布的</button>
+                  <button class="btn-tab" type="button">我赞过的</button>
+                  <button class="btn-tab" type="button">已收藏</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="stack" style="gap:16px;">
+              <div>
+                <span class="label-mini">可切换状态互动钮（点击切换激活态，激活后再悬停转实底白图标）</span>
+                <div class="row">
+                  <div class="read-row">
+                    <button class="react-btn react-btn--like is-active" type="button" data-toggle-react="like" data-count="12" aria-pressed="true" title="点赞">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                      <span class="react-count numeric" style="width:calc(2ch + 6px);opacity:1;"><span>12</span></span>
+                    </button>
+                    <button class="react-btn react-btn--fish" type="button" data-toggle-react="fish" data-count="0" aria-pressed="false" title="投喂小鱼干">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 6C7.5 6 4 9.5 2 12c2 2.5 5.5 6 10 6 3.5 0 6.2-1.8 8-4l2 2V8l-2 2c-1.8-2.2-4.5-4-8-4zm-3.5 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+                      <span class="react-count numeric" style="width:0px;opacity:0;"><span></span></span>
+                    </button>
+                    <button class="react-btn react-btn--star" type="button" data-toggle-react="star" aria-pressed="false" title="收藏（不显示总数）">
+                      <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                    </button>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <span class="label-mini">圆形勾选钮（评论匿名开关 · 开启态带 --shadow-glow-brand）</span>
+                <div class="row" style="padding:12px 16px;border-radius:16px;background:var(--color-background-page);">
+                  <label class="anon-toggle is-checked" id="demoAnon">
+                    <span class="anon-box">
+                      <input type="checkbox" checked />
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                    </span>
+                    <span>匿名发表评论</span>
+                  </label>
+                </div>
+              </div>
+
+              <div>
+                <span class="label-mini">三色统计胶囊 & 属性小标签</span>
+                <div class="row row--tight">
+                  <span class="stat-pill stat-pill--likes">♥ <span class="numeric">28</span></span>
+                  <span class="stat-pill stat-pill--comments">💬 <span class="numeric">14</span></span>
+                  <span class="stat-pill stat-pill--fish">🐟 <span class="numeric">9</span></span>
+                  <span class="meta-tag meta-tag--cat">设计 / 思考</span>
+                  <span class="meta-tag meta-tag--link">凭链接可读</span>
+                  <span class="meta-tag meta-tag--public">对外公开</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.2 输入框、搜索框与富文本面板 -->
+        <div class="grid-2">
+          <div class="doc-card">
+            <h3 class="doc-card__title">4.2 单行胶囊、多行字段与内嵌搜索框</h3>
+            <p class="doc-card__sub">无边框 + 页面底色；聚焦只亮品牌蓝光晕，不改变盒模型高度。</p>
+            <div class="stack" style="gap:16px;">
+              <div>
+                <span class="label-mini">单行输入（999px 胶囊）</span>
+                <input class="field-input" type="text" placeholder="点击聚焦体验 --shadow-focus-brand..." />
+              </div>
+              <div>
+                <span class="label-mini">博客同款内嵌按钮搜索框（输入文字自动显现「清除」）</span>
+                <form class="search-form" id="demoSearchForm">
+                  <div class="search-field">
+                    <input class="search-input" id="demoSearchInput" type="search" placeholder="搜索标题、作者、简介、正文..." />
+                    <button class="search-btn" type="submit">搜索</button>
+                  </div>
+                  <button class="search-clear" id="demoSearchClear" type="button" hidden>清除</button>
+                </form>
+              </div>
+              <div>
+                <span class="label-mini">多行文本域（20px 圆角）</span>
+                <textarea class="field-textarea" placeholder="多行字段统一收敛至 20px 圆角..."></textarea>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <h3 class="doc-card__title">4.3 富文本输入面板（RichComposer）</h3>
+            <p class="doc-card__sub">20px 面板本身即字段，聚焦光晕通过 <code>:focus-within</code> 挂在外壳上；顶部为无底幽灵工具条。</p>
+            <div class="composer-panel">
+              <div class="composer-toolbar">
+                <button class="composer-icon-btn" type="button" title="插入图片" data-toast="插入图片" data-toast-type="info">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8.5" cy="8.5" r="1.5"/><polyline points="21 15 16 10 5 21"/></svg>
+                </button>
+                <button class="composer-icon-btn" type="button" title="表情包" data-toast="打开表情面板" data-toast-type="info">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2"/><line x1="9" y1="9" x2="9.01" y2="9"/><line x1="15" y1="9" x2="15.01" y2="9"/></svg>
+                </button>
+                <button class="composer-icon-btn" type="button" title="引用博客" data-toast="引用站内博客" data-toast-type="info">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>
+                </button>
+                <button class="composer-icon-btn" type="button" title="提及用户" data-toast="输入 @ 提及成员" data-toast-type="info">@</button>
+              </div>
+              <textarea class="composer-input" id="demoComposerInput" placeholder="写下你的想法，支持 Markdown 与 [@ID] 引用..."></textarea>
+              <div class="composer-foot">
+                <span class="composer-hint">Ctrl + Enter 快速发送</span>
+                <label class="anon-toggle" id="composerAnon">
+                  <span class="anon-box">
+                    <input type="checkbox" />
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3"><polyline points="20 6 9 17 4 12"/></svg>
+                  </span>
+                  <span>匿名</span>
+                </label>
+                <button class="btn-primary" type="button" style="padding:7px 20px;" id="demoComposerSend">发表评论</button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.4 同壳展开控件 + 胶囊滑块 -->
+        <div class="grid-2">
+          <div class="doc-card" style="min-height:430px;">
+            <h3 class="doc-card__title">4.4 同壳展开下拉 & 2 选 1 胶囊滑块</h3>
+            <p class="doc-card__sub">左侧栏目下拉与面板共用 21px 圆角外壳、按内容宽伸展并支持二级折叠；右侧滑块仅用于互斥视图切换，未选项无 hover 变色。</p>
+
+            <div class="row" style="align-items:flex-start;justify-content:space-between;margin-top:20px;">
+              <div>
+                <span class="label-mini">BlogCategorySelect（点击展开）</span>
+                <div class="cat-select" id="demoCatSelect">
+                  <div class="cat-select__shell">
+                    <button class="cat-select__toggle" type="button" id="demoCatToggle" aria-expanded="false">
+                      <span id="demoCatLabel">全部栏目</span>
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                    </button>
+                    <div class="cat-select__panel">
+                      <div class="cat-select__clip">
+                        <div class="cat-select__options">
+                          <button class="cat-select__opt is-active" type="button" data-cat="全部栏目">全部栏目</button>
+                          <button class="cat-select__opt" type="button" data-cat="精选文章">精选文章</button>
+                          <div class="cat-select__parent">
+                            <button class="cat-select__opt" type="button" data-cat="技术与设计">技术与设计</button>
+                            <button class="cat-select__subtoggle" type="button" id="demoSubToggle" aria-expanded="true" aria-label="展开子栏目">
+                              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                            </button>
+                          </div>
+                          <div class="cat-select__children is-expanded" id="demoSubPanel">
+                            <div class="cat-select__clip" style="display:flex;flex-direction:column;gap:4px;">
+                              <button class="cat-select__opt cat-select__opt--child" type="button" data-cat="前端交互">前端交互</button>
+                              <button class="cat-select__opt cat-select__opt--child" type="button" data-cat="视觉系统">视觉系统</button>
+                            </div>
+                          </div>
+                          <button class="cat-select__opt" type="button" data-cat="生活随笔">生活随笔</button>
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+
+              <div>
+                <span class="label-mini">Segmented（点击体验 720ms 滑块）</span>
+                <div class="segmented" id="demoSegmented" style="--seg-n:2;--seg-i:0;">
+                  <span class="segmented__thumb" aria-hidden="true"></span>
+                  <button class="segmented__btn is-active" type="button" data-seg="0">发布时间</button>
+                  <button class="segmented__btn" type="button" data-seg="1">更新时间</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <h3 class="doc-card__title">4.5 窄屏个人悬浮胶囊同壳变形</h3>
+            <p class="doc-card__sub">博客主页在 <code>≤992px</code> 时侧栏收成右下角 <code>129×70</code> 悬浮胶囊；点击下方头像球，体验同壳向左上生长、加号拉宽成「创建」与头像对位移动。</p>
+
+            <div class="fab-stage" id="fabStage">
+              <span class="fab-stage__hint">点击右下角悬浮胶囊中的头像展开面板，点击蒙版或右上角 × 收起</span>
+              <div class="fab-scrim" id="fabScrim"></div>
+              <div class="fab-shell">
+                <span class="avatar fab-avatar">山</span>
+                <button class="fab-toggle" type="button" id="fabToggle" aria-label="展开或收起个人面板">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></svg>
+                </button>
+                <div class="fab-body">
+                  <div style="min-height:44px;padding-left:60px;display:flex;align-items:center;font-weight:600;font-size:1rem;">聪明山居民</div>
+                  <div class="row row--tight" style="margin:16px 0;">
+                    <span class="stat-pill stat-pill--likes" style="font-size:0.78rem;padding:4px 9px;">♥ <span class="numeric">+42</span></span>
+                    <span class="stat-pill stat-pill--comments" style="font-size:0.78rem;padding:4px 9px;">💬 <span class="numeric">+19</span></span>
+                    <span class="stat-pill stat-pill--fish" style="font-size:0.78rem;padding:4px 9px;">🐟 <span class="numeric">+8</span></span>
+                  </div>
+                  <div style="display:grid;gap:4px;">
+                    <button class="btn-tab is-active" type="button" style="justify-content:space-between;padding:9px 12px;font-size:0.86rem;"><span>全部文章</span><span class="numeric">128</span></button>
+                    <button class="btn-tab" type="button" style="justify-content:space-between;padding:9px 12px;font-size:0.86rem;"><span>我发布的</span><span class="numeric">16</span></button>
+                    <button class="btn-tab" type="button" style="justify-content:space-between;padding:9px 12px;font-size:0.86rem;"><span>我赞过的</span><span class="numeric">34</span></button>
+                  </div>
+                </div>
+                <button class="fab-create" type="button" data-toast="直达 /blog/upload 创建文章" data-toast-type="info">
+                  <span class="fab-create__icon">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg>
+                  </span>
+                  <span class="fab-create__label">创建</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 4.6 分页、Toast、模态与提示条 -->
+        <div class="grid-2">
+          <div class="doc-card">
+            <h3 class="doc-card__title">4.6 分页（SitePager）与无边框提示条（Alert）</h3>
+            <p class="doc-card__sub">页码归属切页档，跳页框为胶囊；提示条无描边，仅靠状态淡底与同色文字传达等级。</p>
+
+            <span class="label-mini">分页器（点击页码体验切换）</span>
+            <div class="pager" id="demoPager" style="margin-bottom:22px;">
+              <button class="btn-tab" type="button" data-page="1" style="min-height:34px;padding:6px 12px;">上一页</button>
+              <button class="btn-tab is-active numeric" type="button" data-page="1" style="min-height:34px;padding:6px 12px;">1</button>
+              <button class="btn-tab numeric" type="button" data-page="2" style="min-height:34px;padding:6px 12px;">2</button>
+              <button class="btn-tab numeric" type="button" data-page="3" style="min-height:34px;padding:6px 12px;">3</button>
+              <span style="padding:0 4px;color:var(--color-text-secondary);">…</span>
+              <button class="btn-tab numeric" type="button" data-page="12" style="min-height:34px;padding:6px 12px;">12</button>
+              <input class="pager-input numeric" type="text" inputmode="numeric" value="1" aria-label="跳转页码" />
+            </div>
+
+            <span class="label-mini">Alert 三档</span>
+            <div class="stack" style="gap:10px;">
+              <div class="alert alert--info">信息提示：已开启专注模式，可在账号设置中调整屏蔽栏目。</div>
+              <div class="alert alert--warning">警告提示：将文章设为「对外公开」后可被搜索引擎收录。</div>
+              <div class="alert alert--danger">危险提示：此操作将移入回收站，请确认后再继续。</div>
+            </div>
+          </div>
+
+          <div class="doc-card">
+            <h3 class="doc-card__title">4.7 毛玻璃 Toast 与无阴影模态弹窗</h3>
+            <p class="doc-card__sub">Toast 无阴影，由 78% 卡片底混 16% 状态色 + 14px 背景模糊构成，复杂背景上仍清晰可读；模态卡片不投影，从屏幕最底部 720ms 升起。</p>
+
+            <span class="label-mini">点击触发真实右上角 Toast</span>
+            <div class="row" style="margin-bottom:22px;">
+              <button class="btn-primary" type="button" data-toast="投喂成功！消耗 2 条小鱼干" data-toast-type="success">成功 Toast</button>
+              <button class="btn-primary" type="button" data-toast="已取消点赞" data-toast-type="info">信息 Toast</button>
+              <button class="btn-primary" type="button" style="background:var(--color-accent-amber-soft);color:var(--color-accent-amber);" data-toast="仅核心用户可投喂小鱼干" data-toast-type="warning">警告 Toast</button>
+              <button class="btn-primary btn-primary--danger" type="button" data-toast="网络错误，请稍后重试" data-toast-type="error">错误 Toast</button>
+            </div>
+
+            <span class="label-mini">点击打开真实模态弹窗</span>
+            <div class="row">
+              <button class="btn-primary" type="button" id="openModalBtn">打开 30px 无阴影弹窗</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         五、三大基准页面实景组合
+         ===================================================================== -->
+    <section class="doc-section" id="pages">
+      <div class="doc-section__head">
+        <span class="doc-section__badge numeric">05</span>
+        <div>
+          <h2 class="doc-section__title">三大基准页面实景组合</h2>
+          <p class="doc-section__desc">把前面的统一语言放回首页、博客主页与博客详情页三个真实语境中检验。</p>
+        </div>
+      </div>
+
+      <div class="stack">
+        <!-- 5.1 首页双幕镜头推进 -->
+        <div class="doc-card" style="padding:20px;">
+          <div class="row" style="justify-content:space-between;margin-bottom:14px;padding:0 6px;">
+            <div>
+              <h3 class="doc-card__title" style="margin-bottom:2px;">5.1 首页（<code>/</code>）· 融合顶栏、双幕山景舞台与实心图标四色卡</h3>
+              <p class="doc-card__sub" style="margin:0;">首屏未滚动时顶栏半透明毛玻璃融天，点击「进入第二幕」同步切回实体底色 + 抬起光；四张 30px 卡片统一使用实心面性图标。</p>
+            </div>
+            <button class="btn-primary" type="button" id="toggleHomeStage">进入第二幕</button>
+          </div>
+
+          <div class="mini-home" id="miniHome">
+            <div class="mini-home__nav">
+              <span>Raricy <span style="color:var(--color-text-secondary);font-weight:400;margin-left:4px;">聪明山</span></span>
+              <span style="color:var(--color-text-secondary);font-weight:400;font-size:0.8rem;">故事 · 玩具 · 博客 · 工具 · 讨论</span>
+            </div>
+            <svg class="mini-home__svg" viewBox="0 0 960 440" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <g class="mini-home__sun">
+                <circle cx="760" cy="115" r="44" fill="#fb787c" />
+              </g>
+              <g class="mini-home__moon">
+                <circle cx="760" cy="115" r="38" fill="var(--color-accent-amber)" />
+                <circle cx="776" cy="105" r="32" fill="color-mix(in srgb, var(--color-accent-cyan) 14%, var(--color-background-card))" />
+              </g>
+              <g class="mini-home__world">
+                <path d="M0 320 L180 215 L360 285 L570 155 L780 265 L960 190 L960 440 L0 440 Z" fill="color-mix(in srgb, var(--color-brand-primary) 22%, var(--color-background-card))" />
+                <path d="M120 440 L440 165 L640 310 L760 225 L960 350 L960 440 Z" fill="color-mix(in srgb, var(--color-brand-primary) 42%, var(--color-background-card))" />
+                <path d="M440 165 L505 225 L455 215 L425 230 L392 208 Z" fill="var(--color-background-card)" opacity="0.88" />
+                <path d="M0 365 Q240 315 480 358 T960 340 L960 440 L0 440 Z" fill="color-mix(in srgb, var(--color-accent-cyan) 36%, var(--color-background-card))" />
+                <path d="M0 398 Q260 368 540 395 T960 382 L960 440 L0 440 Z" fill="color-mix(in srgb, var(--color-brand-primary) 26%, var(--color-text-primary))" opacity="0.55" />
+              </g>
+            </svg>
+            <div class="mini-home__scrim"></div>
+
+            <div class="mini-home__copy">
+              <div style="color:var(--color-brand-primary);font-weight:600;letter-spacing:0.14em;font-size:0.9rem;margin-bottom:14px;">Raricy.com</div>
+              <div style="font-size:clamp(2.8rem, 5vw, 4rem);font-weight:800;letter-spacing:-0.06em;line-height:1.1;margin-bottom:12px;">聪明山</div>
+              <div style="font-size:1.15rem;font-weight:500;letter-spacing:0.06em;margin-bottom:12px;">我们总将找到答案</div>
+              <div style="font-size:0.9rem;color:var(--color-text-secondary);margin-bottom:22px;">全屏山景与品牌叙事共处一帧，向下滚动即自然推入功能卡片视图。</div>
+              <button class="btn-primary" type="button" id="miniExploreBtn" style="backdrop-filter:blur(8px);">开始探索</button>
+            </div>
+
+            <div class="mini-home__features" style="padding-top:62px;">
+              <div style="font-size:2.2rem;font-weight:700;line-height:1.1;">探索</div>
+              <div class="mini-home__grid">
+                <div class="feature-card feature-card--story" style="padding:20px 14px;border-radius:30px;">
+                  <svg class="feature-card__icon" style="width:34px;height:34px;" viewBox="0 0 24 24" fill="currentColor"><path d="M4 4.5A2.5 2.5 0 0 1 6.5 2H20v18H6.5a1 1 0 0 0 0 2H20v-2h-1.5V4H6.5a.5.5 0 0 0-.5.5v13.2A2.5 2.5 0 0 1 4 19.5v-15z"/></svg>
+                  <div class="feature-card__title" style="font-size:1.05rem;">故事/小说</div>
+                  <p class="feature-card__text" style="font-size:0.78rem;margin-bottom:12px;">站内原创小说与互动故事集。</p>
+                  <span class="feature-card__btn" style="font-size:0.78rem;">开始阅读</span>
+                </div>
+                <div class="feature-card feature-card--game" style="padding:20px 14px;border-radius:30px;">
+                  <svg class="feature-card__icon" style="width:34px;height:34px;" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h12a4 4 0 0 1 4 4v4a4 4 0 0 1-4 4H6a4 4 0 0 1-4-4v-4a4 4 0 0 1 4-4zm2 3v2H6v2h2v2h2v-2h2v-2h-2V9H8zm7.5 1a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5zm2.5 2a1.25 1.25 0 1 0 0 2.5 1.25 1.25 0 0 0 0-2.5z"/></svg>
+                  <div class="feature-card__title" style="font-size:1.05rem;">玩具</div>
+                  <p class="feature-card__text" style="font-size:0.78rem;margin-bottom:12px;">小实验、对战与互动装置。</p>
+                  <span class="feature-card__btn" style="font-size:0.78rem;">打开玩具</span>
+                </div>
+                <div class="feature-card feature-card--blog" style="padding:20px 14px;border-radius:30px;">
+                  <svg class="feature-card__icon" style="width:34px;height:34px;" viewBox="0 0 24 24" fill="currentColor"><path d="M6 2a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8l-6-6H6zm2 8h8v2H8v-2zm0 4h8v2H8v-2zm0 4h5v2H8v-2z"/></svg>
+                  <div class="feature-card__title" style="font-size:1.05rem;">博客/文章</div>
+                  <p class="feature-card__text" style="font-size:0.78rem;margin-bottom:12px;">技术、生活与思考文章。</p>
+                  <span class="feature-card__btn" style="font-size:0.78rem;">阅读文章</span>
+                </div>
+                <div class="feature-card feature-card--tool" style="padding:20px 14px;border-radius:30px;">
+                  <svg class="feature-card__icon" style="width:34px;height:34px;" viewBox="0 0 24 24" fill="currentColor"><path d="M21.7 18.9l-6.3-6.3a6 6 0 0 1-7.8-7.8l3.2 3.2 2.2-2.2-3.2-3.2a6 6 0 0 1 7.8 7.8l6.3 6.3a1.5 1.5 0 0 1-2.2 2.2z"/></svg>
+                  <div class="feature-card__title" style="font-size:1.05rem;">工具</div>
+                  <p class="feature-card__text" style="font-size:0.78rem;margin-bottom:12px;">常用本地小工具合集。</p>
+                  <span class="feature-card__btn" style="font-size:0.78rem;">打开工具箱</span>
+                </div>
+              </div>
+              <button class="btn-secondary" type="button" id="miniBackBtn" style="font-size:0.84rem;">返回第一幕</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5.2 博客主页实景组合 -->
+        <div class="doc-card" style="background:var(--color-background-page);padding:24px;">
+          <h3 class="doc-card__title">5.2 博客主页（<code>/blog</code>）· 胶囊筛选条、文章卡片与等高骨架屏</h3>
+          <p class="doc-card__sub">卡片与工具条之间靠页面底色与 16–20px 留白自然呼吸；悬停博客卡片亮起品牌蓝抬起光。</p>
+
+          <div class="stack" style="gap:16px;">
+            <div class="blog-filters-demo">
+              <div class="search-form">
+                <div class="search-field">
+                  <input class="search-input" type="search" placeholder="搜索标题、作者、简介、正文..." />
+                  <button class="search-btn" type="button" data-toast="执行搜索" data-toast-type="info">搜索</button>
+                </div>
+              </div>
+              <span class="btn-secondary" style="height:42px;background:var(--color-background-page);padding:0 14px;font-size:0.86rem;">全部栏目 ▾</span>
+              <div class="segmented" style="--seg-n:2;--seg-i:0;">
+                <span class="segmented__thumb"></span>
+                <button class="segmented__btn is-active" type="button">发布时间</button>
+                <button class="segmented__btn" type="button">更新时间</button>
+              </div>
+            </div>
+
+            <article class="blog-item">
+              <div class="blog-item__head">
+                <h4 class="blog-item__title">把整个站点的交互动效收敛到两条时间线</h4>
+                <div class="blog-item__stats">
+                  <span class="stat-pill stat-pill--likes">♥ <span class="numeric">36</span></span>
+                  <span class="stat-pill stat-pill--comments">💬 <span class="numeric">18</span></span>
+                  <span class="stat-pill stat-pill--fish">🐟 <span class="numeric">12</span></span>
+                </div>
+              </div>
+              <p class="blog-item__desc">
+                为什么几何形变需要 720ms 急起缓收，而颜色与光晕必须独立走 240ms ease-out？本文从博客目录与详情页的真实交互切入，总结同壳生长与无边纸面如何共同构成稳定的界面手感。
+              </p>
+              <div class="blog-item__meta">
+                <div class="blog-item__author">
+                  <span class="avatar" style="width:20px;height:20px;font-size:0.62rem;">山</span>
+                  <span style="color:var(--color-text-primary);font-weight:500;">聪明山居民</span>
+                  <span class="meta-tag meta-tag--cat">设计 / 交互</span>
+                  <span class="meta-tag meta-tag--public">对外公开</span>
+                </div>
+                <time class="numeric">2026-12-13</time>
+              </div>
+            </article>
+
+            <article class="blog-item">
+              <div class="blog-item__head">
+                <h4 class="blog-item__title">一篇刚发布的短篇随笔（零值也保持三枚胶囊对齐）</h4>
+                <div class="blog-item__stats">
+                  <span class="stat-pill stat-pill--likes">♥ <span class="numeric">0</span></span>
+                  <span class="stat-pill stat-pill--comments">💬 <span class="numeric">0</span></span>
+                  <span class="stat-pill stat-pill--fish">🐟 <span class="numeric">0</span></span>
+                </div>
+              </div>
+              <p class="blog-item__desc">
+                列表卡片的三项互动统计即便为 0 也保持常显，确保整列卡片右上角对齐与信息密度一致。
+              </p>
+              <div class="blog-item__meta">
+                <div class="blog-item__author">
+                  <span class="avatar" style="width:20px;height:20px;font-size:0.62rem;">林</span>
+                  <span style="color:var(--color-text-primary);font-weight:500;">林深</span>
+                  <span class="meta-tag meta-tag--cat">生活随笔</span>
+                </div>
+                <time class="numeric">2026-12-13</time>
+              </div>
+            </article>
+
+            <!-- 等高骨架屏 -->
+            <div style="background:var(--color-background-card);border-radius:30px;padding:22px 26px;">
+              <div style="display:flex;justify-content:space-between;margin-bottom:14px;">
+                <div class="skeleton-line" style="height:24px;width:44%;"></div>
+                <div class="skeleton-line" style="height:24px;width:22%;"></div>
+              </div>
+              <div class="skeleton-line" style="height:18px;width:84%;margin-bottom:18px;"></div>
+              <div style="display:flex;justify-content:space-between;">
+                <div class="skeleton-line" style="height:18px;width:28%;"></div>
+                <div class="skeleton-line" style="height:18px;width:16%;"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- 5.3 博客详情页实景组合 -->
+        <div class="doc-card" style="background:var(--color-background-page);padding:24px;">
+          <h3 class="doc-card__title">5.3 博客详情页（<code>/blog/[id]</code>）· 阅读卡、48px 互动条与交替底色楼中楼</h3>
+          <p class="doc-card__sub">以下时间戳浮卡、底部互动按钮（点赞/投喂/收藏）、横向展开管理齿轮与评论折叠箭头均可真实点击交互。</p>
+
+          <div class="stack" style="gap:24px;">
+            <!-- 阅读卡 -->
+            <div class="read-card-demo">
+              <header class="read-hero-demo">
+                <h3>柔和的纸面、胶囊与一束品牌蓝光</h3>
+                <div class="row" style="justify-content:center;gap:16px;">
+                  <span style="display:inline-flex;align-items:center;gap:10px;">
+                    <span class="avatar" style="width:32px;height:32px;font-size:0.85rem;">山</span>
+                    <span style="font-weight:500;">聪明山居民</span>
+                  </span>
+                  <details class="ts-details">
+                    <summary>
+                      <span>发布于</span>
+                      <time class="numeric" style="color:var(--color-text-primary);font-weight:500;">2026-12-13</time>
+                      <span>▾</span>
+                    </summary>
+                    <div class="ts-panel">
+                      <div style="display:flex;justify-content:space-between;gap:16px;"><span>发布时间</span><time class="numeric" style="color:var(--color-text-primary);">2026-12-13 10:24</time></div>
+                      <div style="display:flex;justify-content:space-between;gap:16px;"><span>最后更新</span><time class="numeric" style="color:var(--color-text-primary);">2026-12-13 14:30</time></div>
+                      <div style="font-size:0.74rem;">时区：UTC+8</div>
+                    </div>
+                  </details>
+                </div>
+              </header>
+
+              <div class="prose-demo">
+                <h4>正文排印与内容块</h4>
+                <p>
+                  正文卡片限制在 <code>900px</code> 行宽内，使用 <code>1.15rem / 2.0</code> 舒展行距。行内代码与代码块统一落在三阶底色 <code>--color-background-content</code> 上，与白色阅读纸面拉开温和对比。
+                </p>
+                <blockquote>
+                  引用块是全站极少数保留左侧线条的元素：它属于正文内容语义，而不是布局边框。
+                </blockquote>
+                <pre><code>/* 统一两档动效 */
+$motion-duration: 720ms;
+$feedback-duration: 240ms;</code></pre>
+              </div>
+            </div>
+
+            <!-- 48px 等高底部操作条 -->
+            <div class="read-controls">
+              <button class="read-back-btn" type="button" title="返回上页" data-toast="返回上一页" data-toast-type="info">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><polyline points="15 18 9 12 15 6"/></svg>
+              </button>
+
+              <div class="read-row">
+                <button class="react-btn react-btn--like" type="button" data-toggle-react="like" data-count="7" aria-pressed="false" title="点赞">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+                  <span class="react-count numeric" style="width:calc(1ch + 6px);opacity:1;"><span>7</span></span>
+                </button>
+                <button class="react-btn react-btn--fish is-active" type="button" data-toggle-react="fish" data-count="3" aria-pressed="true" title="投喂小鱼干">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 6C7.5 6 4 9.5 2 12c2 2.5 5.5 6 10 6 3.5 0 6.2-1.8 8-4l2 2V8l-2 2c-1.8-2.2-4.5-4-8-4zm-3.5 7.5a1.5 1.5 0 1 1 0-3 1.5 1.5 0 0 1 0 3z"/></svg>
+                  <span class="react-count numeric" style="width:calc(1ch + 6px);opacity:1;"><span>3</span></span>
+                </button>
+                <button class="react-btn react-btn--star is-active" type="button" data-toggle-react="star" aria-pressed="true" title="已收藏">
+                  <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"/></svg>
+                </button>
+              </div>
+
+              <div class="manage-control" id="demoManage">
+                <button class="manage-control__toggle" type="button" id="demoManageToggle" aria-expanded="false" title="管理文章">
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+                </button>
+                <div class="manage-control__panel">
+                  <div class="manage-menu">
+                    <button class="manage-menu__item" type="button" data-toast="查看点赞者名单" data-toast-type="info">点赞者</button>
+                    <button class="manage-menu__item" type="button" data-toast="进入编辑页" data-toast-type="info">编辑</button>
+                    <button class="manage-menu__item" type="button" data-toast="打开可见性设置" data-toast-type="info">可见性</button>
+                    <button class="manage-menu__item manage-menu__item--danger" type="button" data-toast="打开删除确认" data-toast-type="error">删除</button>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 交替底色楼中楼评论区 -->
+            <div style="max-width:900px;width:100%;margin:0 auto;">
+              <div style="display:flex;align-items:center;gap:10px;margin-bottom:14px;">
+                <span class="symbol-circle" style="width:34px;height:34px;">
+                  <svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                </span>
+                <span style="font-size:1.25rem;font-weight:700;">评论</span>
+                <span class="stat-pill stat-pill--fish numeric" style="font-size:0.78rem;padding:2px 9px;">3</span>
+              </div>
+
+              <div class="comment-card">
+                <div class="comment-meta">
+                  <span class="avatar" style="width:38px;height:38px;font-size:0.95rem;">林</span>
+                  <span style="font-weight:600;">林深</span>
+                  <time class="comment-time">10 分钟前</time>
+                </div>
+                <div style="font-size:0.95rem;line-height:1.7;">
+                  根评论使用 30px 圆角与二阶卡片底，正文和操作行直接与头像左缘对齐；子回复靠交替底色与 14px 左缩进自然区分，不需要任何分割线。
+                </div>
+                <div class="comment-actions">
+                  <button class="comment-act comment-act--like is-liked" type="button" data-comment-like>♥ <span class="numeric">4</span></button>
+                  <button class="comment-act" type="button" data-toast="打开就地回复面板（6% 半透明灰罩）" data-toast-type="info">回复</button>
+                  <button class="comment-collapse" type="button" id="demoCollapseBtn" aria-expanded="true" title="折叠子回复">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+                  </button>
+                </div>
+
+                <div class="comment-children" id="demoCommentChildren">
+                  <div class="comment-card--depth1">
+                    <div class="comment-meta">
+                      <span class="avatar avatar--alt" style="width:28px;height:28px;font-size:0.75rem;">匿</span>
+                      <span style="font-weight:600;">松鼠</span>
+                      <span class="meta-tag" style="background:var(--color-background-subtle);color:var(--color-text-secondary);font-size:0.68rem;">匿名</span>
+                      <time class="comment-time">6 分钟前</time>
+                    </div>
+                    <div style="font-size:0.92rem;line-height:1.65;">
+                      二级子评论收敛至 20px 圆角、28px 头像与三阶内容底色；匿名评论附带淡灰小胶囊标记。
+                    </div>
+                    <div class="comment-actions">
+                      <button class="comment-act comment-act--like" type="button" data-comment-like>♥ <span class="numeric">1</span></button>
+                      <button class="comment-act" type="button" data-toast="回复松鼠" data-toast-type="info">回复</button>
+                    </div>
+
+                    <div class="comment-children">
+                      <div class="comment-card--depth2">
+                        <div class="comment-meta">
+                          <span class="avatar avatar--warm" style="width:28px;height:28px;font-size:0.75rem;">山</span>
+                          <span style="font-weight:600;">聪明山居民</span>
+                          <time class="comment-time">2 分钟前</time>
+                        </div>
+                        <div style="font-size:0.92rem;line-height:1.65;">
+                          第三层自动切回二阶卡片底，交替循环永不混成一片。
+                        </div>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="doc-footer">
+    <div class="container" style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;">
+      <span>Raricy.com · 聪明山统一设计语言文档</span>
+      <span>配套文字规范：<code>docs/frontend-styles.md</code></span>
+    </div>
+  </footer>
+
+  <!-- 真实无阴影底部升起模态弹窗 -->
+  <div class="modal" id="demoModal" role="dialog" aria-modal="true" aria-labelledby="demoModalTitle">
+    <div class="modal__dialog">
+      <div class="modal__card">
+        <div class="modal__head">
+          <h3 class="modal__title" id="demoModalTitle">标准无阴影模态弹窗</h3>
+          <button class="btn-secondary" type="button" id="closeModalX" style="width:36px;height:36px;padding:0;" aria-label="关闭">×</button>
+        </div>
+        <p style="margin:0 0 14px;color:var(--color-text-secondary);font-size:0.92rem;">
+          遮罩采用 <code>rgba(0,0,0,0.5)</code> 走 240ms 淡入；30px 圆角卡片不叠加阴影，从视口最底部沿 720ms 贝塞尔曲线升起，标题区与按钮区靠留白而非横线分隔。
+        </p>
+        <input class="field-input" type="text" placeholder="弹窗内的单行胶囊输入框..." />
+        <div class="modal__foot">
+          <button class="btn-secondary" type="button" id="closeModalCancel">取消</button>
+          <button class="btn-primary" type="button" id="closeModalConfirm">确认</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const root = document.documentElement;
+
+      // 1. 主题切换 + 图标旋转 180°
+      let rot = 0;
+      const themeIcon = document.getElementById('themeIcon');
+      function toggleTheme() {
+        const next = root.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        root.setAttribute('data-theme', next);
+        rot += 180;
+        if (themeIcon) themeIcon.style.transform = `rotate(${rot}deg)`;
+      }
+      document.getElementById('themeToggle')?.addEventListener('click', toggleTheme);
+      document.getElementById('heroThemeBtn')?.addEventListener('click', toggleTheme);
+
+      // 2. Toast（毛玻璃胶囊 + 悬停暂停）
+      const toastContainer = document.getElementById('toastContainer');
+      function showToast(message, type = 'info') {
+        const el = document.createElement('div');
+        el.className = `toast toast--${type}`;
+        el.innerHTML = `<span></span><button class="toast__close" type="button" aria-label="关闭">&times;</button>`;
+        el.querySelector('span').textContent = message;
+        toastContainer.appendChild(el);
+        requestAnimationFrame(() => el.classList.add('show'));
+
+        let timer = null;
+        const hide = () => {
+          if (el.dataset.hiding) return;
+          el.dataset.hiding = '1';
+          el.classList.remove('show');
+          setTimeout(() => el.remove(), 400);
+        };
+        const arm = () => {
+          clearTimeout(timer);
+          timer = setTimeout(hide, 3500);
+        };
+        el.querySelector('.toast__close').addEventListener('click', hide);
+        el.addEventListener('mouseenter', () => clearTimeout(timer));
+        el.addEventListener('mouseleave', () => { if (!el.dataset.hiding) arm(); });
+        arm();
+      }
+
+      document.querySelectorAll('[data-toast]').forEach((btn) => {
+        btn.addEventListener('click', () => showToast(btn.dataset.toast, btn.dataset.toastType || 'info'));
+      });
+
+      // 点击色卡复制变量名
+      document.querySelectorAll('[data-copy]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const val = `var(${btn.dataset.copy})`;
+          if (navigator.clipboard) navigator.clipboard.writeText(val).catch(() => {});
+          showToast(`已复制 ${val}`, 'success');
+        });
+      });
+
+      // 3. 顶栏同壳用户菜单
+      const userMenu = document.getElementById('navUserMenu');
+      const userToggle = document.getElementById('navUserToggle');
+      userToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = userMenu.classList.toggle('is-open');
+        userToggle.setAttribute('aria-expanded', String(open));
+      });
+
+      // 4. 博客栏目同壳下拉
+      const catSelect = document.getElementById('demoCatSelect');
+      const catToggle = document.getElementById('demoCatToggle');
+      const catLabel = document.getElementById('demoCatLabel');
+      catToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = catSelect.classList.toggle('is-open');
+        catToggle.setAttribute('aria-expanded', String(open));
+      });
+      catSelect?.querySelectorAll('.cat-select__opt').forEach((opt) => {
+        opt.addEventListener('click', () => {
+          catSelect.querySelectorAll('.cat-select__opt').forEach((o) => o.classList.remove('is-active'));
+          opt.classList.add('is-active');
+          catLabel.textContent = opt.dataset.cat;
+          catSelect.classList.remove('is-open');
+          catToggle.setAttribute('aria-expanded', 'false');
+        });
+      });
+      const subToggle = document.getElementById('demoSubToggle');
+      const subPanel = document.getElementById('demoSubPanel');
+      subToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const expanded = subPanel.classList.toggle('is-expanded');
+        subToggle.setAttribute('aria-expanded', String(expanded));
+      });
+
+      // 外部点击关闭下拉
+      document.addEventListener('pointerdown', (e) => {
+        if (userMenu && !userMenu.contains(e.target)) {
+          userMenu.classList.remove('is-open');
+          userToggle?.setAttribute('aria-expanded', 'false');
+        }
+        if (catSelect && !catSelect.contains(e.target)) {
+          catSelect.classList.remove('is-open');
+          catToggle?.setAttribute('aria-expanded', 'false');
+        }
+        const manage = document.getElementById('demoManage');
+        if (manage && !manage.contains(e.target)) {
+          manage.classList.remove('is-open');
+          document.getElementById('demoManageToggle')?.setAttribute('aria-expanded', 'false');
+        }
+      });
+
+      // 5. 动效节奏体验台
+      const motionDemo = document.getElementById('motionDemo');
+      const motionTrack = document.getElementById('motionTrack');
+      document.getElementById('playMotionBtn')?.addEventListener('click', () => {
+        const travel = Math.max(80, motionTrack.clientWidth - 96);
+        motionDemo.style.setProperty('--travel', `${travel}px`);
+        motionDemo.classList.toggle('is-active');
+      });
+
+      // 6. 按钮切页演示
+      const demoTabs = document.getElementById('demoTabs');
+      demoTabs?.querySelectorAll('.btn-tab').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          demoTabs.querySelectorAll('.btn-tab').forEach((b) => b.classList.remove('is-active'));
+          btn.classList.add('is-active');
+        });
+      });
+
+      // 7. 点赞 / 投喂 / 收藏状态按钮
+      document.querySelectorAll('[data-toggle-react]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const kind = btn.dataset.toggleReact;
+          const active = btn.classList.toggle('is-active');
+          btn.setAttribute('aria-pressed', String(active));
+          if (kind !== 'star') {
+            let count = parseInt(btn.dataset.count || '0', 10);
+            count = active ? count + 1 : Math.max(0, count - 1);
+            btn.dataset.count = String(count);
+            const wrap = btn.querySelector('.react-count');
+            const span = wrap.querySelector('span');
+            if (count > 0) {
+              span.textContent = String(count);
+              wrap.style.width = `calc(${String(count).length}ch + 6px)`;
+              wrap.style.opacity = '1';
+            } else {
+              wrap.style.width = '0px';
+              wrap.style.opacity = '0';
+            }
+          }
+        });
+      });
+
+      // 8. 圆形匿名勾选
+      document.querySelectorAll('.anon-toggle input').forEach((input) => {
+        input.addEventListener('change', () => {
+          input.closest('.anon-toggle').classList.toggle('is-checked', input.checked);
+        });
+      });
+
+      // 9. 内嵌搜索框清除链
+      const searchInput = document.getElementById('demoSearchInput');
+      const searchClear = document.getElementById('demoSearchClear');
+      searchInput?.addEventListener('input', () => {
+        searchClear.hidden = !searchInput.value.trim();
+      });
+      searchClear?.addEventListener('click', () => {
+        searchInput.value = '';
+        searchClear.hidden = true;
+        searchInput.focus();
+      });
+      document.getElementById('demoSearchForm')?.addEventListener('submit', (e) => {
+        e.preventDefault();
+        showToast(searchInput.value.trim() ? `搜索：「${searchInput.value.trim()}」` : '请输入关键词', 'info');
+      });
+
+      // 10. RichComposer 发送
+      document.getElementById('demoComposerSend')?.addEventListener('click', () => {
+        const input = document.getElementById('demoComposerInput');
+        const anon = document.getElementById('composerAnon').classList.contains('is-checked');
+        if (!input.value.trim()) {
+          showToast('请先输入评论内容', 'warning');
+          return;
+        }
+        showToast(anon ? '已匿名发表评论' : '已发表评论', 'success');
+        input.value = '';
+      });
+
+      // 11. 胶囊滑块（Segmented）
+      const seg = document.getElementById('demoSegmented');
+      seg?.querySelectorAll('.segmented__btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          seg.style.setProperty('--seg-i', btn.dataset.seg);
+          seg.querySelectorAll('.segmented__btn').forEach((b) => b.classList.toggle('is-active', b === btn));
+        });
+      });
+
+      // 12. 窄屏个人悬浮胶囊变形
+      const fabStage = document.getElementById('fabStage');
+      const toggleFab = (force) => {
+        const open = typeof force === 'boolean' ? force : !fabStage.classList.contains('is-open');
+        fabStage.classList.toggle('is-open', open);
+      };
+      document.getElementById('fabToggle')?.addEventListener('click', () => toggleFab());
+      document.getElementById('fabScrim')?.addEventListener('click', () => toggleFab(false));
+
+      // 13. 分页器
+      const pager = document.getElementById('demoPager');
+      const pagerInput = pager?.querySelector('.pager-input');
+      pager?.querySelectorAll('[data-page]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const p = btn.dataset.page;
+          pager.querySelectorAll('.numeric[data-page]').forEach((b) => b.classList.toggle('is-active', b.dataset.page === p));
+          if (pagerInput) pagerInput.value = p;
+        });
+      });
+
+      // 14. 模态弹窗
+      const modal = document.getElementById('demoModal');
+      const setModal = (open) => modal.classList.toggle('is-open', open);
+      document.getElementById('openModalBtn')?.addEventListener('click', () => setModal(true));
+      document.getElementById('heroModalBtn')?.addEventListener('click', () => setModal(true));
+      document.getElementById('closeModalX')?.addEventListener('click', () => setModal(false));
+      document.getElementById('closeModalCancel')?.addEventListener('click', () => setModal(false));
+      document.getElementById('closeModalConfirm')?.addEventListener('click', () => {
+        setModal(false);
+        showToast('已确认弹窗操作', 'success');
+      });
+      modal?.addEventListener('click', (e) => { if (e.target === modal) setModal(false); });
+
+      // 15. 首页双幕切换
+      const miniHome = document.getElementById('miniHome');
+      const toggleHomeBtn = document.getElementById('toggleHomeStage');
+      const setHomeExpanded = (expanded) => {
+        miniHome.classList.toggle('is-expanded', expanded);
+        toggleHomeBtn.textContent = expanded ? '回到第一幕' : '进入第二幕';
+      };
+      toggleHomeBtn?.addEventListener('click', () => setHomeExpanded(!miniHome.classList.contains('is-expanded')));
+      document.getElementById('miniExploreBtn')?.addEventListener('click', () => setHomeExpanded(true));
+      document.getElementById('miniBackBtn')?.addEventListener('click', () => setHomeExpanded(false));
+
+      // 16. 详情页横向管理胶囊
+      const demoManage = document.getElementById('demoManage');
+      const demoManageToggle = document.getElementById('demoManageToggle');
+      demoManageToggle?.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = demoManage.classList.toggle('is-open');
+        demoManageToggle.setAttribute('aria-expanded', String(open));
+      });
+
+      // 17. 评论点赞与折叠子回复
+      document.querySelectorAll('[data-comment-like]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const liked = btn.classList.toggle('is-liked');
+          const num = btn.querySelector('.numeric');
+          num.textContent = String(Math.max(0, parseInt(num.textContent, 10) + (liked ? 1 : -1)));
+        });
+      });
+      const collapseBtn = document.getElementById('demoCollapseBtn');
+      const childrenEl = document.getElementById('demoCommentChildren');
+      collapseBtn?.addEventListener('click', () => {
+        const expanded = collapseBtn.getAttribute('aria-expanded') === 'true';
+        collapseBtn.setAttribute('aria-expanded', String(!expanded));
+        childrenEl.hidden = expanded;
+      });
+
+      // 18. 顶栏导航随滚动激活 + Esc 关闭弹层
+      const navLinks = Array.from(document.querySelectorAll('#docNav .site-link'));
+      const sections = navLinks.map((a) => document.querySelector(a.getAttribute('href'))).filter(Boolean);
+      const observer = new IntersectionObserver((entries) => {
+        entries.forEach((entry) => {
+          if (!entry.isIntersecting) return;
+          navLinks.forEach((a) => a.classList.toggle('is-active', a.getAttribute('href') === `#${entry.target.id}`));
+        });
+      }, { rootMargin: '-20% 0px -65% 0px' });
+      sections.forEach((s) => observer.observe(s));
+
+      document.addEventListener('keydown', (e) => {
+        if (e.key !== 'Escape') return;
+        setModal(false);
+        toggleFab(false);
+        userMenu?.classList.remove('is-open');
+        catSelect?.classList.remove('is-open');
+        demoManage?.classList.remove('is-open');
+      });
+    })();
+  </script>
+</body>
+</html>
