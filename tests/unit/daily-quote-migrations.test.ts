@@ -23,6 +23,7 @@ const SQL_37 = readMigration('37_daily_quote_resonance_once/migration.sql');
 const SQL_38 = readMigration('38_daily_quote_lifecycle/migration.sql');
 const CONSTRAINTS_38 = readMigration('38_daily_quote_lifecycle/constraints.sql');
 const SQL_45 = readMigration('45_daily_quote_soft_delete/migration.sql');
+const SQL_48 = readMigration('48_daily_quote_retired_resubmit/migration.sql');
 
 describe('300条经典兜底及实际迁移', () => {
   it('条目不重复、不超内容上限，逐条保存作者与原文来源', () => {
@@ -228,5 +229,38 @@ describe('45_daily_quote_soft_delete 真实迁移', () => {
     const index = db.prepare("SELECT sql FROM sqlite_master WHERE name='uq_daily_quotes_active_content'").get();
     expect(index?.sql).toContain("WHERE \"status\" IN ('pending', 'approved', 'retired')");
     expect(db.prepare("SELECT COUNT(*) AS n FROM daily_quotes WHERE status='rejected'").get()).toEqual({ n: 1 });
+  });
+});
+
+describe('48_daily_quote_retired_resubmit 真实迁移', () => {
+  let db: InstanceType<typeof DatabaseSync>;
+
+  beforeEach(() => {
+    db = new DatabaseSync(':memory:');
+    db.exec(`PRAGMA foreign_keys=ON; CREATE TABLE users(id TEXT PRIMARY KEY); INSERT INTO users VALUES ('author');`);
+    db.exec(SQL_34);
+    db.exec(SQL_38);
+    db.exec(SQL_45);
+  });
+  afterEach(() => db.close());
+
+  it('重建活动正文条件唯一索引：已下架不再封锁同正文重投，pending/approved 仍去重', () => {
+    db.prepare(`INSERT INTO daily_quotes(id,kind,content,content_key,category,signature,source_type,submitter_id,status,created_at)
+      VALUES('old-retired','community','旧下架稿','same-key','哲思','nickname','original','author','retired',1)`).run();
+
+    db.exec(SQL_48);
+    db.exec(SQL_48); // 可重复执行
+
+    const index = db.prepare("SELECT sql FROM sqlite_master WHERE name='uq_daily_quotes_active_content'").get();
+    expect(index?.sql).toContain("WHERE \"status\" IN ('pending', 'approved')");
+    expect(index?.sql).not.toContain('retired');
+
+    // 已下架正文允许重新投稿为 pending
+    db.prepare(`INSERT INTO daily_quotes(id,kind,content,content_key,category,signature,source_type,submitter_id,status,created_at)
+      VALUES('resubmit-1','community','旧下架稿','same-key','哲思','anonymous','quotation','author','pending',2)`).run();
+
+    // pending / approved 仍受唯一约束保护
+    expect(() => db.prepare(`INSERT INTO daily_quotes(id,kind,content,content_key,category,signature,source_type,submitter_id,status,created_at)
+      VALUES('resubmit-2','community','旧下架稿','same-key','哲思','nickname','original','author','pending',3)`).run()).toThrow(/UNIQUE/);
   });
 });
