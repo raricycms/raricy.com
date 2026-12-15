@@ -1,9 +1,9 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // source-migration.ts — 旧语法版本迁移的**站点适配层**（服务端 / 离线命令）
 //
-// 上游 `reactive-md@0.7.0` 的 `migrateLocalSource()` 会在内部用**默认**节点预算
-// （10,000）复编一遍正文，而本站的编译配置是 `REACTIVE_MAX_SYNTAX_NODES`
-// （当前 15,000，P2 重新标定后还会更高）。两者不一致时的症状是：
+// 上游 `migrateLocalSource()` 会在内部用**默认**节点预算（10,000）复编一遍正文，
+// 而本站的编译配置是 `REACTIVE_MAX_SYNTAX_NODES`（当前 50,000）。两者不一致时
+// 的症状是：
 //
 //   · 同一份正文用站点配置编译成功、阅读页也正常；
 //   · 迁移器却报 `local.budget`，整批迁移被阻塞；
@@ -22,7 +22,8 @@
 //   1. 用一份独立、可审查的扫描找出前导版本指令（大文档上 `inspectLocalSourceVersion`
 //      会因预算诊断返回 `declaration: null`，不能拿它当唯一依据）；
 //   2. 对 draft-2 再跑一次「新激活的 `<external>`」检查 —— 这是 0.7.0 唯一新增的
-//      激活标签。检查走公开的 `analyzeLocalSource`，不另写一套解析器；
+//      激活标签；0.10 的 draft-3 / draft-2 迁到 draft-4 还要拦新激活的 `<else>` /
+//      `<dataset>`（代码 / `<pre>` / cattca raw body 里不算）；
 //   3. 用**站点编译选项**校验迁移后的源码，仍然超预算就如实返回失败；
 //   4. 只做上游同款的元数据注释替换 / 插入（保留 BOM、CRLF 与正文原始字节）。
 //
@@ -40,7 +41,13 @@ import {
 } from 'reactive-md';
 import { analyzeLocalSource } from 'reactive-md/scan';
 import { REACTIVE_COMPILE_OPTIONS } from './host-components';
-import { currentDeclaration, findLeadingVersionDirective, findVersionDirectives, type LeadingDeclaration } from './version-directive';
+import {
+  currentDeclaration,
+  findLeadingVersionDirective,
+  findVersionDirectives,
+  maskNonProseSource,
+  type LeadingDeclaration,
+} from './version-directive';
 
 export const REACTIVE_MIGRATION_OPTIONS: LocalCompileOptions = {
   ...REACTIVE_COMPILE_OPTIONS,
@@ -285,19 +292,85 @@ export function migrateLocalSourceWithSiteBudget(
   const upstream = migrateLocalSource(source, { fromVersion });
   if (upstream.ok || !budgetOnly(upstream)) return upstream;
 
-  // 只对本站实际存在的 draft-2 旧行做适配；其它旧版本没有本站适配依据。
-  if (fromVersion !== 'local-draft-2') return upstream;
+  // 只对本站实际存在的旧行做适配；其它旧版本没有本站适配依据。
+  if (fromVersion === 'local-draft-2') {
+    return migrateDraft2WithSiteBudget(source, upstream);
+  }
+  if (fromVersion === 'local-draft-3') {
+    return migrateDraft3WithSiteBudget(source, upstream);
+  }
+  return upstream;
+}
 
+/** draft-2 的预算适配分支（动态约束 / 新激活 `<external>` 是这一版的变化）。 */
+function migrateDraft2WithSiteBudget(
+  source: string,
+  upstream: LocalMigrationResult
+): LocalMigrationResult {
   const declaration = findLeadingVersionDirective(source);
   // 版本指令存在但不是 draft-2：上游已按 fromVersion 校验过；这里保守阻塞。
   if (declaration && declaration.version !== 'local-draft-2') return upstream;
 
   const options = REACTIVE_MIGRATION_OPTIONS;
-  const activationErrors = findActivatedExternal(source, declaration?.range ?? null, options);
+  const activationErrors = [
+    ...findActivatedExternal(source, declaration?.range ?? null, options),
+    ...findNewlyActiveTagDiagnostics(source),
+  ];
   if (activationErrors.length > 0) {
     return { ...upstream, diagnostics: [...activationErrors, ...upstream.diagnostics] };
   }
 
+  return replaceDeclarationAndVerify(source, declaration, upstream);
+}
+
+/**
+ * draft-3 → draft-4 的预算适配分支。
+ *
+ * 上游迁移对 draft-3 是**元数据迁移**（只改版本声明），但会在默认预算下复编以
+ * 发现新激活的 `<else>` / `<dataset>`。大文档先撞预算时，这里先用代码遮罩扫描
+ * 这两个标签；发现就阻塞，交给作者确认，绝不跳过上游的新标签检查。
+ */
+function migrateDraft3WithSiteBudget(
+  source: string,
+  upstream: LocalMigrationResult
+): LocalMigrationResult {
+  const declaration = findLeadingVersionDirective(source);
+  if (declaration && declaration.version !== 'local-draft-3') return upstream;
+
+  const newTags = findNewlyActiveTagDiagnostics(source);
+  if (newTags.length > 0) {
+    return { ...upstream, diagnostics: [...newTags, ...upstream.diagnostics] };
+  }
+
+  return replaceDeclarationAndVerify(source, declaration, upstream);
+}
+
+/** draft-4 新激活的标签：`<else>` 与 `<dataset>`。代码 / `<pre>` / cattca raw body 里不算。 */
+const NEWLY_ACTIVE_DRAFT_4_TAG = /(?<!\\)<\/?(?:else|dataset)(?=[\s/>])/gi;
+
+function findNewlyActiveTagDiagnostics(source: string): Diagnostic[] {
+  const masked = maskNonProseSource(source);
+  const diagnostics: Diagnostic[] = [];
+  for (const match of masked.matchAll(NEWLY_ACTIVE_DRAFT_4_TAG)) {
+    const start = match.index ?? 0;
+    diagnostics.push(
+      upgradeDiagnostic(
+        'site.migration.new-tag',
+        source,
+        { start, end: start + match[0].length },
+        'content uses <else>/<dataset>, which becomes an active tag in local-draft-4'
+      )
+    );
+  }
+  return diagnostics;
+}
+
+/** 只替换 / 插入版本声明，再用站点预算复核编译结果。 */
+function replaceDeclarationAndVerify(
+  source: string,
+  declaration: LeadingDeclaration | null,
+  upstream: LocalMigrationResult
+): LocalMigrationResult {
   const bom = source.charCodeAt(0) === 0xfeff ? 1 : 0;
   const range = declaration?.range ?? { start: bom, end: bom };
   const newline = source.includes('\r\n') ? '\r\n' : '\n';
@@ -307,7 +380,7 @@ export function migrateLocalSourceWithSiteBudget(
   const migrated = source.slice(0, range.start) + replacement + source.slice(range.end);
 
   // 用站点配置复核迁移后的正文。失败就阻塞，并带上真实的编译诊断。
-  const compiled = compileLocal(migrated, options);
+  const compiled = compileLocal(migrated, REACTIVE_MIGRATION_OPTIONS);
   if (!compiled.ok) {
     return { ...upstream, diagnostics: [...compiled.diagnostics, ...upstream.diagnostics] };
   }
@@ -319,7 +392,10 @@ export function migrateLocalSourceWithSiteBudget(
     changed: migrated !== source,
     edits: [{ range: { ...range }, text: replacement }],
     // 保留站点复核产生的 warning（例如上游的 version-missing / 诊断提醒），
-    // 不要因为迁移成功就把它们丢掉。
-    diagnostics: compiled.diagnostics,
+    // 但不把「上游只因默认预算失败」的错误带进一个已成功的迁移结果。
+    diagnostics: [
+      ...compiled.diagnostics,
+      ...upstream.diagnostics.filter((diagnostic) => diagnostic.code !== 'local.budget'),
+    ],
   };
 }

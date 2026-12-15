@@ -242,7 +242,7 @@ describe('博客写接口：正文格式的 HTTP 映射', () => {
     );
     expect(ok.status).toBe(200);
     const { blog_id: id } = (await ok.json()) as { blog_id: string };
-    expect(await contentRowOf(id)).toMatchObject({ syntaxVersion: 'local-draft-3' });
+    expect(await contentRowOf(id)).toMatchObject({ syntaxVersion: 'local-draft-4' });
   });
 
   it('POST 正文无法编译 → 400，且不落库', async () => {
@@ -264,7 +264,7 @@ describe('博客写接口：正文格式的 HTTP 映射', () => {
 
     const add = await updateBlog(put({ ...base, content: REACTIVE_SOURCE }), ctx(blog.id));
     expect(add.status).toBe(200);
-    expect(await contentRowOf(blog.id)).toMatchObject({ syntaxVersion: 'local-draft-3' });
+    expect(await contentRowOf(blog.id)).toMatchObject({ syntaxVersion: 'local-draft-4' });
 
     const remove = await updateBlog(put({ ...base, content: '又是纯 Markdown' }), ctx(blog.id));
     expect(remove.status).toBe(200);
@@ -294,7 +294,7 @@ describe('剪贴板写接口：正文格式的 HTTP 映射', () => {
     expect(ok.status).toBe(200);
     expect(await prisma.clipText.findUnique({ where: { clipId: id } })).toMatchObject({
       content: REACTIVE_SOURCE,
-      syntaxVersion: 'local-draft-3',
+      syntaxVersion: 'local-draft-4',
     });
 
     const broken = await updateClip(
