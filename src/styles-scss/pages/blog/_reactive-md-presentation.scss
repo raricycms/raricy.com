@@ -1,0 +1,204 @@
+// 正文组件通过 RMD 的主题变量继承色彩。这里只管站内正文会干扰的布局，
+// 以及站点自己提供的 Cattca 阅读入口；图表坐标、数据序列、读者故事内容保留原样。
+@use '../../abstracts/variables' as v;
+@use '../../abstracts/mixins' as m;
+
+$theme-owned: ':not(:where(.md-document[data-rmd-theme]:not([data-rmd-theme="default"]) *))';
+$owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
+
+@mixin components {
+  // 画廊是横向滚动的语义列表，不能继承正文 ul 的 2em 缩进和段间距。
+  .rmd-gallery-viewport#{$owned} {
+    margin: 0;
+    padding-inline: var(--rmd-gallery-edge-space);
+    padding-block: v.$space-3 v.$space-6;
+  }
+
+  :is(.rmd-gallery-title, .rmd-gallery-caption, .rmd-gallery-item, .rmd-gallery-figure img)#{$owned} {
+    margin-block: 0;
+  }
+
+  .rmd-gallery-button#{$owned} {
+    border: 0;
+    border-radius: v.$radius-max;
+    background: var(--surface-subtle);
+
+    &:hover:not(:disabled) {
+      color: var(--accent-text);
+      background: var(--accent-soft);
+    }
+  }
+
+  // 表头和有效选中态沿用数据表自己的逻辑；贴边固定列需要不透底。
+  :is(.local-data-table-scroll, .local-visual-table-scroll)#{$owned} {
+    --local-table-surface: var(--surface);
+    border: 0;
+    border-radius: v.$radius-large;
+  }
+
+  :is(.local-data-table, .local-visual-table) :is(td, th) p#{$owned},
+  .local-visual-timeline-detail p#{$owned} {
+    margin: 0;
+    text-align: start;
+  }
+
+  .local-visual-search input#{$owned} {
+    @include m.field-surface;
+    min-height: 40px;
+    border-radius: v.$radius-max;
+    padding-inline: v.$space-4;
+
+    &:focus-visible { outline: 2px solid var(--focus); outline-offset: -2px; }
+    @media (pointer: coarse) { min-height: 44px; font-size: 1rem; }
+  }
+
+  // 内建表格用 custom 退出通用按钮皮肤，自绘的勾不应在按下时错位。
+  :is(.local-data-table, .local-visual-table) .local-visual-select-button#{$theme-owned}:active {
+    scale: none;
+    transform: none;
+  }
+
+  .local-visual-timeline-list#{$owned} {
+    margin: 0;
+    padding: 0;
+  }
+
+  .local-visual-timeline-item#{$owned} {
+    margin: 0;
+    border-radius: v.$radius-large;
+  }
+
+  .local-visual-timeline-detail#{$owned} {
+    padding: v.$space-2 v.$space-3;
+    border: 0;
+    border-radius: v.$radius-large;
+    background: var(--surface-subtle);
+  }
+
+  :is(.local-visual-title, .md-empty-state-title, .md-empty-state-description)#{$owned} {
+    margin: 0;
+  }
+
+  .local-visual-title#{$owned} {
+    margin-block-end: v.$space-3;
+  }
+
+  :is(.rmd-diagram-stage, .rmd-diagram-zoom, .rmd-diagram-tooltip, .rmd-chart-tooltip)#{$owned} {
+    border: 0;
+  }
+
+  .rmd-diagram-zoom#{$owned} {
+    border-radius: v.$radius-max;
+    background: var(--surface-subtle);
+  }
+
+  :is(.rmd-diagram-tooltip, .rmd-chart-tooltip)#{$owned} {
+    border-radius: v.$radius-field;
+    box-shadow: var(--shadow-card-brand);
+  }
+
+  :is(.md-empty-state, .rmd-chart-empty)#{$owned} {
+    border: 0;
+    border-radius: v.$radius-field;
+    background: var(--surface-subtle);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :is(.rmd-gallery-button, .rmd-gallery-button svg)#{$owned} {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .rmd-gallery-button#{$owned} { border: 1px solid ButtonText; }
+  }
+}
+
+// 编辑器导出保留 .md-document，不保留 React 宿主最外层的 .reactive-document。
+@mixin cattca {
+  // 自定义插件有交互、静态、空内容等入口，但均不应形成嵌套白卡或占两行的大按钮。
+  :is(.reactive-cattca--gate, .reactive-cattca--static, .reactive-cattca__loading)#{$owned} {
+    display: grid;
+    gap: v.$space-2;
+    min-width: 0;
+    margin-block: 1.25rem;
+    padding: clamp(1rem, 3%, 1.5rem);
+    border: 0;
+    border-radius: v.$radius-field;
+    background: var(--color-background-content);
+    color: var(--color-text-primary);
+    line-height: 1.5;
+  }
+
+  .reactive-cattca__head#{$owned} {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: v.$space-1 v.$space-2;
+  }
+
+  .reactive-cattca__badge#{$owned} {
+    color: var(--color-brand-primary);
+    font-size: .8125rem;
+    font-weight: 600;
+  }
+
+  .reactive-cattca__title#{$owned} {
+    font-size: 1.0625rem;
+    font-weight: 650;
+  }
+
+  .reactive-cattca__note#{$owned} {
+    margin: 0;
+    color: color-mix(in srgb, var(--color-text-secondary) 92%, var(--color-text-primary));
+    font-size: .9375rem;
+    line-height: 1.6;
+    text-align: start;
+  }
+
+  .reactive-cattca__start#{$owned} {
+    @include m.btn-primary;
+    // 正文灰色卡片比站点普通白底更深，小字号文字需要再拉开一点对比。
+    color: color-mix(in srgb, var(--color-brand-primary) 86%, var(--color-text-primary));
+    justify-self: start;
+    min-height: 40px;
+    max-width: 100%;
+    margin-block-start: v.$space-1;
+    padding: .4rem 1rem;
+    font-family: inherit;
+    font-size: .9375rem;
+    line-height: 1.4;
+
+    // 浅色时是白字，暗色时是深字；暗色品牌蓝配固定白字只有 2.66:1。
+    &:hover:not(:disabled) {
+      color: var(--color-background-card);
+    }
+
+    &:active:not(:disabled) {
+      filter: none;
+      color: var(--color-background-card);
+      background-color: color-mix(in srgb, var(--color-brand-primary) 84%, var(--color-text-primary));
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: 2px;
+    }
+
+    @media (pointer: coarse) { min-height: 44px; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .reactive-cattca__start#{$owned} {
+      transition: none;
+      transform: none;
+    }
+  }
+
+  @media (forced-colors: active) {
+    .reactive-cattca__start#{$owned} {
+      border: 1px solid ButtonText;
+    }
+  }
+}
