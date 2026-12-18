@@ -70,13 +70,12 @@ export async function syncPublicBlogSearch(blogId: string, db: PrismaClient = pr
     return;
   }
   const source = row.content.content;
-  const syntaxVersion = row.content.syntaxVersion;
   const body = await publicBodyText(source);
   const tokens = searchTerms(body.text);
   const version = PUBLIC_SEARCH_VERSION;
   await db.$transaction(async tx => {
     const current = await tx.blog.findUnique({ where: { id: blogId }, include: { content: true } });
-    if (!current || !isPublicIndexableBlog(current) || current.content?.content !== source || current.content?.syntaxVersion !== syntaxVersion) return;
+    if (!current || !isPublicIndexableBlog(current) || current.content?.content !== source) return;
     await tx.$executeRaw`DELETE FROM public_blog_search WHERE blog_id = ${blogId}`;
     await tx.$executeRaw`INSERT INTO public_blog_search(rowid,blog_id,body,folded,tokens,version,body_status)
       SELECT rowid,id,${body.text},${body.text.toLowerCase()},${tokens},${version},${body.status}

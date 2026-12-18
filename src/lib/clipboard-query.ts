@@ -7,7 +7,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { prisma } from './db';
-import { contentFormatFromSyntaxVersion } from './content-format';
+import { sourceMetadata } from './reactive/detect-format';
 import type { ContentFormat } from './content-format';
 import { createHash } from 'node:crypto';
 
@@ -23,11 +23,11 @@ export interface ClipDetail {
   publicity: boolean;
   content: string;
   /**
-   * 正文格式，由 `syntax_version` 派生（库内没有 format 列）：非 NULL = 增强语法。
+   * 正文格式，由源码派生。
    * 正文行缺失时按纯 Markdown 给 —— 内容为空，交给渲染器只会得到空白。
    */
   format: ContentFormat;
-  /** 写入时记录的语法版本，随正文一起通过 API 返回。 */
+  /** 按源码推导的语法版本，随正文一起通过 API 返回。 */
   syntaxVersion: string | null;
   /** Shared by API, member embeds and public embeds. */
   version: string;
@@ -60,7 +60,7 @@ export async function getClip(
       publicity: true,
       createdAt: true,
       author: { select: { username: true } },
-      content: { select: { content: true, syntaxVersion: true } },
+      content: { select: { content: true } },
     },
   });
 
@@ -71,6 +71,7 @@ export async function getClip(
     return { ok: false, reason: 'forbidden' };
   }
 
+  const metadata = sourceMetadata(clip.content?.content);
   return {
     ok: true,
     clip: {
@@ -80,11 +81,9 @@ export async function getClip(
       authorName: clip.author?.username ?? null,
       publicity: isPublic,
       content: clip.content?.content ?? '',
-      // 派生标签：正文行缺失 = 纯 Markdown（见 ClipDetail.format 的说明）。
-      format: contentFormatFromSyntaxVersion(clip.content?.syntaxVersion),
-      syntaxVersion: clip.content?.syntaxVersion ?? null,
+      ...metadata,
       version: createHash('sha256').update(JSON.stringify([
-        clip.content?.syntaxVersion ?? null,
+        metadata.syntaxVersion,
         clip.title, clip.content?.content ?? '',
       ])).digest('hex'),
       createdAt: clip.createdAt ?? null,

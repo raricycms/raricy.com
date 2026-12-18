@@ -10,7 +10,7 @@ import {
   contentWriteErrorCode,
   BLOG_VISIBILITIES,
 } from '@/lib/blog-service';
-import { contentFormatFromSyntaxVersion } from '@/lib/content-format';
+import { sourceMetadata } from '@/lib/reactive/detect-format';
 import type { BlogVisibility } from '@/lib/blog-service';
 import { setBlogIgnore } from '@/lib/admin-blog-service';
 import { categoryFullPath, apiOk, apiErr } from '@/lib/format';
@@ -36,6 +36,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   const blog = await getBlogDetail(id, { id: user.id, isCore: isCoreUser(user) });
   if (!blog) return apiErr(404, '文章不存在');
 
+  const metadata = sourceMetadata(blog.content?.content);
   return Response.json({
     code: 200,
     message: 'ok',
@@ -53,10 +54,10 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       category: blog.category?.name ?? null,
       category_path: blog.category ? categoryFullPath(blog.category) : null,
       content: blog.content?.content ?? '',
-      // 正文语言的派生标签：非 NULL 的 syntax_version = 增强语法。不再单独存库，
+      // 正文语言的派生标签：从正文推导。不再单独存库，
       // 也不能由调用方声明决定（写入口只校验那个已废弃的值合不合法）。
-      format: contentFormatFromSyntaxVersion(blog.content?.syntaxVersion),
-      syntax_version: blog.content?.syntaxVersion ?? null,
+      format: metadata.format,
+      syntax_version: metadata.syntaxVersion,
       // 逐篇渲染覆盖（NULL / legacy / reactive）。它不改变 format，仅决定兼容渲染路径。
       renderer_override: blog.rendererOverride ?? null,
       // 对外可见性。**必须下发**：PUT 是整体覆盖，调用方要能「读-改-写」（否则改一次

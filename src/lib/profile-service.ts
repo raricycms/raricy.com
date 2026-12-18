@@ -39,7 +39,6 @@
 
 import { prisma } from './db';
 import { buildBlogExcerpt } from './blog-excerpt';
-import { contentFormatFromSyntaxVersion } from './content-format';
 import { nowForDb, isoWithOffset } from './db-time';
 import { generateShortId } from './short-id';
 import { EXTERNAL_VISIBLE_BLOG_WHERE } from './blog-service';
@@ -203,7 +202,7 @@ async function resolveViews(
             blogId: { in: excerptBlogIds },
             blog: { is: { authorId: userId, ignore: false, ...EXTERNAL_VISIBLE_BLOG_WHERE } },
           },
-          select: { blogId: true, content: true, syntaxVersion: true },
+          select: { blogId: true, content: true },
         })
       : Promise.resolve([]),
   ]);
@@ -229,11 +228,7 @@ async function resolveViews(
             // description 冒充 —— 两者是不同的字段，混用会让「摘要」变成第二个来源。
             excerpt:
               block.h >= 2
-                ? buildBlogExcerpt(
-                    excerptMap.get(row.id)?.content ?? '',
-                    // 摘要分支由正文行派生：非 NULL 的 syntax_version = 增强语法。
-                    contentFormatFromSyntaxVersion(excerptMap.get(row.id)?.syntaxVersion),
-                  )
+                ? buildBlogExcerpt(excerptMap.get(row.id)?.content ?? '', 'auto')
                 : '',
             date: ymd(row.createdAt),
           };

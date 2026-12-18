@@ -257,7 +257,7 @@ Content-Type: application/json
 | `category_id` | number \| string | 否 | 栏目数字 ID（§6）；不传 = 未分类 |
 | `visibility` | string | 否 | 对外可见性三档（见下）；**不传 = `internal`（仅站内）** |
 | `allow_anonymous_comments` | boolean | 否 | 本文允不允许匿名评论（默认 `true`）。**必须是 JSON 布尔值**，传 `"false"` 会被 400 拒 |
-| `format` | string | 否 | **已废弃（兼容保留）**：仍接受 `markdown` / `reactive` 并校验白名单（未知值 `400`），但**不影响存储** —— 保存前一律按正文编译校验，识别出增强语法就记 `syntax_version`，纯 Markdown 记 `null`。编译失败返回 `400 ReactiveMD 正文无法编译，已拒绝发布`，不会落半份正文 |
+| `format` | string | 否 | **已废弃（兼容保留）**：仍接受 `markdown` / `reactive` 并校验白名单（未知值 `400`），但**不影响存储** —— 保存前一律按正文编译校验，只保存原文。编译失败返回 `400 ReactiveMD 正文无法编译，已拒绝发布`，不会落半份正文 |
 
 > `syntax_version` 与 `renderer_override` 是**只读**字段，不属于写请求的键集；
 > 传了会按未知字段 `400`。它们只在 `GET /api/blogs/:id` 的响应里出现。
@@ -381,7 +381,7 @@ Content-Type: application/json
 > 这个键的旧调用方改一次标题，就会把作者刻意关掉的匿名评论**重新打开**。
 >
 > ⚠️ `format` 现在的语义是「**不传也无所谓**」：它已废弃，传不传都不影响存储 ——
-> 正文语言由正文自己在保存时识别（含增强语法 → `syntax_version` 记版本）。旧调用方
+> 正文语言由正文自己在读取时识别。旧调用方
 > 整体覆盖时不会因为正文里少了/多了声明而把文章改坏。**存量 reactive 文章可以正常写入**
 > （服务端每次写入都重新做编译校验，不生成持久快照）；编译失败时返回
 > `400 ReactiveMD 正文无法编译，已拒绝发布`。
@@ -472,7 +472,7 @@ GET /api/blogs?page=1       # 列表
     "category_path": "技术 > 前端",   // 完整路径
     "content": "# 正文…",            // 正文**源码**（Markdown 或 ReactiveMD），绝不是 HTML
     "format": "markdown",             // **派生**字段：syntax_version 非 null 即 reactive
-    "syntax_version": null,           // 仅 reactive 有意义（语法版本，用于升级审计）
+    "syntax_version": null,           // 仅 reactive 有意义（显式声明或当前语法版本）
     "renderer_override": null,        // 历史字段：原样回显；兼容渲染已退役，不参与渲染选择
     "visibility": "internal",         // 对外可见性三档（§7.1）
     "allow_anonymous_comments": true  // 本文允不允许匿名评论（§7.1）

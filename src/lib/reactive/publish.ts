@@ -21,7 +21,7 @@ export class ReactivePublishError extends Error {
 export type ValidateContentResult =
   | {
       ok: true;
-      /** 写回正文行 `syntax_version` 的值：含增强语法 = 当前版本，纯 Markdown = null。 */
+      /** 编译识别结果：含增强语法 = 当前版本，纯 Markdown = null。 */
       syntaxVersion: string | null;
       /** 解析器实际认出的格式（日志 / 测试用，不落库）。 */
       detectedFormat: ContentFormat;

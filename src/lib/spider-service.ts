@@ -37,7 +37,7 @@
 import { prisma } from './db';
 import { serializeCommentBase, type CommentBaseDTO } from './comment-service';
 import { categoryFullPath, ymd } from './format';
-import { contentFormatFromSyntaxVersion } from './content-format';
+import { sourceMetadata } from './reactive/detect-format';
 import type { ContentFormat } from './content-format';
 import type { Prisma } from '@prisma/client';
 
@@ -135,12 +135,12 @@ export interface SpiderBlogMeta {
   category_path: string | null;
   is_featured: boolean;
   /**
-   * 正文**语言**的派生标签：'markdown' | 'reactive'（由 syntax_version 派生）。
+   * 正文**语言**的派生标签：'markdown' | 'reactive'（由正文派生）。
    * `content` 仍是**源码**，不新增 HTML 字段 —— 这是对外契约的一部分：
    * 消费方可以按 format 分支，但服务端渲染只看源码。
    */
   format: ContentFormat;
-  /** 仅 reactive 有意义（语法版本，用于升级审计）；不是渲染开关。 */
+  /** 仅 reactive 有意义（显式声明或当前语法版本）；不是渲染开关。 */
   syntax_version: string | null;
   content: string;
   liked: boolean;
@@ -175,12 +175,13 @@ export async function getSpiderBlog(blogId: string): Promise<SpiderBlogResult | 
       isFeatured: true,
       author: { select: { username: true } },
       category: { select: { name: true, parentId: true, parent: { select: { name: true } } } },
-      content: { select: { content: true, syntaxVersion: true } },
+      content: { select: { content: true } },
     },
   });
   if (!blog) return null;
 
   const content = blog.content?.content ?? '';
+  const metadata = sourceMetadata(blog.content?.content);
   const meta: SpiderBlogMeta = {
     id: blog.id,
     title: blog.title,
@@ -196,8 +197,8 @@ export async function getSpiderBlog(blogId: string): Promise<SpiderBlogResult | 
     category: blog.category?.name ?? null,
     category_path: blog.category ? categoryFullPath(blog.category) : null,
     is_featured: blog.isFeatured ?? false,
-    format: contentFormatFromSyntaxVersion(blog.content?.syntaxVersion),
-    syntax_version: blog.content?.syntaxVersion ?? null,
+    format: metadata.format,
+    syntax_version: metadata.syntaxVersion,
     content, // 对齐 get_blog_detail：blog_dict['content'] = content
     liked: false, // 公开 DTO：不随调用者变化（理由见 getSpiderBlog 的注释）
     user_fed: false, // 同 liked

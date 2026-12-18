@@ -244,8 +244,7 @@ DATABASE_URL="file:/绝对路径/instance/database/db.db" npm run migrate -- up
 `npm run migrate -- verify` 比对已应用迁移的 checksum 与当前文件，发现漂移会报错。
 对**没有 `_raricy_migrations`** 的库（例如 `prisma db push` 生成的测试库），`verify`
 会明确报「跟踪表不存在」并非零退出 —— 它不会把「从未应用过迁移」说成 checksum 一致。
-`status` / `verify` 是只读的；`up` 只应用手写 SQL，不执行 RMD 正文检查、快照
-回填或公开索引重建。旧源码升级与索引修复是独立运维操作，见下文发布顺序。
+`status` / `verify` 是只读的；`up` 按顺序执行迁移。迁移 49 在删列前升级旧版 RMD 正文，见下文发布顺序。
 
 #### 迁移 43（pending 申诉唯一索引）的上线前预检
 
@@ -710,38 +709,23 @@ journalctl -u raricy-next -f      # 观察启动日志
 Markdown 与 Reactive 正文都由 RMD 按需编译并输出首屏，浏览器接管交互。数据库保存
 原文，不保存编译树；缓存未命中或进程重启会重新编译，不需要快照回填。
 
-`reactive-md` 0.10+（含 0.11）拒绝显式声明 `local-draft-3` 的正文。0.7 迁移把该声明写进了
-生产正文，所以**升级依赖到 0.10 或更高版本时必须先停写、备份并迁移正文，再构建 / 重启**：
+迁移 49 将博客和剪贴板的 draft-2、draft-3 正文升级到 draft-4，更新或补齐前导声明，
+并删除两张表的 `syntax_version` 列。普通 Markdown 保持原样。新写入的正文保留作者源码。
+旧程序依赖这两列，**先停写并做一致备份，升级后回滚须同时恢复旧程序和备份**。
 
 ```bash
-# 1) 停写 + 一致备份；回滚 = 恢复这份备份
 npm ci --include=dev
 npx prisma generate
 DATABASE_URL="file:/绝对路径/db.db" npm run migrate -- up
-
-# 2) 正文迁移：先只读报告，确认无 blockers 再加 --apply
-DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v010
-DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v010 -- --apply
-
-# 3) 构建并重启（停写与一致备份流程同上）
+DATABASE_URL="file:/绝对路径/db.db" npm run migrate -- verify
 npm run build
-# 重启后核对
-DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v010   # alreadyApplied: true
-DATABASE_URL="file:/绝对路径/db.db" npm run migrate -- status
+# 按原服务配置重启
 ```
 
-- `reactive:migrate-v07` 只在仍有 `syntax_version = local-draft-2` 的行时需要；0.7
-  迁移标记已存在时命令会以非零退出结束，跳过即可。它会把 draft-2 直接迁到当前
-  版本，随后仍跑一次 v010 记录完成标记。
-- 任一 blocker 都会让**整批**停止，不是只跳过该篇。按输出里的 kind/id 修复
-  （作者重新保存、处理新激活的 `<else>` / `<dataset>`，或修正
-  `syntax_version` 为 NULL 却带版本声明的行），重跑只读报告；全部通过再 `--apply`。
-- 代码围栏、缩进代码、`<pre>` 与 `<cattca>` raw body 里的声明 / 标签字面量不算
-  正文，不会误阻塞。
-- 迁移与一次性标记在同一事务提交；备份恢复是唯一回滚路径。迁移后若公开搜索索引
-  与正文不一致，用 `npm run search:rebuild` 重建。
-- `migrate -- up` 只执行 SQL。单篇 RMD 无法编译不影响该命令的成功，也不应成为重启前
-  的隐式全站门禁。`status` / `verify` 可用于只读核对结构迁移历史。
+- 迁移 49 的正文处理、删列与迁移记录在同一事务完成。只用上述入口，勿单独执行该 SQL。
+- 若版本冲突、新激活标签（如 `<else>` 或 `<dataset>`）或动态约束阻塞迁移，
+  本次 49 回滚。按输出的表、记录 ID 和诊断码核对原文，修复后重跑 `up`。更早完成的迁移仍保留。
+- 重复执行会跳过已记账的迁移。公开正文变化会撤销对应旧索引，按下节重建。
 
 历史 `reactive_snapshots` 表**已随迁移 `42_retire_residual` 删除**（停服迁移：升级前先确认
 该表为 0 行或备份，删除不可逆）；已应用迁移与历史 SQL / checksum 不动、不篡改。

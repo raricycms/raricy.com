@@ -28,12 +28,12 @@ const APPEAL_PENDING_SQL_REL = path.join(
   '43_appeal_pending_unique',
   'migration.sql'
 );
-// 46 把 format 列退役后，39 那条 content 失效触发器引用了不存在的列；测试库要在
+// 49 退役版本列后，39 那条 content 失效触发器引用了不存在的列；测试库要在
 // 装完 39 之后再套一次替换（与真实迁移执行的是同一条语句）。
 const SEARCH_TRIGGER_FIX_SQL_REL = path.join(
   'prisma',
   'migrations',
-  '46_drop_content_format',
+  '49_rmd_source',
   'search-triggers.sql'
 );
 // 48 重建了 38 的活动正文条件唯一索引（不再把 retired 纳入去重）。

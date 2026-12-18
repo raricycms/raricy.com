@@ -60,7 +60,7 @@ export async function POST(req: Request) {
   }
 
   // 已废弃的 `format` 只校验白名单（拼错的值照旧 400），不参与存储：
-  // 正文格式由正文自己决定，服务端编译后写 syntax_version。
+  // 正文格式由正文自己决定，服务端编译校验。
   const requestedFormat = checkRequestedClipFormat(data.format);
   if (!requestedFormat.ok) {
     return apiErr(400, clipContentWriteMessage(requestedFormat.reason), {
