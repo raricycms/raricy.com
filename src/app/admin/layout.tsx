@@ -18,7 +18,7 @@ import AdminShell from '@/app/components/AdminShell';
 //
 // 段内真正要管理权的页面各自把门（URL 猜得到，链接藏起来不等于挡住）：
 //   · /admin、/admin/blogs     → requireAdmin()（在各自 page.tsx 里）
-//   · /admin/oauth             → isOwner()（在 page.tsx 里）
+//   · /admin/oauth             → requireAdmin()（在 page.tsx 里）
 //   · broadcast/categories/appeals → 各自的 layout.tsx 里 requireOwner()
 // 新增段内路由时请照抄其中一档，别默认继承。
 //

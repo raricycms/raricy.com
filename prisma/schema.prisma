@@ -1028,6 +1028,8 @@ model OAuthApplication {
   createdById      String    @map("created_by_id")
   createdAt        DateTime? @map("created_at")
   disabledAt       DateTime? @map("disabled_at")
+  // 只有开发者自行暂停的应用才允许通过自助入口恢复。
+  pausedByCreator  Boolean   @default(false) @map("paused_by_creator")
 
   createdBy         User                      @relation("OAuthAppOwner", fields: [createdById], references: [id])
   authorizationCodes OAuthAuthorizationCode[]

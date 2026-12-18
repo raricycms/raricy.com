@@ -469,6 +469,14 @@ export default function SettingsPage() {
 
       </section>
       <section className="settings-section" id="developer" aria-labelledby="developer-heading"><h2 className="settings-section__title" id="developer-heading">开发接入</h2>
+      <div className="settings-card">
+        <div className="settings-card__header">
+          <span className="icon icon-github"></span>
+          <h3 className="settings-card__title">OAuth 应用</h3>
+        </div>
+        <p className="settings-card__desc">核心成员可以注册第三方应用，让用户授权读取自己的 ID、用户名和头像。</p>
+        <Link href="/settings/developer" className="settings-btn">开发者中心</Link>
+      </div>
       {/* ====== Section 5: 鱼干接口（机器人接入） ====== */}
       <div className="settings-card">
         <div className="settings-card__header">

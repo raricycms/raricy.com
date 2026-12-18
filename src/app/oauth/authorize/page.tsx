@@ -3,6 +3,7 @@ import { LockKeyhole } from 'lucide-react';
 import { getCurrentUser, isOwner } from '@/lib/auth';
 import { prisma } from '@/lib/db';
 import {
+  appUrl,
   normalizeScopes,
   parseRedirectUris,
   SUPPORTED_SCOPES,
@@ -92,6 +93,7 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
     select: {
       id: true,
       name: true,
+      createdBy: { select: { username: true } },
       description: true,
       homepageUrl: true,
       redirectUris: true,
@@ -123,7 +125,8 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
       </ErrorCard>
     );
   }
-  if (!allowed.includes(redirectUri)) {
+  const callback = appUrl(redirectUri, true);
+  if (!callback || !allowed.includes(redirectUri)) {
     return (
       <ErrorCard title="回调地址未注册">
         该应用未注册回调地址 <code>{redirectUri}</code>。
@@ -176,29 +179,19 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
           <h1 className="fd-settings-card__title">授权应用访问你的账号</h1>
         </header>
 
-        <p className="fd-settings-card__desc">
-          <strong>{app.name}</strong>
-          {app.homepageUrl && (
-            <>
-              {' '}
-              （
-              <a
-                href={app.homepageUrl}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ color: 'var(--fd-accent)' }}
-              >
-                {app.homepageUrl}
-              </a>
-              ）
-            </>
+        <div style={{ overflowWrap: 'anywhere' }}>
+          <p className="fd-settings-card__desc">
+            第三方应用 <strong><bdi>{app.name}</bdi></strong> 申请访问你的 raricy 账号。
+          </p>
+          <p>开发者　<bdi>{app.createdBy.username}</bdi></p>
+          <p>授权后将跳转至 <strong dir="ltr">{callback.origin}</strong></p>
+          {app.homepageUrl && appUrl(app.homepageUrl) && (
+            <p>应用主页　<a href={app.homepageUrl} target="_blank" rel="noopener noreferrer nofollow ugc">
+              <bdi>{app.homepageUrl}</bdi>
+            </a></p>
           )}
-          {' '}申请访问你的 raricy 账号。
-        </p>
-
-        {app.description && (
-          <p className="u-color-ink-2 u-text-sm u-mb-4">{app.description}</p>
-        )}
+          {app.description && <p className="u-color-ink-2 u-text-sm">开发者说明　<bdi>{app.description}</bdi></p>}
+        </div>
 
         <div
           className="fd-card fd-card--padded-md"
@@ -247,7 +240,6 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
           redirectUri={redirectUri}
           state={state}
           scope={scopes.join(' ')}
-          appName={app.name}
         />
       </section>
     </div>

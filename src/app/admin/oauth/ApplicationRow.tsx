@@ -3,32 +3,22 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
-// 已注册应用的一行。
-//
-// 【修掉的债】根节点此前是 `.management-card`，而页面又把它套在另一个
-// `.management-card` 里 —— 卡中卡：双 30px 内距、两层同色，去掉描边后边界彻底
-// 消失（外壳责任规则见 docs/frontend-styles.md §8.2）。现在页面给 `.admin-panel` 外壳，
-// 行自己只用 `.admin-app-row`（内容底色 + 20px 圆角）。
-// 接口调用、`window.confirm` 文案、错误提示与「禁用 / 启用」按钮的文案都照旧
-// —— 无障碍名必须是这两个词本身（安全相关用例按它定位）。
-// 状态徽标从 oauth-badge 换成共享 `.admin-chip`（启用中 / 已禁用）。
-
-interface App {
-  id: string;
-  clientId: string;
-  name: string;
-  description: string | null;
-  homepageUrl: string | null;
-  redirectUris: string[];
-  createdAt: string | null;
-  disabledAt: string | null;
-}
+import type { appDetails } from '@/lib/oauth';
+import ApplicationCreateForm from './ApplicationCreateForm';
 
 interface Props {
-  app: App;
+  app: ReturnType<typeof appDetails>;
+  creator?: string;
+  mode: 'self' | 'owner' | 'moderator' | 'readonly';
 }
 
-export default function ApplicationRow({ app }: Props) {
+export default function ApplicationRow({ app, creator, mode }: Props) {
+  const [editing, setEditing] = useState(false);
+  const locked = !!app.disabledAt && !app.pausedByCreator;
+  const editable = mode === 'owner' || (mode === 'self' && !locked);
+  const canToggle = editable || (mode === 'moderator' && !locked);
+  const willDisable = mode === 'moderator' || !app.disabledAt;
+  const endpoint = mode === 'self' ? '/api/oauth/applications' : '/api/admin/oauth/applications';
   const router = useRouter();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -43,15 +33,14 @@ export default function ApplicationRow({ app }: Props) {
     }
   };
 
-  const toggle = async () => {
-    const will = !app.disabledAt;
+  const toggle = async (will: boolean) => {
     if (!window.confirm(`${will ? '禁用' : '启用'}「${app.name}」？${
       will ? '\n禁用后该应用的所有现有 token 也会被拒绝。' : ''
     }`)) return;
     setBusy(true);
     setError(null);
     try {
-      const res = await fetch(`/api/admin/oauth/applications/${encodeURIComponent(app.id)}`, {
+      const res = await fetch(`${endpoint}/${encodeURIComponent(app.id)}`, {
         method: 'PATCH',
         credentials: 'include',
         headers: { 'Content-Type': 'application/json' },
@@ -68,28 +57,39 @@ export default function ApplicationRow({ app }: Props) {
   };
 
   return (
-    <article className="admin-app-row">
+    <article className="admin-app-row" data-app-id={app.id}>
       <div className="admin-app-row__head">
         <div className="admin-app-row__title-row">
           <h3 className="admin-app-row__title">{app.name}</h3>
           {app.disabledAt ? (
-            <span className="admin-chip admin-chip--warning">已禁用</span>
+            <span className="admin-chip admin-chip--warning">{locked ? '后台已停用' : '已暂停'}</span>
           ) : (
             <span className="admin-chip admin-chip--success">启用中</span>
           )}
         </div>
-        <button
-          type="button"
-          className="btn btn-secondary admin-app-row__toggle"
-          onClick={toggle}
-          disabled={busy}
-          aria-busy={busy}
-        >
-          {app.disabledAt ? '启用' : '禁用'}
-        </button>
+        {!editing && canToggle && (
+          <div className="admin-app-row__actions">
+            {editable && (
+              <button type="button" className="btn btn-secondary admin-app-row__toggle"
+                onClick={() => setEditing(true)} disabled={busy}>编辑</button>
+            )}
+            {mode === 'owner' && app.pausedByCreator && (
+              <button type="button" className="btn btn-secondary admin-app-row__toggle"
+                onClick={() => toggle(true)} disabled={busy}>后台停用</button>
+            )}
+            <button type="button" className="btn btn-secondary admin-app-row__toggle"
+              onClick={() => toggle(willDisable)} disabled={busy} aria-busy={busy}>
+              {willDisable ? '禁用' : '启用'}
+            </button>
+          </div>
+        )}
       </div>
 
+      {editing && editable && (
+        <ApplicationCreateForm admin={mode === 'owner'} app={app} onClose={() => setEditing(false)} />
+      )}
       <div className="admin-app-row__body">
+        {creator && <p className="admin-app-row__desc">开发者　<bdi>{creator}</bdi></p>}
         {app.description && <p className="admin-app-row__desc">{app.description}</p>}
 
         {app.homepageUrl && (

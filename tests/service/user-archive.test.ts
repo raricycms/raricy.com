@@ -133,6 +133,10 @@ describe('CLI 专用账号归档', () => {
     const dead = await makeBlog({ authorId: user.id, ignore: true });
     await toggleLike(live.id, user.id);
     const app = await createOAuthApplication({ name: 'archive-test', redirectUris: ['https://example.com/callback'] }, owner.id);
+    const paused = await prisma.oAuthApplication.create({ data: {
+      id: 'archive-paused', name: 'paused', clientId: 'archive-paused', clientSecretHash: 'fixture',
+      createdById: user.id, redirectUris: '[]', disabledAt: nowForDb(), pausedByCreator: true,
+    } });
     const oauth = await createAccessToken(app.application.id, user.id, ['profile']);
     const token = await mintFishToken(user.id);
     await sendNotification({ recipientId: reader.id, actorId: user.id, action: '文章点赞', objectType: 'blog', objectId: live.id, detail: '原文快照' });
@@ -149,6 +153,8 @@ describe('CLI 专用账号归档', () => {
     })).toBe(false);
     expect(await getUnreadCount(reader.id)).toBe(0);
     expect((await runAsBackendOps(() => unarchiveUser({ ...input, reason: '复核后恢复' }))).ok).toBe(true);
+    expect(await prisma.oAuthApplication.findUniqueOrThrow({ where: { id: paused.id } }))
+      .toMatchObject({ pausedByCreator: false, disabledAt: expect.any(Date) });
     expect((await prisma.user.findUniqueOrThrow({ where: { id: user.id } })).driedFish).toBe(0);
     expect(await getBlogDetail(live.id, { id: reader.id, isCore: true })).not.toBeNull();
     expect(await getBlogDetail(dead.id, { id: reader.id, isCore: true })).toBeNull();

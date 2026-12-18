@@ -27,8 +27,10 @@ raricy.com 作为 **OAuth 2.0 Authorization Server**，让外部第三方应用�
 | `/api/oauth/revoke` | POST | 原始 token（body 或 Bearer） | 仅吊销该 token（RFC 7009），不读取会话 |
 | `/api/oauth/connections` | GET | raricy session | 当前用户已绑定的应用列表（**一应用一行**） |
 | `/api/oauth/connections/[applicationId]` | DELETE | raricy session | 解除与该应用的绑定（撤销全部令牌与未兑换授权码） |
-| `/api/admin/oauth/applications` | GET / POST | owner | 列出 / 创建应用 |
-| `/api/admin/oauth/applications/[id]` | PATCH / DELETE | owner | 更新 / 软禁用 |
+| `/api/oauth/applications` | GET / POST | core+ | 列出本人应用 / 自助注册 |
+| `/api/oauth/applications/[id]` | PATCH / DELETE | core+ 本人 | 更新配置或切换启停 / 暂停 |
+| `/api/admin/oauth/applications` | GET / POST | admin+ / owner | 列出全站应用 / 后台创建 |
+| `/api/admin/oauth/applications/[id]` | PATCH / DELETE | admin+ | 管理员仅可停用，站长可编辑和恢复 |
 
 ### 2.1 绑定列表的粒度是「应用」，不是「令牌」
 
@@ -53,7 +55,18 @@ v1 不发放 refresh_token，因此**每次走完授权流程都会新签一条 
 
 ## 3. 注册流程
 
-应用必须由站长登记。两种方式：
+### 成员自助注册
+
+进入「账号设置 → 开发接入 → 开发者中心」（`/settings/developer`）。注册满 7 天、未被禁言的核心成员和管理员可创建应用，**创建后立即生效，无需审核**。每人最多 3 个，暂停或被后台停用仍占名额。站长不受账号年龄与数量限制。
+
+1. 填写应用名（最多 80 个字符），可选填说明（最多 500 个字符）和 HTTPS 主页。
+2. 每行填写一个回调地址，最多 10 个。正式地址使用 HTTPS，本机调试也可使用 HTTP 的 `localhost`、`127.0.0.1` 或 `[::1]`。不得带账号密码、通配主机或 URL 片段。授权和换取令牌时地址须与登记值完全一致。
+3. 创建后立即保存 `client_id` 和仅展示一次的 `client_secret`。密钥仅保存在应用服务端。
+4. 用下方集成示例发起授权。授权页会显示开发者用户名、实际回调来源和申请的权限。用户确认后应用才可读取其基础资料。
+
+开发者可编辑、暂停和恢复自己的应用。禁言期间只能查看，失去核心成员资格后无法进入开发者中心。管理员可在 `/admin/oauth` 查看全站应用并停用违规应用。后台停用后仅站长能恢复，开发者不能自行解除。停用或暂停会撤销已有令牌和未兑换的授权码，恢复后需重新授权。
+
+以下两种方式供站长使用。
 
 ### 3a. CLI（推荐自动化 / 脚本场景）
 
@@ -68,7 +81,7 @@ npm run cli -- oauth create-app "cattca-game" \
 #   client_secret: XyZ_987...   ← 仅此一次
 ```
 
-### 3b. 管理页（人工 / 临时调整）
+### 3b. 站长后台注册
 
 1. 用站长账号登录
 2. 访问 `/admin/oauth`
@@ -144,7 +157,7 @@ curl -sS -X POST -H "Authorization: Bearer $ACCESS_TOKEN" \
 | `redirect_uri` 一致性 | token 端再次校验与授权时一致（防 code 截获重定向） |
 | Token 比较时序 | 用 SQL PK 存在性查询；`client_secret` 走 `timingSafeEqual` |
 | CSRF | `/api/oauth/authorize` 保留；`/token` `/userinfo` `/revoke` 豁免（client_secret 或 token 自身鉴权，绝不使用 cookie） |
-| 限频 | authorize 30/min/user · token 60/min/clientId · userinfo 600/min/user |
+| 限频 | register 6/min/user · authorize 30/min/user · token 60/min/clientId · userinfo 600/min/user |
 | 日志 | 原始 token / code / secret **永不**写入日志 |
 
 `SECRET_KEY` 轮换**不影响** `client_secret`（scrypt 自带盐），但需注意：轮换 SECRET_KEY 不会让存量 client_secret 失效，也不影响 OAuth 服务。
@@ -156,16 +169,15 @@ curl -sS -X POST -H "Authorization: Bearer $ACCESS_TOKEN" \
 复用 `src/lib/rate-limit.ts` 的进程内桶（单进程语义；桶随清扫落盘，**重启不重置窗口**）。
 多实例部署时建议改 Redis。
 
-> ⚠️ **配额值不在 `src/lib/rate-limit.ts` 的 `RULES` 里** —— 下表这三条都写在各自的
-> route 里：`authorize` / `userinfo` 内联调用 `rateLimit()` 并就地传 `{ limit, windowMs }`；
+> ⚠️ **配额值不在 `src/lib/rate-limit.ts` 的 `RULES` 里** —— 下表四条分别写在对应的
+> 路由或共享处理函数里。`applications/_handlers.ts` 限制网页注册请求，`authorize` / `userinfo` 内联调用 `rateLimit()` 并就地传 `{ limit, windowMs }`；
 > **`token` 例外** —— 它走 `src/lib/password-budget.ts` 的 `allowPasswordAttempt`，60/分钟
 > 是 route 传进去的 rule，最终落在 `password:oauth:<clientId>` 桶，并与
-> `password:ip`（120/分钟）、`password:global`（240/分钟）共用。改 OAuth 限频要去这三个
-> route 改，翻 `RULES` 是找不到的；反过来，做全站限频审计时也别漏掉它们。
-> 其余所有接口的配额才在 `RULES`。
+> `password:ip`（120/分钟）、`password:global`（240/分钟）共用。调整时需同步检查相关入口。
 
 | Key 格式 | 限制 |
 |----------|------|
+| `oauth:register:${userId}` | 6 / 分钟（自助与后台共享） |
 | `oauth:authorize:${userId}` | 30 / 分钟 |
 | `password:oauth:${clientId}` | 60 / 分钟 |
 | `oauth:userinfo:${userId}` | 600 / 分钟 |
@@ -186,7 +198,6 @@ curl -sS -X POST -H "Authorization: Bearer $ACCESS_TOKEN" \
 | 仅 `profile` scope | 加 `email` / `notifications` 等读 scope；写 scope 需配合更严的 consent UI |
 | 无 refresh_token | 加 `grant_type=refresh_token`（v1 用 revocation + 长 TTL 兜底） |
 | 软禁用（`disabledAt`） | 硬删除（FK CASCADE 已就位） |
-| 站长手工注册 | 自助申请 + admin 审批流 |
 | 站内吊销走 settings 页 | `/api/oauth/revoke` 供外部调用方以 token 自身作凭证吊销 |
 | 仅 HTTP / HTTPS redirect | 加自定义 scheme 支持（mobile app） |
 | 单站点 cookie | 加 PKCE（RFC 7636）防 code 截获 + 适配 SPA / mobile |

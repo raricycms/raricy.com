@@ -1,5 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
-// OAuth 应用管理（/admin/oauth）
+// OAuth 应用管理与成员开发者中心
 //
 // 页面由两张 `.admin-panel` 组成（创建表单 + 已注册应用），行卡 `.admin-app-row`
 // 用内容底色 + 20px 圆角 —— 这就是「卡中卡」那笔债的正解：组件根不再复用页面级
@@ -67,6 +67,11 @@
   align-items: center;
   justify-content: space-between;
   gap: 10px 14px;
+}
+
+.admin-app-row__actions {
+  display: flex;
+  gap: 8px;
 }
 
 .admin-app-row__title-row {
@@ -188,7 +193,8 @@
 }
 
 // ---- 创建成功弹窗（公共 oauth-modal 的管理端覆写）----
-.admin-content {
+.admin-content,
+.oauth-developer {
   .oauth-modal__row code {
     overflow-wrap: anywhere;
     word-break: break-all;
@@ -248,8 +254,12 @@ svg.admin-oauth-modal__warn {
     min-width: 0;
   }
 
-  .admin-app-row__toggle {
+  .admin-app-row__actions {
     width: 100%;
+  }
+
+  .admin-app-row__toggle {
+    flex: 1;
   }
 }
 

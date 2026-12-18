@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33151（含空行）
+- 合计行数：33233（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -122,7 +122,7 @@
 | `motion.ts` | 5 | 2 | 脚本侧要用的两档时长：样式在 src/styles-scss/abstracts/_variables.scss |
 | `navigation-back.ts` | 48 | 4 | 文章页「返回上页」的落点判据（纯函数，**零依赖**） |
 | `notification-service.ts` | 332 | 14 | 通知业务逻辑 |
-| `oauth.ts` | 651 | 45 | OAuth 2.0 Authorization Code 核心库（raricy 作为 IdP） |
+| `oauth.ts` | 729 | 51 | OAuth 2.0 Authorization Code 核心库（raricy 作为 IdP） |
 | `page-window.ts` | 20 | 1 | 分页页码窗口（window-of-3）：始终显示首尾页，当前页 ±window 的页码照常显示， |
 | `pagination.ts` | 27 | 2 | 分页参数的**唯一归一入口**（R3-412 / C11） |
 | `password-budget.ts` | 15 | 1 | 网络入口的密码计算预算：会话付款、登录、改密、签发凭据共用用户 ID 桶， |
@@ -156,7 +156,7 @@
 | `topbar-bus.ts` | 177 | 7 | 顶栏指示器 SSE 的进程内订阅注册表（服务端专用） |
 | `turnstile.ts` | 129 | 2 | Cloudflare Turnstile 服务端校验。 |
 | `upload-quota.ts` | 34 | 3 | 网络上传落库时的存储配额拒绝；路由映射为现有的 400 文案。 |
-| `user-archive-service.ts` | 107 | 2 | 归档/恢复仅限后台 CLI。状态、清余额、撤赞、撤凭据与审计必须一次提交。 |
+| `user-archive-service.ts` | 111 | 2 | 归档/恢复仅限后台 CLI。状态、清余额、撤赞、撤凭据与审计必须一次提交。 |
 | `user-refs.ts` | 288 | 12 | 用户名片引用语法 [@用户/<用户名>] 的**纯逻辑**（零依赖，可直接单测） |
 | `user-service.ts` | 334 | 7 | 用户公开资料 / 本人资料更新。 |
 | `vote-service.ts` | 323 | 14 | 投票业务逻辑 |

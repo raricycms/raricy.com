@@ -3,6 +3,7 @@ import { prisma } from '@/lib/db';
 import { apiErr } from '@/lib/format';
 import { rateLimit } from '@/lib/rate-limit';
 import {
+  appUrl,
   createAuthorizationCode,
   normalizeScopes,
   parseRedirectUris,
@@ -79,7 +80,7 @@ export async function POST(req: Request) {
   } catch {
     return apiErr(500, '应用 redirect_uris 配置损坏');
   }
-  if (!allowed.includes(redirectUri)) return apiErr(422, 'redirect_uri 未注册');
+  if (!appUrl(redirectUri, true) || !allowed.includes(redirectUri)) return apiErr(422, 'redirect_uri 未注册');
 
   // scope 规范化（白名单内才接受）
   const scopes = normalizeScopes(scopeRaw || 'profile');

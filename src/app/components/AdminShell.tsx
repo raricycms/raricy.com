@@ -26,6 +26,7 @@ export default function AdminShell({
           { href: '/admin/blogs', label: '文章管理', icon: 'doc' },
           { href: '/admin/daily-quotes', label: '一言审核', icon: 'doc' },
           { href: '/admin/invites', label: '邀请码管理', icon: 'key' },
+          { href: '/admin/oauth', label: 'OAuth 应用', icon: 'key' },
           { href: '/admin/logs', label: '日志检索', icon: 'list' },
         ] as AdminNavItem[])
       : []),
@@ -37,7 +38,6 @@ export default function AdminShell({
           { href: '/admin/broadcast', label: '通知发送', icon: 'megaphone' },
           { href: '/admin/categories', label: '栏目管理', icon: 'folder' },
           { href: '/admin/appeals', label: '申诉管理', icon: 'scale' },
-          { href: '/admin/oauth', label: 'OAuth 应用', icon: 'key' },
         ] as AdminNavItem[])
       : []),
     ...(isCoreUser(user)

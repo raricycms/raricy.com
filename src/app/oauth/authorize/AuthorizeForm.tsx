@@ -7,7 +7,6 @@ interface Props {
   redirectUri: string;
   state: string;
   scope: string;
-  appName: string;
 }
 
 // 「授权 / 取消」按钮组件。
@@ -19,7 +18,7 @@ interface Props {
 // fetch 即便默认 follow redirect，也只会在内部接力请求，document 不会
 // 做顶层导航——用户会留在 /oauth/authorize，最终又得靠 window.location.href
 // 兜底，那时候就拿不到 code 了。
-export default function AuthorizeForm({ clientId, redirectUri, state, scope, appName }: Props) {
+export default function AuthorizeForm({ clientId, redirectUri, state, scope }: Props) {
   const [submitting, setSubmitting] = useState<'approve' | 'deny' | null>(null);
   const [error, setError] = useState<string | null>(null);
 
@@ -68,7 +67,7 @@ export default function AuthorizeForm({ clientId, redirectUri, state, scope, app
         onClick={approve}
         disabled={submitting !== null}
       >
-        {submitting === 'approve' ? '授权中…' : `授权 ${appName}`}
+        {submitting === 'approve' ? '授权中…' : '授权'}
       </button>
       <button
         type="button"

@@ -15,6 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { createHash, randomBytes } from 'node:crypto';
+import { hasAdminRights, isCoreUser, isCurrentlyBanned, isOwner, type SafeUser } from './auth';
 import { prisma } from './db';
 import { nowForDb } from './db-time';
 import { hashPassword, verifyPassword, PasswordWorkBusyError } from './password';
@@ -379,7 +380,7 @@ export async function touchAccessTokenUsage(rawToken: string): Promise<void> {
   }
 }
 
-// ── 应用 CRUD（owner 路径） ───────────────────────────────────────────────────
+// ── 应用注册与管理 ───────────────────────────────────────────────────
 
 export interface CreateAppInput {
   name: string;
@@ -391,87 +392,164 @@ export interface CreateAppInput {
 export interface CreatedApp {
   application: OAuthApplication;
   clientId: string;
-  clientSecret: string; // 仅此次返回，调用方负责展示给 owner
+  clientSecret: string; // 仅此次返回，调用方负责展示给创建者
 }
 
+export const APP_LIMIT = 3;
+type Actor = Pick<SafeUser, 'id' | 'role' | 'sessionVersion' | 'archivedAt' | 'isBanned' | 'banUntil' | 'createdAt'>;
+export type AppAccess = { actor: Actor; mode: 'self' | 'admin' };
+
+export class AppError extends Error {
+  constructor(message: string, readonly status = 400) { super(message); }
+}
+
+export function registrationBlock(actor: Actor, count: number) {
+  if (isCurrentlyBanned(actor)) return new AppError('禁言期间无法注册应用', 403);
+  if (isOwner(actor)) return null;
+  if (!actor.createdAt || nowForDb().getTime() - actor.createdAt.getTime() < 7 * 86_400_000) {
+    return new AppError('账号注册满 7 天后可创建应用', 403);
+  }
+  return count >= APP_LIMIT ? new AppError('每人最多创建 3 个应用，停用仍占名额', 429) : null;
+}
+
+// 严格按原文保存与匹配，URL 解析只用于检查协议、主机和展示目标。
+export function appUrl(raw: string, callback = false): URL | null {
+  if (typeof raw !== 'string' || raw.length > MAX_REDIRECT_URI_LEN ||
+      !/^https?:\/\/[^/\\?#]/i.test(raw) || /[\s\\\x00-\x1f\x7f]/.test(raw) ||
+      raw.split('/')[2].includes('@') || (callback && raw.includes('#'))) return null;
+  try {
+    const url = new URL(raw);
+    if (url.hostname.includes('*') || url.username || url.password) return null;
+    if (url.protocol === 'https:') return url;
+    return callback && ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) ? url : null;
+  } catch {
+    return null;
+  }
+}
+
+export interface UpdateAppPatch extends Partial<CreateAppInput> {
+  disabled?: boolean;
+}
+
+function appFields(input: UpdateAppPatch) {
+  const data: { name?: string; description?: string | null; homepageUrl?: string | null; redirectUris?: string } = {};
+  if (input.name !== undefined) {
+    if (typeof input.name !== 'string' || !input.name.trim() || input.name.length > 80) {
+      throw new AppError('应用名应为 1 至 80 个字符');
+    }
+    data.name = input.name.trim();
+  }
+  if (input.description !== undefined) {
+    if (input.description !== null && (typeof input.description !== 'string' || input.description.length > 500)) {
+      throw new AppError('说明最多 500 个字符');
+    }
+    data.description = input.description?.trim() || null;
+  }
+  if (input.homepageUrl !== undefined) {
+    if (input.homepageUrl !== null && input.homepageUrl !== '' && !appUrl(input.homepageUrl)) {
+      throw new AppError('主页必须是有效的 HTTPS 地址');
+    }
+    data.homepageUrl = input.homepageUrl || null;
+  }
+  if (input.redirectUris !== undefined) {
+    const uris = input.redirectUris;
+    if (!Array.isArray(uris) || !uris.length || uris.length > 10 || uris.some(u => !appUrl(u, true))) {
+      throw new AppError('请填写 1 至 10 个无片段的 HTTPS 回调地址，仅本机回调可用 HTTP');
+    }
+    data.redirectUris = JSON.stringify([...new Set(uris)]);
+  }
+  return data;
+}
+
+async function currentActor(tx: Prisma.TransactionClient, access: AppAccess) {
+  const actor = await tx.user.findUnique({
+    where: { id: access.actor.id },
+    select: { id: true, role: true, sessionVersion: true, archivedAt: true, isBanned: true, banUntil: true, createdAt: true },
+  });
+  if (!actor || actor.sessionVersion !== access.actor.sessionVersion) throw new AppError('请重新登录', 401);
+  if (!isCoreUser(actor) || isCurrentlyBanned(actor) || (access.mode === 'admin' && !hasAdminRights(actor))) {
+    throw new AppError('无权操作应用', 403);
+  }
+  return actor;
+}
+
+// CLI 使用已核验的站长 ID。网页传入会话，写入事务内复核资格和名额。
 export async function createOAuthApplication(
   input: CreateAppInput,
-  createdById: string
+  creator: string | AppAccess
 ): Promise<CreatedApp> {
-  if (!input.name || !input.name.trim()) throw new Error('name 不能为空');
-  if (!Array.isArray(input.redirectUris) || input.redirectUris.length === 0) {
-    throw new Error('至少需要一个 redirect_uri');
-  }
-  for (const u of input.redirectUris) {
-    if (typeof u !== 'string' || !u) throw new Error('redirect_uri 必须是非空字符串');
-    if (u.length > MAX_REDIRECT_URI_LEN) throw new Error('redirect_uri 过长');
-  }
-
+  const { name, description, homepageUrl, redirectUris } = appFields(input);
+  if (!name || !redirectUris) throw new AppError('请填写应用名和回调地址');
   const clientId = generateClientId();
   const clientSecret = generateClientSecret();
   const clientSecretHash = await hashPassword(clientSecret);
-
-  const id = generateShortId(12);
-  const now = nowForDb();
-
-  const application = await prisma.oAuthApplication.create({
-    data: {
-      id,
-      clientId,
-      clientSecretHash,
-      name: input.name.trim(),
-      description: input.description?.trim() || null,
-      homepageUrl: input.homepageUrl?.trim() || null,
-      redirectUris: JSON.stringify(input.redirectUris),
-      createdById,
-      createdAt: now,
-    },
+  const application = await prisma.$transaction(async (tx) => {
+    const createdById = typeof creator === 'string' ? creator : creator.actor.id;
+    if (typeof creator !== 'string') {
+      const actor = await currentActor(tx, creator);
+      if (creator.mode === 'admin' && !isOwner(actor)) throw new AppError('仅站长可在后台创建应用', 403);
+      const block = registrationBlock(actor, await tx.oAuthApplication.count({ where: { createdById } }));
+      if (block) throw block;
+    }
+    return tx.oAuthApplication.create({
+      data: {
+        id: generateShortId(12), clientId, clientSecretHash, name, description, homepageUrl,
+        redirectUris, createdById, createdAt: nowForDb(),
+      },
+    });
   });
   return { application, clientId, clientSecret };
 }
 
-export async function listOAuthApplications(): Promise<OAuthApplication[]> {
-  return prisma.oAuthApplication.findMany({ orderBy: { createdAt: 'desc' } });
+export async function listOAuthApplications(createdById?: string) {
+  return prisma.oAuthApplication.findMany({
+    where: { createdById }, orderBy: { createdAt: 'desc' },
+    include: { createdBy: { select: { username: true } } },
+  });
 }
 
-export interface UpdateAppPatch {
-  name?: string;
-  description?: string | null;
-  homepageUrl?: string | null;
-  redirectUris?: string[];
-  disabled?: boolean;
+export function appDetails(a: OAuthApplication) {
+  let redirectUris: string[] = [];
+  try { redirectUris = parseRedirectUris(a.redirectUris); } catch { /* 保留修复旧配置的入口 */ }
+  return {
+    id: a.id, clientId: a.clientId, name: a.name, description: a.description,
+    homepageUrl: a.homepageUrl && appUrl(a.homepageUrl) ? a.homepageUrl : null,
+    redirectUris, createdAt: a.createdAt?.toISOString() ?? null, disabledAt: a.disabledAt?.toISOString() ?? null,
+    pausedByCreator: a.pausedByCreator,
+  };
 }
 
 export async function updateOAuthApplication(
   id: string,
-  patch: UpdateAppPatch
+  patch: UpdateAppPatch,
+  access?: AppAccess
 ): Promise<OAuthApplication> {
-  const data: Record<string, unknown> = {};
-  if (patch.name !== undefined) {
-    if (!patch.name.trim()) throw new Error('name 不能为空');
-    data.name = patch.name.trim();
-  }
-  if (patch.description !== undefined) data.description = patch.description?.trim() || null;
-  if (patch.homepageUrl !== undefined) data.homepageUrl = patch.homepageUrl?.trim() || null;
-  if (patch.redirectUris !== undefined) {
-    if (!Array.isArray(patch.redirectUris) || patch.redirectUris.length === 0) {
-      throw new Error('至少需要一个 redirect_uri');
-    }
-    for (const u of patch.redirectUris) {
-      if (typeof u !== 'string' || !u) throw new Error('redirect_uri 必须是非空字符串');
-    }
-    data.redirectUris = JSON.stringify(patch.redirectUris);
-  }
-  if (patch.disabled !== undefined) {
-    data.disabledAt = patch.disabled ? nowForDb() : null;
-  }
+  const fields = appFields(patch);
+  const { disabled } = patch;
+  if (disabled !== undefined && typeof disabled !== 'boolean') throw new AppError('停用状态格式错误');
+  if (!Object.keys(fields).length && disabled === undefined) throw new AppError('缺少更新字段');
   return prisma.$transaction(async (tx) => {
-    const previous = patch.disabled === false
-      ? await tx.oAuthApplication.findUnique({ where: { id }, select: { disabledAt: true } })
-      : null;
-    const application = await tx.oAuthApplication.update({ where: { id }, data });
-    // 兼容修复前就停用的应用：重新启用时也撤销遗留授权，避免令牌随启用复活。
-    if (patch.disabled || previous?.disabledAt) {
+    const actor = access && await currentActor(tx, access);
+    const self = access?.mode === 'self';
+    const previous = await tx.oAuthApplication.findUnique({ where: { id } });
+    if (!previous || (self && previous.createdById !== actor?.id)) throw new AppError('应用不存在', 404);
+    if (self && previous.disabledAt && !previous.pausedByCreator) {
+      throw new AppError('应用已被后台停用，请联系站长', 403);
+    }
+    if (!self && actor && !isOwner(actor) && (disabled !== true || Object.keys(fields).length)) {
+      throw new AppError('管理员只能停用应用', 403);
+    }
+    const application = await tx.oAuthApplication.update({
+      where: { id },
+      data: {
+        ...fields,
+        ...(disabled === undefined ? {} : {
+          disabledAt: disabled ? nowForDb() : null, pausedByCreator: disabled && self,
+        }),
+      },
+    });
+    // 恢复时也撤销遗留授权。后台可对已经自行暂停的应用追加停用。
+    if (disabled || (disabled === false && previous.disabledAt)) {
       await tx.oAuthAccessToken.updateMany({
         where: { applicationId: id, revokedAt: null },
         data: { revokedAt: nowForDb() },
@@ -558,7 +636,7 @@ export function aggregateConnections(
       byApp.set(r.applicationId, {
         applicationId: r.applicationId,
         applicationName: r.application.name,
-        applicationHomepageUrl: r.application.homepageUrl,
+        applicationHomepageUrl: r.application.homepageUrl && appUrl(r.application.homepageUrl) ? r.application.homepageUrl : null,
         // 兼容修复前停用但未吊销的 token：仍展示绑定，允许用户主动解绑。
         applicationDisabled: r.application.disabledAt != null,
         scopes: parseStoredScopes(r.scopes),

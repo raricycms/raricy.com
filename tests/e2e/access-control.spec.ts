@@ -93,15 +93,14 @@ test.describe('角色门控', () => {
     await expect(page.locator('.rainbow-error__hint')).toContainText(SEED_USERS.plain.username);
   });
 
-  test('管理员（非 owner）访问 /admin/oauth 原地 403，而不是 404', async ({ page }) => {
+  test('成员仅可访问自己的开发者中心，管理员可以进入全站应用管理', async ({ page }) => {
+    await loginViaApi(page, SEED_USERS.plain.username);
+    expect((await page.goto('/settings/developer'))?.status()).toBe(403);
+    await loginViaApi(page, SEED_USERS.core.username);
+    expect((await page.goto('/settings/developer'))?.status()).toBe(200);
+    expect((await page.goto('/admin/oauth'))?.status()).toBe(403);
     await loginViaApi(page, SEED_USERS.admin.username);
-
-    const res = await page.goto('/admin/oauth');
-    // 该页原先 redirect('/forbidden')，但项目里没有 /forbidden 路由 → 落到 404 页，
-    // 「权限不够」被显示成「页面不存在」。现在与其它 owner-only 页一致：原地 403。
-    expect(res?.status()).toBe(403);
-    await expect(page).toHaveURL(/\/admin\/oauth$/);
-    await expect(page.locator('.rainbow-error__code')).toHaveText('403');
+    expect((await page.goto('/admin/oauth'))?.status()).toBe(200);
   });
 
   test('站长访问 /admin/oauth 正常进入（收紧不能误伤）', async ({ page }) => {

@@ -58,7 +58,11 @@ async function changeArchive(input: Input, archive: boolean): Promise<AdminResul
       await tx.oAuthAccessToken.updateMany({ where: { userId: target.id, revokedAt: null }, data: { revokedAt: now } });
       await tx.oAuthAuthorizationCode.updateMany({ where: { userId: target.id, usedAt: null }, data: { usedAt: now } });
       await tx.fishApiToken.updateMany({ where: { userId: target.id, revokedAt: null }, data: { revokedAt: now } });
-      await tx.oAuthApplication.updateMany({ where: { createdById: target.id, disabledAt: null }, data: { disabledAt: now } });
+      // 归档覆盖自行暂停，恢复账号后仍须由站长重新启用应用。
+      await tx.oAuthApplication.updateMany({
+        where: { createdById: target.id, OR: [{ disabledAt: null }, { pausedByCreator: true }] },
+        data: { disabledAt: now, pausedByCreator: false },
+      });
       await tx.fishWebhookEndpoint.updateMany({ where: { userId: target.id }, data: { disabledAt: now } });
       const blogs = await tx.blog.findMany({ where: { authorId: target.id }, select: { id: true } });
       await tx.notification.updateMany({

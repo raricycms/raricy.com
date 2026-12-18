@@ -72,6 +72,7 @@ const REALTIME_PORT = 3103;
  * 就加进来；只是 goto 一个页面再断言内容，就不加。
  */
 const RESPONSIVE_SPECS: RegExp[] = [
+  /oauth-developer\.spec\.ts$/,
   /frontend-ia\.spec\.ts$/,
   // 每日一言：虽然已无 isMobile 分支，但用例里断言「整页不许横向滚动」
   // （documentElement.scrollWidth ≤ clientWidth，见 daily-quote.spec.ts:227/246/429）——

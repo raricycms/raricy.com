@@ -227,7 +227,7 @@ CLI 写下的每一条审计日志都落 `visibility='internal'`：**不进** `/
 |---|---|---|---|
 | 栏目增删改 / 启停 | 网页 `/api/admin/categories*` | 日常排版操作，进公示页只会刷屏、并制造无意义的申诉面 | `categories` 表本身（行即记录） |
 | 文章精选 / 改栏目 | 网页 `PATCH /api/admin/blogs/:id`（`isFeatured` / `categoryId`） | 同上；删文 / 恢复已走三件套（见上表） | `blogs.isFeatured` / `blogs.categoryId` |
-| OAuth 应用创建 / 启停 | 网页 `/api/admin/oauth/applications*` 与 CLI `oauth create-app` / `disable-app` / `enable-app` | 应用配置属运维数据，不进对外公示；变更可在库内对账 | `oauth_applications` 行本身 |
+| OAuth 应用创建 / 启停 | 网页 `/api/oauth/applications*`、`/api/admin/oauth/applications*` 与 CLI `oauth create-app` / `disable-app` / `enable-app` | 应用配置属运维数据，不进对外公示；变更可在库内对账 | `oauth_applications` 行本身 |
 | 定向通知 | 网页 `POST /api/admin/notify-user` | 运营动作，通知正文含运营文案，不宜进公示页 | `notifications` 行 |
 | 全站群发 | 网页 `POST /api/admin/broadcast` | 同上；不可撤回的风险由确认屏承担（见上文「破坏性」） | `notifications` 行（一批一条 / 人） |
 | `fish grant` / `fish deduct` / `fish compensate` / `fish refund-feed-fees` | CLI | 见下方「鱼干四条为什么不在审计里」 | `fish_transactions` 流水；`compensate` / `refund-feed-fees` 另有同事务的幂等登记行 |
