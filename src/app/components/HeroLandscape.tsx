@@ -157,10 +157,8 @@ export default function HeroLandscape() {
 
     function updateScroll() {
       const rect = hero!.getBoundingClientRect();
-      // 行程 = 这一段的总高 − sticky 层高：层高一旦追平，这一层就不再固定在视口里，
-      // 视差正该在这条边界上走满。两个高度都是布局高度（段高含 svh、层高是 lvh），
-      // 地址栏收放不改它们；若拿 window.innerHeight 当减数，地址栏一收行程就变，
-      // 山景会在滚动中途被重新映射一次位置。
+      // 行程用舞台总高减去画面层高，与 HomeStage 的页脚停靠点一致。
+      // 触屏三档都按稳定的 lvh 排布；用 innerHeight 会让工具栏收放改变视差进度。
       scrollSpanY = Math.max(1, rect.height - layer!.getBoundingClientRect().height);
       targetScroll = Math.max(0, Math.min(1, window.scrollY / scrollSpanY));
       schedule();
