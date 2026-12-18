@@ -393,9 +393,6 @@ model Blog {
   /// 序号本身存在 blog_anon_identities，这里只是发号器。
   anonIdentityCount      Int     @default(0) @map("anon_identity_count")
 
-  /// 历史接口兼容字段。正文按当前源码统一编译，详见 docs/content-rendering.md。
-  rendererOverride String? @map("renderer_override")
-
   author   User          @relation("BlogAuthor", fields: [authorId], references: [id])
   category Category?     @relation(fields: [categoryId], references: [id])
   content  BlogContent?
@@ -636,9 +633,6 @@ model ClipBoard {
   createdAt DateTime? @map("created_at")
   ignore    Boolean?  @default(false)
   publicity Boolean?  @default(true)
-  /// 渲染路径覆盖：NULL / 'legacy' / 'reactive'。语义与 blogs.renderer_override 相同，
-  /// 不改变内容格式（那在 clip_text.format）。
-  rendererOverride String? @map("renderer_override")
 
   author  User      @relation(fields: [authorId], references: [id])
   content ClipText?
@@ -1384,12 +1378,4 @@ model ProfileBlock {
 
   @@index([userId], map: "ix_profile_blocks_user_id")
   @@map("profile_blocks")
-}
-
-// 正文变换完成标记（与正文写入同一事务，确保数据迁移只执行一次）。
-model ReactiveSourceMigration {
-  name        String @id
-  completedAt String @map("completed_at")
-
-  @@map("reactive_source_migrations")
 }

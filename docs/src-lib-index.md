@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33155（含空行）
+- 合计行数：33151（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -36,7 +36,7 @@
 | `blog-excerpt.ts` | 315 | 6 | 把 Markdown / ReactiveMD 正文压成一段纯文本摘要（纯函数） |
 | `blog-limits.ts` | 20 | 3 | 博客“标题 / 描述 / 正文”长度上限的**唯一定义** |
 | `blog-public-scope.ts` | 70 | 5 | 「公开文章集合」的**唯一定义**（可索引 = visibility public） |
-| `blog-service.ts` | 1546 | 47 | 博客业务逻辑（纯函数 + 显式参数；软删除：Blog.ignore = true 一律排除） |
+| `blog-service.ts` | 1542 | 47 | 博客业务逻辑（纯函数 + 显式参数；软删除：Blog.ignore = true 一律排除） |
 | `blog-sort-pref.ts` | 18 | 3 | 博客列表排序偏好的存储键（零依赖，server/client 共用） |
 | `blog-visibility.ts` | 91 | 8 | 文章对外可见性的**词汇表**（三档的名字、白名单、解析、人话标签） |
 | `broadcast-groups.ts` | 24 | 3 | 群发通知的目标用户组（**单一真相源**） |

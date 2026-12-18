@@ -173,9 +173,12 @@ afterAll(() => {
 });
 
 describe('migrate up 结构与正文升级', () => {
-  it('空库首跑只应用结构，不写 Reactive 标记；41/42 的索引与退役项已落地', () => {
+  it('空库首跑移除旧 RMD 元数据；41/42 的索引与退役项已落地', () => {
     expect(one<{ n: number }>(BASE_DB, 'SELECT COUNT(*) AS n FROM _raricy_migrations').n).toBe(MIGRATION_COUNT);
-    expect(one<{ n: number }>(BASE_DB, 'SELECT COUNT(*) AS n FROM reactive_source_migrations').n).toBe(0);
+    expect(all(BASE_DB, "SELECT name FROM sqlite_master WHERE name='reactive_source_migrations'")).toEqual([]);
+    for (const table of ['blogs', 'clipboards']) {
+      expect(all(BASE_DB, `SELECT name FROM pragma_table_info('${table}') WHERE name='renderer_override'`)).toEqual([]);
+    }
     // 42_retire_residual：快照表、账户 Key 列、profile 手机排序列都已删除。
     expect(one<{ n: number }>(BASE_DB, "SELECT COUNT(*) AS n FROM sqlite_master WHERE type='table' AND name='reactive_snapshots'").n).toBe(0);
     expect(one<{ n: number }>(BASE_DB, "SELECT COUNT(*) AS n FROM pragma_table_info('users') WHERE name='fish_api_key_encrypted'").n).toBe(0);
@@ -193,11 +196,16 @@ describe('migrate up 结构与正文升级', () => {
     const url = 'file:' + target;
     copyDb(BASE_DB, target);
     exec(target, `
-      DELETE FROM _raricy_migrations WHERE name='49_rmd_source';
+      DELETE FROM _raricy_migrations WHERE name IN ('49_rmd_source', '50_retire_rmd_metadata');
+      ALTER TABLE blogs ADD COLUMN renderer_override TEXT;
+      ALTER TABLE clipboards ADD COLUMN renderer_override TEXT;
+      CREATE TABLE reactive_source_migrations (name TEXT PRIMARY KEY, completed_at TEXT NOT NULL);
+      INSERT INTO reactive_source_migrations VALUES ('old', '2026-01-01');
       ALTER TABLE blog_contents ADD COLUMN syntax_version TEXT;
       ALTER TABLE clip_text ADD COLUMN syntax_version TEXT;
     ` + fs.readFileSync(path.join(PRISMA_DIR, 'migrations/46_drop_content_format/search-triggers.sql'), 'utf8'));
     seedContent(target);
+    exec(target, "UPDATE blogs SET renderer_override='legacy'; UPDATE clipboards SET renderer_override='reactive';");
     exec(target, "UPDATE clip_text SET content='<dataset name=\"x\">\n</dataset>', syntax_version='local-draft-3'");
     const blocked = run(['up'], { url });
     expect(blocked.status).not.toBe(0);

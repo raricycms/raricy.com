@@ -197,6 +197,7 @@ describe('GET /api/blogs/:id —— 下发 visibility（读-改-写的前提）'
     const res = await getBlog(new Request('http://localhost/api/blogs/x'), ctx(blog.id));
     expect(res.status).toBe(200);
     const body = (await res.json()) as { blog: { visibility: string } };
+    expect(body.blog).toHaveProperty('renderer_override', null);
     expect(
       body.blog.visibility,
       '读不到档位，调用方就没法「读-改-写」—— PUT 是整体覆盖，回填也只能靠这个字段'

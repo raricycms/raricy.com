@@ -139,8 +139,6 @@ function sleepSync(ms: number) {
  * （`public_blog_search*` 不是 Prisma model，由 `db-constraints.ts` 安装的手写 SQL 建。）
  */
 export const RESET_TABLES = [
-  // 迁移标记：漏删会让后续用例误判「已迁移」（历史上某文件只能自己补一道 deleteMany）。
-  'reactive_source_migrations',
   // 累计共鸣资格表引用 daily_quotes 与 users —— 必须排在两者之前删。
   'daily_quote_revisions', 'daily_quote_resonance_once',
   'daily_quote_resonances', 'daily_quote_favorites', 'daily_quote_editions', 'daily_quotes',

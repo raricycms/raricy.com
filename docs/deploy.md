@@ -711,7 +711,8 @@ Markdown 与 Reactive 正文都由 RMD 按需编译并输出首屏，浏览器�
 
 迁移 49 将博客和剪贴板的 draft-2、draft-3 正文升级到 draft-4，更新或补齐前导声明，
 并删除两张表的 `syntax_version` 列。普通 Markdown 保持原样。新写入的正文保留作者源码。
-旧程序依赖这两列，**先停写并做一致备份，升级后回滚须同时恢复旧程序和备份**。
+迁移 50 删除博客和剪贴板的 `renderer_override` 列及 `reactive_source_migrations` 表，旧值不保留。
+旧程序仍会查询已删除的列，**先停写并做一致备份，升级后回滚须同时恢复旧程序和备份**。
 
 ```bash
 npm ci --include=dev

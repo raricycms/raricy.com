@@ -58,8 +58,8 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       // 也不能由调用方声明决定（写入口只校验那个已废弃的值合不合法）。
       format: metadata.format,
       syntax_version: metadata.syntaxVersion,
-      // 逐篇渲染覆盖（NULL / legacy / reactive）。它不改变 format，仅决定兼容渲染路径。
-      renderer_override: blog.rendererOverride ?? null,
+      // 保留旧版 Bot 的只读响应字段。
+      renderer_override: null,
       // 对外可见性。**必须下发**：PUT 是整体覆盖，调用方要能「读-改-写」（否则改一次
       // 标题就可能把档位写错），也要能判断这篇此刻对外可不可达。
       visibility: blog.visibility,

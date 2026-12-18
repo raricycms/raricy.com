@@ -453,8 +453,6 @@ export async function getBlogDetail(id: string, viewer: BlogViewer | null) {
       authorId: true,
       // 页面要拿它决定 robots 元数据与 OG 图，OG 图路由要拿它决定 X-Robots-Tag
       visibility: true,
-      // 逐篇渲染覆盖（NULL / legacy / reactive）。渲染器选择要读它，但不改变内容格式。
-      rendererOverride: true,
       // 评论区要拿它决定「匿名」勾选项给不给（服务端闸门在 comment-service.createComment）
       allowAnonymousComments: true,
       author: { select: { id: true, username: true, equippedFrameKey: true, equippedFrameExpiresAt: true } },
@@ -1235,7 +1233,6 @@ export async function getBlogForEdit(blogId: string) {
       authorId: true,
       visibility: true,
       allowAnonymousComments: true,
-      rendererOverride: true,
       content: { select: { content: true } },
     },
   });
@@ -1254,7 +1251,6 @@ export async function getBlogForEdit(blogId: string) {
     authorId: blog.authorId,
     // 编辑表单的格式初值：由正文行派生（没有正文行时给 null，交给表单默认档）。
     ...(blog.content ? sourceMetadata(blog.content.content) : { format: null, syntaxVersion: null }),
-    rendererOverride: blog.rendererOverride ?? null,
     contentMarkdown: blog.content?.content ?? '',
   };
 }

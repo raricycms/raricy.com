@@ -233,16 +233,13 @@ describe('博客：原文落库 / 读出口派生 format', () => {
   it('读出口：详情不带 format 列，编辑页与 spider 的 format 由源码派生', async () => {
     const u = await makeUser();
     const id = await makeReactiveBlog(u.id);
-    await prisma.blog.update({ where: { id }, data: { rendererOverride: 'reactive' } });
 
     const detail = await getBlogDetail(id, { id: u.id, isCore: true });
     expect(detail?.content).not.toHaveProperty('syntaxVersion');
-    expect(detail?.rendererOverride).toBe('reactive');
 
     const edit = await getBlogForEdit(id);
     expect(edit?.format).toBe('reactive');
     expect(edit?.syntaxVersion).toBe(LOCAL_SYNTAX_VERSION);
-    expect(edit?.rendererOverride).toBe('reactive');
 
     const spider = await getSpiderBlog(id);
     expect(spider?.meta.format).toBe('reactive');
