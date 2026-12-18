@@ -43,7 +43,7 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
       author_name: clip.authorName,
       publicity: clip.publicity,
       content: clip.content,
-      // 正文语言的派生标签（非 NULL 的 syntax_version = 增强语法）。消费方仍可按它
+      // 正文语言的派生标签（由正文推导）。消费方仍可按它
       // 分支显示，但它不再由调用方声明，也不单独存库。
       format: clip.format,
       syntax_version: clip.syntaxVersion,

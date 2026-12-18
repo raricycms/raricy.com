@@ -7,21 +7,18 @@ type OrientationEventConstructor = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<'granted' | 'denied'>;
 };
 
-// 镜头推进：每层放大率 = 1 + depth × LENS_ZOOM，近层大、远层小 —— 读起来是相机
-// 朝山的方向推过去，而不是整幅画被均匀拉近。
-const LENS_ZOOM = 1.8;
-// 横移、纵移都乘上各自的放大率：主峰到画幅中心的距离正好是 430，所以不论哪层、
-// 不论放多大，峰顶都钉在屏幕中央；近层因为放大率高，位移也更大，纵深由此出来。
-const LENS_SHIFT_X = -430;
-const LENS_SHIFT_Y = 20.5;
+// 镜头推进：所有山景层共享 CSS transform-origin (1330px, 350px) 作为透视消逝点，
+// 推进时近景按景深围绕主峰向四周扩张退开，同时镜头横向对中 -430px，将主峰 (1330, 221) 托高到标题位置。
+const LENS_ZOOM = 1.7;
+const LENS_PAN_X = -430;
 const LENS_MS = MOTION_MS;
 
-// 与 $motion-easing 同一条 cubic-bezier(0.16, 1, 0.3, 1)。CSS 那边拿不到曲线求值，
-// 这里用牛顿法由 x 解 t 再取 y。
+// 与前景 $motion-easing (0.16, 1, 0.3, 1) 同频但起步更从容的 cubic-bezier(0.22, 0.85, 0.36, 1)，
+// 既保证跟手不脱节，又保持优雅柔和的节奏与长尾减速。
 const easeMotion = (() => {
-  const x1 = 0.16;
-  const y1 = 1;
-  const x2 = 0.3;
+  const x1 = 0.22;
+  const y1 = 0.85;
+  const x2 = 0.36;
   const y2 = 1;
   const curve = (a: number, b: number, t: number) =>
     3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
@@ -64,6 +61,8 @@ export default function HeroLandscape() {
     // 两样一叠，沿用鼠标那套幅度时层与层只差几个像素，分层就看不出来了。
     const TILT_GAIN = 2.5;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const compactViewport = window.matchMedia('(max-width: 1024px)');
+    const mobileViewport = window.matchMedia('(max-width: 767px)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
     const coarsePointer = window.matchMedia('(pointer: coarse)');
     const orientationEvent = window.DeviceOrientationEvent as OrientationEventConstructor | undefined;
@@ -75,6 +74,7 @@ export default function HeroLandscape() {
     let tiltListening = false;
     let neutralTilt: { beta: number; gamma: number; angle: number } | null = null;
     let frame = 0;
+    let lastTick = 0;
     let visible = true;
     let targetX = 0;
     let targetY = 0;
@@ -82,9 +82,6 @@ export default function HeroLandscape() {
     let x = 0;
     let y = 0;
     let scroll = 0;
-    // 视差的滚动基准：展开瞬间把当前滚动位置记成零点，之后只算增量 ——
-    // 点「开始探索」会一次性跳半屏，若按绝对位置算，层会被这一跳顶飞。
-    let scrollBaseY = 0;
     let scrollSpanY = 1;
     // 镜头推进进度 0→1：由 .home-stage 的 is-expanded 触发，时间驱动，走 720ms 贝塞尔。
     let lens = 0;
@@ -105,23 +102,35 @@ export default function HeroLandscape() {
     themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
 
     function paint() {
+      const isMobile = mobileViewport.matches;
       for (const { element, depth, inWorld } of layers) {
         const push = inWorld ? lens : 0;
-        // 视差（滚动/指针）与镜头推进共用同一个缩放，横向位移按放大率等比放大，
-        // 峰顶因此在任何倍率下都落在画面中央。
-        const scale = 1 + scroll * depth * 0.085 + depth * LENS_ZOOM * push;
-        const shiftX = LENS_SHIFT_X * scale * push;
-        const shiftY = LENS_SHIFT_Y * scale * push;
+        // 统一围绕主峰消逝点 (1330, 350) 缩放（天空/日月在无穷远处不放大，push 为 0）；
+        // 窄屏首屏从 (-300, 95) 起步，与展开态 (-430, 0) 在同一条 lens 时间线上单向平滑插值，
+        // 避免两套动画互相拉扯产生抽搐。
+        // 对数等比缩放：两端点（push=0 为 1，push=1 为 1+depth*LENS_ZOOM）保持不变，
+        // 退回首屏时避免线性 scale 在接近 1.0 时视觉倍率骤增导致“最后急停”。
+        const zoomScale = Math.pow(1 + depth * LENS_ZOOM, push);
+        const scale = zoomScale + scroll * depth * 0.06;
+        const skyPanX = compactViewport.matches ? -32 : LENS_PAN_X * 0.45;
+        const worldPanX = isMobile ? -300 + (LENS_PAN_X + 300) * lens : LENS_PAN_X * lens;
+        const worldPanY = isMobile ? 95 * (1 - lens) : 0;
+        const panX = inWorld ? worldPanX : skyPanX * lens;
         element.style.transform =
-          `translate(${x * depth * 12 + shiftX}px, ${y * depth * 8 - scroll * depth * 70 + shiftY}px) scale(${scale})`;
+          `translate(${x * depth * 10 + panX}px, ${y * depth * 7 - scroll * depth * 18 + worldPanY}px) scale(${scale})`;
       }
     }
 
-    function animate() {
+    function animate(now: number) {
       frame = 0;
-      x += (targetX - x) * 0.085;
-      y += (targetY - y) * 0.085;
-      scroll += (targetScroll - scroll) * 0.085;
+      const dt = lastTick ? Math.min(0.05, (now - lastTick) / 1000) : 1 / 60;
+      lastTick = now;
+      // 鼠标微视差保持柔顺（约 6/s 阻尼），滚动跟随使用 14/s 阻尼，既跟手沉稳又顺滑无抽搐。
+      const pointerEase = 1 - Math.exp(-6 * dt);
+      const scrollEase = 1 - Math.exp(-14 * dt);
+      x += (targetX - x) * pointerEase;
+      y += (targetY - y) * pointerEase;
+      scroll += (targetScroll - scroll) * scrollEase;
       const settling = Math.abs(targetX - x) + Math.abs(targetY - y) + Math.abs(targetScroll - scroll) > 0.001;
       if (!settling) {
         x = targetX;
@@ -129,13 +138,17 @@ export default function HeroLandscape() {
         scroll = targetScroll;
       }
       if (lens !== lensTarget) {
-        const t = Math.min(1, (performance.now() - lensStart) / LENS_MS);
+        const t = Math.max(0, Math.min(1, (now - lensStart) / LENS_MS));
         lens = lensFrom + (lensTarget - lensFrom) * easeMotion(t);
         if (t >= 1) lens = lensTarget;
       }
       paint();
       // 只在输入变化或缓动尚未收敛时画下一帧，静止时不占用动画循环。
-      if (settling || lens !== lensTarget) schedule();
+      if (settling || lens !== lensTarget) {
+        schedule();
+      } else {
+        lastTick = 0;
+      }
     }
 
     function schedule() {
@@ -149,7 +162,7 @@ export default function HeroLandscape() {
       // 地址栏收放不改它们；若拿 window.innerHeight 当减数，地址栏一收行程就变，
       // 山景会在滚动中途被重新映射一次位置。
       scrollSpanY = Math.max(1, rect.height - layer!.getBoundingClientRect().height);
-      targetScroll = Math.max(0, Math.min(1, (window.scrollY - scrollBaseY) / scrollSpanY));
+      targetScroll = Math.max(0, Math.min(1, window.scrollY / scrollSpanY));
       schedule();
     }
 
@@ -160,7 +173,7 @@ export default function HeroLandscape() {
     const sky = scene.querySelector<SVGGElement>('.hero-scene__layer[data-depth="0.12"]');
     function layoutSky() {
       if (!scene || !sky) return;
-      if (!window.matchMedia('(max-width: 1024px)').matches) {
+      if (!compactViewport.matches) {
         sky.style.removeProperty('translate');
         sky.querySelectorAll('circle').forEach((c) => c.style.removeProperty('scale'));
         return;
@@ -175,8 +188,8 @@ export default function HeroLandscape() {
       // 比例只由盒子尺寸决定：写成 left + width·比例 而不是 right·比例 ——
       // 盒子滚出视口上沿后 right / bottom 不再是「盒宽 / 盒高」，那时触发 resize
       // （转屏、开开发者工具、地址栏收放）日月会被换算到错的位置。
-      target.x = box.left + box.width * 0.78;
-      target.y = box.top + box.height * 0.27;
+      target.x = box.left + box.width * 0.79;
+      target.y = box.top + box.height * 0.135;
       const local = target.matrixTransform(ctm.inverse());
       // 日月的圆心在画幅坐标 (1375, 185)：位移就是「目标点 − 圆心」。
       sky.style.translate = `${(local.x - 1375).toFixed(1)}px ${(local.y - 185).toFixed(1)}px`;
@@ -203,11 +216,6 @@ export default function HeroLandscape() {
       lensFrom = lens;
       lensTarget = next;
       lensStart = performance.now();
-      // 两个方向都用同一条连续公式：把「当前滚动」与「当前视差进度」对齐成新的零点。
-      // 点「开始探索」会一次性跳半屏，不重定基准的话层会被这一跳顶飞；而收起方向若
-      // 直接归零，基准会突变，层在收回后先抽一下再回到原位。
-      scrollBaseY = window.scrollY - scroll * scrollSpanY;
-      // 基准换了，按新基准重算目标进度；不重算的话会停在旧 target 上直到下次滚动。
       updateScroll();
       if (reducedMotion.matches) {
         lens = next;
@@ -349,6 +357,7 @@ export default function HeroLandscape() {
     window.screen.orientation?.addEventListener('change', resetTilt);
     syncTiltInput();
     updateScroll();
+    paint();
     layoutSky();
 
     return () => {

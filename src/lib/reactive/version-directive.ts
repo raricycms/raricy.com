@@ -84,14 +84,14 @@ function maskRange(chars: string[], start: number, end: number): void {
 }
 
 /**
- * 盖住所有「作者在正文里展示的版本指令示例」：围栏 / 行内代码（`maskMarkdownCode`）、
- * 缩进代码块（含引用块内）、以及 `<pre>` 内容。
+ * 盖住所有「不按正文解析的示例 / 原文」：围栏与行内代码（`maskMarkdownCode`）、
+ * 缩进代码块（含引用块内）、`<pre>` 内容，以及 `<cattca>` 的 raw body。
  *
- * 只盖示例，不改判定：一条真的残留声明必须独占一行、不在代码里。漏掉缩进代码 /
- * `<pre>` 的症状是「当前版本行里贴了一段升级示例 → 整批迁移被 `stale-declaration`
- * 阻塞」，属于 fail-closed 的误伤。
+ * 只盖示例，不改判定：一条真的残留声明必须独占一行、不在这些区域里。漏掉任一种
+ * 的症状是「正文里贴了一段示例 / 故事脚本 → 整批迁移被 `stale-declaration` 或
+ * `site.migration.new-tag` 阻塞」，属于 fail-closed 的误伤。
  */
-function maskVersionExamples(source: string): string {
+export function maskNonProseSource(source: string): string {
   const chars = maskMarkdownCode(source).split('');
 
   for (const match of source.matchAll(/<pre\b[^>]*>[\s\S]*?<\/pre\s*>/gi)) {
@@ -118,18 +118,37 @@ function maskVersionExamples(source: string): string {
     offset += rawLine.length + 1;
   }
 
+  // `<cattca>` 的 raw body 原样保存、不按 Markdown / 指令解析：开 / 闭标签各占
+  // 一行（与写入闸门同口径），整块都不参与版本声明与激活标签扫描。
+  let cattcaOffset = 0;
+  let inCattca = false;
+  for (const rawLine of source.split('\n')) {
+    const line = rawLine.endsWith('\r') ? rawLine.slice(0, -1) : rawLine;
+    const text = line.trim();
+    if (!inCattca) {
+      if (/^<cattca(?:\s[^>]*)?>$/.test(text)) {
+        inCattca = true;
+        maskRange(chars, cattcaOffset, cattcaOffset + line.length);
+      }
+    } else {
+      maskRange(chars, cattcaOffset, cattcaOffset + line.length);
+      if (text === '</cattca>') inCattca = false;
+    }
+    cattcaOffset += rawLine.length + 1;
+  }
+
   return chars.join('');
 }
 
 /**
- * 找出**正文任意位置**的版本指令（代码 / 示例之外）。
+ * 找出**正文任意位置**的版本指令（代码 / 示例 / raw body 之外）。
  *
  * 前导声明由 `findLeadingVersionDirective` 负责；这里是迁移兜底：一行标成当前
  * 版本、正文深处却残留旧声明时，一次性标记不能让阅读页编译失败。
  */
 export function findVersionDirectives(source: string): LeadingDeclaration[] {
-  const masked = maskVersionExamples(source);
-  const re = /<!--\s*reactive-md:\s*([A-Za-z0-9.-]+)\s*-->/g;
+  const masked = maskNonProseSource(source);
+  const re = /(?<!\\)<!--\s*reactive-md:\s*([A-Za-z0-9.-]+)\s*-->/g;
   const found: LeadingDeclaration[] = [];
   for (const match of masked.matchAll(re)) {
     const start = match.index ?? 0;

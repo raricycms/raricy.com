@@ -573,7 +573,8 @@ export async function listSavedQuotes(
 }
 
 function consumeSubmissionQuota(userId: string) {
-  const gate = rateLimit(`quote:submit:${userId}`, RULES.quoteSubmitDaily);
+  // 按 UTC+8 日历日分桶，使「每日 5 条」在 00:00 准时刷新，而不是 24 小时滑动窗口。
+  const gate = rateLimit(`quote:submit:${userId}:${todayStr()}`, RULES.quoteSubmitDaily);
   if (!gate.allowed) throw new QuoteError(429, '今日投稿次数已用完，请明天再来');
 }
 
@@ -618,8 +619,10 @@ export async function submitQuote(userId: string, input: Record<string, unknown>
     return await prisma.$transaction(async (tx) => {
       await requireQuoteParticipant(userId, { write: true }, tx);
       const data = validateSubmission(input);
+      // 先写库再扣配额：重复投稿（P2002）不会白耗内存配额；若超限则抛 429 回滚本事务。
+      const created = await createSubmission(userId, data, tx);
       consumeSubmissionQuota(userId);
-      return createSubmission(userId, data, tx);
+      return created;
     });
   } catch (error) {
     if (uniqueViolation(error)) throw new QuoteError(409, '这句内容正在审核或已收录，不能重复投稿', 'DUPLICATE_CONTENT');
@@ -644,7 +647,6 @@ export async function editQuoteSubmission(quoteId: string, userId: string, input
         data.sourceType !== quote.sourceType || data.sourceName !== quote.sourceName;
       if (!changed && quote.status === 'rejected') throw new QuoteError(400, '请先修改稿件后重新提交', 'CHANGE_REQUIRED');
       if (!changed) return { id: quoteId, status: quote.status, version: quote.revision };
-      if (quote.status === 'rejected') consumeSubmissionQuota(userId);
       // 保全旧版本，包括旧库或运维导入的记录，不能在重审时覆盖旧审核意见。
       await tx.dailyQuoteRevision.upsert({ where: { quoteId_revision: { quoteId, revision: quote.revision } },
         create: revisionData(quote), update: {} });
@@ -655,6 +657,8 @@ export async function editQuoteSubmission(quoteId: string, userId: string, input
       if (!updated.count) throw new QuoteError(409, '稿件状态已变化，请刷新');
       const current = await tx.dailyQuote.findUniqueOrThrow({ where: { id: quoteId } });
       await tx.dailyQuoteRevision.create({ data: revisionData(current) });
+      // 写库成功后再扣配额，避免重复内容 / 状态冲突等失败路径白白消耗次数；超限则整笔回滚。
+      if (quote.status === 'rejected') consumeSubmissionQuota(userId);
       return { id: quoteId, status: 'pending', version: current.revision };
     });
   } catch (error) {

@@ -207,20 +207,10 @@ describe('GET /api/blogs/:id —— 下发 visibility（读-改-写的前提）'
 // ─────────────────────────────────────────────────────────────────────────────
 // 正文格式的写入契约 —— route 层
 //
-// 库内**不再存 format**：正文语言由正文自己决定（含增强语法 → syntax_version 非
-// NULL，纯 Markdown → NULL）。请求里那个已废弃的 `format` 只校验白名单（拼错 → 400），
-// 合法值不改变保存结果。
-//
-// 语义（编译失败拒绝、写后 syntax_version 归位）由
-// tests/unit/content-format-integration.test.ts 的 createBlog / updateBlog /
-// createClip / updateClip 用例完整承担。这里只留 route 独有的两件事：HTTP 400 映射
-// 与「format 已废弃但仍校验」这条接线。
-// ─────────────────────────────────────────────────────────────────────────────
-
 const contentRowOf = async (id: string) => {
   const row = await prisma.blogContent.findUnique({
     where: { blogId: id },
-    select: { content: true, syntaxVersion: true },
+    select: { content: true },
   });
   return row;
 };
@@ -242,7 +232,7 @@ describe('博客写接口：正文格式的 HTTP 映射', () => {
     );
     expect(ok.status).toBe(200);
     const { blog_id: id } = (await ok.json()) as { blog_id: string };
-    expect(await contentRowOf(id)).toMatchObject({ syntaxVersion: 'local-draft-3' });
+    expect(await contentRowOf(id)).toMatchObject({ content: REACTIVE_SOURCE });
   });
 
   it('POST 正文无法编译 → 400，且不落库', async () => {
@@ -257,20 +247,19 @@ describe('博客写接口：正文格式的 HTTP 映射', () => {
     expect(await prisma.blog.count()).toBe(0);
   });
 
-  it('PUT 删光增强语法后 syntax_version 归 NULL', async () => {
+  it('PUT 删光增强语法后 保留普通原文', async () => {
     const author = await makeUser({ role: 'core' });
     const blog = await makeBlog({ authorId: author.id, content: '纯 Markdown' });
     await login(author.id);
 
     const add = await updateBlog(put({ ...base, content: REACTIVE_SOURCE }), ctx(blog.id));
     expect(add.status).toBe(200);
-    expect(await contentRowOf(blog.id)).toMatchObject({ syntaxVersion: 'local-draft-3' });
+    expect(await contentRowOf(blog.id)).toMatchObject({ content: REACTIVE_SOURCE });
 
     const remove = await updateBlog(put({ ...base, content: '又是纯 Markdown' }), ctx(blog.id));
     expect(remove.status).toBe(200);
     expect(await contentRowOf(blog.id)).toMatchObject({
       content: '又是纯 Markdown',
-      syntaxVersion: null,
     });
   });
 });
@@ -278,13 +267,13 @@ describe('博客写接口：正文格式的 HTTP 映射', () => {
 describe('剪贴板写接口：正文格式的 HTTP 映射', () => {
   const clipBody = { title: '剪贴板', content: '正文', publicity: true };
 
-  it('format 已废弃；正文含增强语法时 syntax_version 落版本，编译失败则正文不变', async () => {
+  it('format 已废弃；正文含增强语法时 保存原文，编译失败则正文不变', async () => {
     const author = await makeUser({ role: 'core' });
     await login(author.id);
     const created = await createClip(post(clipBody));
     const { id } = (await created.json()) as { id: string };
     expect(await prisma.clipText.findUnique({ where: { clipId: id } })).toMatchObject({
-      syntaxVersion: null,
+      content: clipBody.content,
     });
 
     const ok = await updateClip(
@@ -294,7 +283,6 @@ describe('剪贴板写接口：正文格式的 HTTP 映射', () => {
     expect(ok.status).toBe(200);
     expect(await prisma.clipText.findUnique({ where: { clipId: id } })).toMatchObject({
       content: REACTIVE_SOURCE,
-      syntaxVersion: 'local-draft-3',
     });
 
     const broken = await updateClip(

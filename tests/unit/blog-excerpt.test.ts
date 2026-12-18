@@ -224,3 +224,9 @@ describe('buildBlogExcerpt：按格式分派', () => {
     expect(buildBlogExcerpt('<card>新的</card>', 'reactive')).toBe('新的');
   });
 });
+
+it('主页直接按源码生成摘要，增强语法不回显源码', () => {
+  expect(buildBlogExcerpt('# 标题', 'auto')).toBe(blogExcerpt('# 标题'));
+  expect(buildBlogExcerpt('<card>内容</card>', 'auto')).toBe('内容');
+  expect(buildBlogExcerpt('{{ 1 + }}', 'auto')).toBe('');
+});

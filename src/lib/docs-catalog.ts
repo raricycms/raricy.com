@@ -309,7 +309,7 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
     group: 'dev',
     slug: 'frontend-styles',
     title: '前端样式规范',
-    summary: '以博客目录为基准的全站设计标准：视觉、布局、组件、动效与验收。',
+    summary: '以首页、博客主页与博客详情页为基准的全站设计理念、视觉系统、标准控件与动效。',
   },
   {
     group: 'dev',

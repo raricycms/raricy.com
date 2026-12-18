@@ -18,6 +18,8 @@ export interface PageMetrics {
   width: number;
   /** 正文可用高度（px，不含页脚页码）。 */
   height: number;
+  /** 当前阅读器的隐藏探针页，保留宿主主题与嵌套排版选择器。 */
+  measureHost?: HTMLElement;
   /** 实际页面正文的计算样式；量高度时必须一致，否则分页会偏。 */
   fontSize?: string;
   lineHeight?: string;
@@ -74,7 +76,7 @@ const BLOCK_GAP = '0.85em';
 function makeMeasure(width: number, metrics: PageMetrics): HTMLDivElement {
   const measure = document.createElement('div');
   measure.className = MEASURE_CLASS;
-  measure.style.position = 'fixed';
+  measure.style.position = 'absolute';
   measure.style.left = '-10000px';
   measure.style.top = '0';
   measure.style.width = `${width}px`;
@@ -88,7 +90,10 @@ function makeMeasure(width: number, metrics: PageMetrics): HTMLDivElement {
   if (metrics.lineHeight) measure.style.lineHeight = metrics.lineHeight;
   if (metrics.fontFamily) measure.style.fontFamily = metrics.fontFamily;
   if (metrics.textAlign) measure.style.textAlign = metrics.textAlign;
-  document.body.appendChild(measure);
+  // clientWidth 已扣掉实际页的滚动条槽；测量页不能再扣一次。
+  measure.style.scrollbarGutter = 'auto';
+  const host = metrics.measureHost;
+  (host?.isConnected ? host : document.body).appendChild(measure);
   return measure;
 }
 
@@ -259,9 +264,9 @@ function wrapSlice(
   return block.cloneNode(true) as HTMLElement;
 }
 
-/** 找出这个块里「可以按字符切开」的目标；标题、表格、代码块不切。 */
+/** 找出这个块里「可以按字符切开」的目标；表格、代码块不切。 */
 function splittableTarget(block: HTMLElement): HTMLElement | null {
-  if (block.tagName === 'P') return block;
+  if (block.tagName === 'P' || /^H[1-6]$/.test(block.tagName)) return block;
   if (block.tagName === 'UL' || block.tagName === 'OL') {
     const li = Array.from(block.children).find((child) => child.tagName === 'LI') as HTMLElement | undefined;
     return li && textLength(li) > 1 ? li : null;
@@ -355,7 +360,7 @@ export function paginateHtml(html: string, metrics: PageMetrics): string[] {
 
         const split = splitBlock(rest, height, measure);
         if (!split) {
-          // 表格 / 代码块 / 超长标题这类不可切的块：独占一页，允许页内滚动。
+          // 表格 / 代码块这类不可切的块：独占一页，允许页内滚动。
           flush();
           rest = null;
           break;

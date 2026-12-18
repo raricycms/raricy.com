@@ -244,8 +244,7 @@ DATABASE_URL="file:/绝对路径/instance/database/db.db" npm run migrate -- up
 `npm run migrate -- verify` 比对已应用迁移的 checksum 与当前文件，发现漂移会报错。
 对**没有 `_raricy_migrations`** 的库（例如 `prisma db push` 生成的测试库），`verify`
 会明确报「跟踪表不存在」并非零退出 —— 它不会把「从未应用过迁移」说成 checksum 一致。
-`status` / `verify` 是只读的；`up` 只应用手写 SQL，不执行 RMD 正文检查、快照
-回填或公开索引重建。旧源码升级与索引修复是独立运维操作，见下文发布顺序。
+`status` / `verify` 是只读的；`up` 按顺序执行迁移。迁移 49 在删列前升级旧版 RMD 正文，见下文发布顺序。
 
 #### 迁移 43（pending 申诉唯一索引）的上线前预检
 
@@ -705,35 +704,28 @@ journalctl -u raricy-next -f      # 观察启动日志
 - `../README.md` —— 快速开始
 - `../CLAUDE.md` —— 关键约定
 
-### ReactiveMD 0.7 / 统一渲染的发布顺序
+### ReactiveMD 0.10+ / 统一渲染的发布顺序
 
 Markdown 与 Reactive 正文都由 RMD 按需编译并输出首屏，浏览器接管交互。数据库保存
 原文，不保存编译树；缓存未命中或进程重启会重新编译，不需要快照回填。
 
-正常升级按既有停写与一致备份流程操作，再执行：
+迁移 49 将博客和剪贴板的 draft-2、draft-3 正文升级到 draft-4，更新或补齐前导声明，
+并删除两张表的 `syntax_version` 列。普通 Markdown 保持原样。新写入的正文保留作者源码。
+旧程序依赖这两列，**先停写并做一致备份，升级后回滚须同时恢复旧程序和备份**。
 
 ```bash
 npm ci --include=dev
 npx prisma generate
 DATABASE_URL="file:/绝对路径/db.db" npm run migrate -- up
+DATABASE_URL="file:/绝对路径/db.db" npm run migrate -- verify
 npm run build
-# 然后按既有服务配置重启并观察日志
+# 按原服务配置重启
 ```
 
-`migrate -- up` 只执行 SQL。单篇 RMD 无法编译不影响该命令的成功，也不应成为重启前
-的隐式全站门禁。`status` / `verify` 可用于只读核对结构迁移历史。
-
-已知 draft-2 正文在通过安全检查后，可在内存中适配到当前语法；不写回正文，不更新
-文章时间。未知版本、声明冲突或存在语义变化时只影响该篇，需作者修复或显式升级。
-确有持久源码升级需求时，在备份后独立操作：
-
-```bash
-DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v07
-DATABASE_URL="file:/绝对路径/db.db" npm run reactive:migrate-v07 -- --apply
-```
-
-默认命令只读报告，`--apply` 保留原文并发复核与事务保护，写入安全升级结果及完成
-标记；不写编译快照。不要为绕过诊断直接改版本声明，或手工重复执行数据变换 SQL。
+- 迁移 49 的正文处理、删列与迁移记录在同一事务完成。只用上述入口，勿单独执行该 SQL。
+- 若版本冲突、新激活标签（如 `<else>` 或 `<dataset>`）或动态约束阻塞迁移，
+  本次 49 回滚。按输出的表、记录 ID 和诊断码核对原文，修复后重跑 `up`。更早完成的迁移仍保留。
+- 重复执行会跳过已记账的迁移。公开正文变化会撤销对应旧索引，按下节重建。
 
 历史 `reactive_snapshots` 表**已随迁移 `42_retire_residual` 删除**（停服迁移：升级前先确认
 该表为 0 行或备份，删除不可逆）；已应用迁移与历史 SQL / checksum 不动、不篡改。

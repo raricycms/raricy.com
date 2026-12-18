@@ -98,12 +98,11 @@ export async function createClip(
   const now = nowForDb();
 
   // 保存前保留既有语法检查；数据库仅写原文和必要元数据。
-  // 正文里有没有增强语法全由这次编译判定（syntax_version），不再接受调用方声明。
+  // 正文里有没有增强语法全由这次编译判定，不再接受调用方声明。
   const validation = await validateContentForPublish({ content: input.content });
   if (!validation.ok) {
     return { ok: false, reason: 'reactive_invalid' };
   }
-  const syntaxVersion = validation.syntaxVersion;
 
   await prisma.$transaction([
     prisma.clipBoard.create({
@@ -117,7 +116,6 @@ export async function createClip(
         content: {
           create: {
             content: input.content,
-            syntaxVersion,
             updatedAt: now,
           },
         },
@@ -157,11 +155,11 @@ export async function updateClip(
 
   const clip = await prisma.clipBoard.findFirst({
     where: { id: clipId, ignore: false },
-    // content / syntaxVersion 用来判断要不要重新编译正文（只改标题时不必重编）。
+    // content 用来判断要不要重新编译正文（只改标题时不必重编）。
     select: {
       id: true,
       authorId: true,
-      content: { select: { content: true, syntaxVersion: true } },
+      content: { select: { content: true } },
     },
   });
 
@@ -176,8 +174,6 @@ export async function updateClip(
   if (validation && !validation.ok) {
     return { ok: false, reason: 'reactive_invalid' };
   }
-  // 正文没变时沿用库里的版本；变了就按本次编译结果重写（可能从增强语法退回纯 Markdown）。
-  const syntaxVersion = validation ? validation.syntaxVersion : clip.content?.syntaxVersion ?? null;
 
   const now = nowForDb();
   await prisma.$transaction([
@@ -190,12 +186,10 @@ export async function updateClip(
           upsert: {
             create: {
               content: input.content,
-              syntaxVersion,
               updatedAt: now,
             },
             update: {
               content: input.content,
-              syntaxVersion,
               updatedAt: now,
             },
           },

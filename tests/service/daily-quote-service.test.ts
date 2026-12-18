@@ -421,6 +421,55 @@ describe('投稿审核与私密一言集', () => {
     await expect(submitQuote(user.id, { ...input, content: '同一句话，' })).rejects.toMatchObject({ status: 409 });
     expect((await listSubmissions(user.id)).find((item) => item.id === smaller.id)?.reviewReason).toBe('不合适');
   });
+
+  it('已下架稿件允许重新投稿同正文，且重复投稿失败不消耗当日配额', async () => {
+    const user = await makeUser({ role: 'core' }); const admin = await makeUser({ role: 'admin' });
+    const first = await submitQuote(user.id, {
+      content: '曾被下架的句子', category: '哲思', signature: 'nickname', source_type: 'quotation', source_name: '写错的出处',
+    });
+    await reviewQuote(first.id, admin.id, 'approve', '');
+    await reviewQuote(first.id, admin.id, 'retire', '出处信息有误');
+
+    // 下架后可重新投稿同正文以修正附加信息
+    const resubmitted = await submitQuote(user.id, {
+      content: '曾被下架的句子', category: '哲思', signature: 'anonymous', source_type: 'quotation', source_name: '正确的出处',
+    });
+    expect(resubmitted.id).not.toBe(first.id);
+    expect(resubmitted.status).toBe('pending');
+
+    // 重复内容失败（409）不应消耗配额（前面已用 2 次，下面重复 3 次后再投 3 次新稿仍应全部成功）
+    for (let i = 0; i < 3; i++) {
+      await expect(submitQuote(user.id, {
+        content: '曾被下架的句子', category: '哲思', signature: 'nickname', source_type: 'original',
+      })).rejects.toMatchObject({ status: 409, reason: 'DUPLICATE_CONTENT' });
+    }
+    for (let i = 0; i < 3; i++) {
+      await expect(submitQuote(user.id, {
+        content: `不消耗额外配额的新句子${i}`, category: '治愈', signature: 'nickname', source_type: 'original',
+      })).resolves.toMatchObject({ status: 'pending' });
+    }
+    await expect(submitQuote(user.id, {
+      content: '第6条真正投稿', category: '治愈', signature: 'nickname', source_type: 'original',
+    })).rejects.toMatchObject({ status: 429 });
+  });
+
+  it('每日5条投稿限制按 UTC+8 零点准时刷新', async () => {
+    const user = await makeUser({ role: 'core' });
+    // UTC+8 2026-10-21 23:59:00（即 15:59:00Z）
+    vi.setSystemTime(new Date('2026-10-21T15:59:00Z'));
+    for (let i = 0; i < 5; i++) {
+      await submitQuote(user.id, { content: `跨日前投稿${i}`, category: '励志', signature: 'nickname', source_type: 'original' });
+    }
+    await expect(submitQuote(user.id, {
+      content: '跨日前第6条', category: '励志', signature: 'nickname', source_type: 'original',
+    })).rejects.toMatchObject({ status: 429 });
+
+    // 跨过北京时间 00:00（UTC+8 2026-10-22 00:00:30，即 16:00:30Z）立即刷新
+    vi.setSystemTime(new Date('2026-10-21T16:00:30Z'));
+    await expect(submitQuote(user.id, {
+      content: '零点后第一条', category: '励志', signature: 'nickname', source_type: 'original',
+    })).resolves.toMatchObject({ status: 'pending' });
+  });
   it('只能收藏已发布内容；收藏归本人，取消再加可恢复；下架可移出', async () => {
     const a = await makeUser({ role: 'core' }); const b = await makeUser({ role: 'core' });
     const quote = await builtin();

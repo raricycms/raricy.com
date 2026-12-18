@@ -1,7 +1,7 @@
 #!/usr/bin/env node
-// 手写 SQL 迁移 runner：只应用 prisma/migrations 的结构变更。
+// 手写 SQL 迁移 runner：按序应用 prisma/migrations。
 // _raricy_migrations 记录历史与 checksum；不使用 Prisma migrate。
-// RMD 源码升级和搜索重建是独立运维操作，不参与 SQL up。
+// 49 的正文转换、删列与历史记录共用一个 SQLite 事务。
 // SQL 子进程与跟踪连接使用同一规范化 DATABASE_URL。
 
 import { execFileSync } from 'node:child_process';
@@ -266,14 +266,14 @@ async function assertDatabaseReachable(prisma) {
 function usage() {
   console.log(`用法：npm run migrate -- <命令>
 
-  up                 应用所有 pending 手写 SQL（不编译或改写正文）
+  up                 按顺序应用待执行迁移（含 49 的正文升级）
   status             只读列出已应用 / 待应用迁移
   mark <name>        标记为已应用，不执行 SQL（用于基线）
   verify             只读校验已应用迁移的 checksum
 
 DATABASE_URL 缺省读 cwd/.env 或仓库根 .env；相对 SQLite 地址按 prisma/ 解析。
-先安装依赖并生成 Prisma Client。源码升级使用独立 reactive:migrate-v07；
-公开搜索索引修复使用 search:rebuild。两者不作为 SQL 迁移成功的条件。`);
+先安装依赖并生成 Prisma Client。迁移 49 自动升级 RMD 正文并删除版本列。
+公开搜索索引修复使用 search:rebuild。`);
 }
 
 async function cmdUp(prisma) {
@@ -285,6 +285,20 @@ async function cmdUp(prisma) {
     const sql = readMigrationSql(name);
     const sum = checksumOf(sql);
     console.log(`  → 应用 ${name} ...`);
+    if (name === '49_rmd_source') {
+      // 从当前连接取真实路径，避免子进程按不同 cwd 解析相对地址。
+      const files = await prisma.$queryRawUnsafe('PRAGMA database_list');
+      const file = files.find((entry) => entry.name === 'main')?.file;
+      if (!file) die(red('迁移 49 需要文件型 SQLite 数据库'));
+      execFileSync(process.execPath, [
+        '--experimental-sqlite', 'node_modules/vite-node/vite-node.mjs',
+        '--config', 'scripts/reactive-vite.config.ts', 'scripts/migrate-rmd.ts',
+        file, sum,
+      ], { cwd: ROOT, stdio: 'inherit', windowsHide: true });
+      console.log(green('  ✓ 49_rmd_source 已应用'));
+      count++;
+      continue;
+    }
     const outcome = applySqlFile(name);
     if (!outcome.ok) {
       // 两种形态都在事务里（runner 包的 / 迁移自带的 BEGIN），失败时连接未提交 → 回滚。
@@ -302,7 +316,7 @@ async function cmdUp(prisma) {
     console.log(green(`  ✓ ${name} 已应用`));
     count++;
   }
-  console.log(green(count === 0 ? '没有待应用的 SQL 迁移。' : `SQL 迁移完成：共应用 ${count} 个迁移。`));
+  console.log(green(count === 0 ? '没有待应用的迁移。' : `迁移完成：共应用 ${count} 个迁移。`));
 }
 
 async function cmdStatus(prisma) {
@@ -327,7 +341,7 @@ async function cmdStatus(prisma) {
     }
   }
   if (pending === 0) console.log(`  ${green('（无）')}`);
-  console.log(`\n提示：status 只读；\`up\` 只应用手写 SQL，不升级正文、不写编译快照、不重建公开索引（源码升级用 reactive:migrate-v07，索引修复用 search:rebuild）。`);
+  console.log(`\n提示：status 只读；\`up\` 包含迁移 49 的正文升级。索引修复用 search:rebuild。`);
 }
 
 async function cmdMark(prisma, name) {

@@ -43,9 +43,9 @@ import type { BlogVisibility } from './blog-visibility';
 import { INDEXABLE_BLOG_WHERE } from './blog-public-scope';
 import {
   CONTENT_WRITE_ERROR_CODES,
-  contentFormatFromSyntaxVersion,
   parseContentFormat,
 } from './content-format';
+import { sourceMetadata } from './reactive/detect-format';
 import type { ContentWriteErrorCode } from './content-format';
 import { validateContentForPublish, ReactivePublishError } from './reactive/publish';
 import type { Prisma } from '@prisma/client';
@@ -459,8 +459,7 @@ export async function getBlogDetail(id: string, viewer: BlogViewer | null) {
       allowAnonymousComments: true,
       author: { select: { id: true, username: true, equippedFrameKey: true, equippedFrameExpiresAt: true } },
       category: { select: { name: true, slug: true, parentId: true, parent: { select: { name: true } } } },
-      // syntaxVersion 随详情一起出：对外 API 的 format 由它派生，正文渲染只看源码。
-      content: { select: { content: true, updatedAt: true, syntaxVersion: true } },
+      content: { select: { content: true, updatedAt: true } },
     },
   });
   if (!blog) return blog;
@@ -1237,7 +1236,7 @@ export async function getBlogForEdit(blogId: string) {
       visibility: true,
       allowAnonymousComments: true,
       rendererOverride: true,
-      content: { select: { content: true, syntaxVersion: true } },
+      content: { select: { content: true } },
     },
   });
   if (!blog) return null;
@@ -1254,8 +1253,7 @@ export async function getBlogForEdit(blogId: string) {
     allowAnonymousComments: blog.allowAnonymousComments,
     authorId: blog.authorId,
     // 编辑表单的格式初值：由正文行派生（没有正文行时给 null，交给表单默认档）。
-    format: blog.content ? contentFormatFromSyntaxVersion(blog.content.syntaxVersion) : null,
-    syntaxVersion: blog.content?.syntaxVersion ?? null,
+    ...(blog.content ? sourceMetadata(blog.content.content) : { format: null, syntaxVersion: null }),
     rendererOverride: blog.rendererOverride ?? null,
     contentMarkdown: blog.content?.content ?? '',
   };
@@ -1276,7 +1274,6 @@ export async function createBlog(authorId: string, data: ValidatedBlogData): Pro
   if (!validation.ok) {
     throw new ReactivePublishError(contentWriteFailureMessage('reactive_invalid'));
   }
-  const syntaxVersion = validation.syntaxVersion;
 
   await prisma.$transaction([
     prisma.blog.create({
@@ -1296,9 +1293,6 @@ export async function createBlog(authorId: string, data: ValidatedBlogData): Pro
       data: {
         blogId,
         content: data.content,
-        // 正文里有没有增强语法全由这次编译判定：非 NULL = 增强语法（记版本），
-        // NULL = 纯 Markdown。库里不再有第二列来表达这件事。
-        syntaxVersion,
         updatedAt: now,
       },
     }),
@@ -1338,7 +1332,7 @@ export async function updateBlog(
       allowAnonymousComments: true,
       category: { select: { name: true } },
       // 正文只读一次：upsert 要复用这份原文，重新编译也只在正文变化时做。
-      content: { select: { content: true, syntaxVersion: true } },
+      content: { select: { content: true } },
     },
   });
   if (!blog) return { hasChanges: false, changesDetail: [] };
@@ -1347,15 +1341,12 @@ export async function updateBlog(
   const oldContent = contentRow?.content ?? '';
 
   // 只改标题 / 摘要时不重新编译正文。
-  let validation: Awaited<ReturnType<typeof validateContentForPublish>> | null = null;
   if (!contentRow || oldContent !== data.content) {
-    validation = await validateContentForPublish({ content: data.content });
+    const validation = await validateContentForPublish({ content: data.content });
     if (!validation.ok) {
       return { hasChanges: false, changesDetail: [], error: 'reactive_invalid' };
     }
   }
-  // 正文没变时沿用库里的版本；变了就按本次编译结果重写（可能从增强语法退回纯 Markdown）。
-  const syntaxVersion = validation ? validation.syntaxVersion : contentRow?.syntaxVersion ?? null;
 
   let hasChanges = false;
   const changesDetail: string[] = [];
@@ -1441,16 +1432,13 @@ export async function updateBlog(
     prisma.blogContent.upsert({
       where: { blogId },
       // 补缺失的空正文行时保留发布时间，不把数据修复伪装成文章更新。
-      // syntaxVersion 与正文同一份：增强语法记版本，纯 Markdown 写 null。
       create: {
         blogId,
         content: data.content,
-        syntaxVersion,
         updatedAt: articleChanged ? now : blog.createdAt,
       },
       update: {
         content: data.content,
-        syntaxVersion,
         ...(articleChanged ? { updatedAt: now } : {}),
       },
     }),

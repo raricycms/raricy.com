@@ -26,8 +26,11 @@ a {
   right: 0;
   z-index: v.$z-header;
   background: var(--color-background-card);
-  // backdrop-filter: blur(10px);
   box-shadow: var(--shadow-card-brand);
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              box-shadow v.$feedback-duration v.$feedback-easing,
+              backdrop-filter v.$feedback-duration v.$feedback-easing,
+              -webkit-backdrop-filter v.$feedback-duration v.$feedback-easing;
   /* 安全区：viewport-fit=cover 之后顶栏背景铺到状态栏/刘海之下（这正是 cover 的意图
      —— 顶栏底色延伸满整条），但**内容**要用 padding 让开。左右那两条是为横屏刘海：
      竖屏与桌面都是 0。顶栏因此比 62px 高出一个 --safe-top，body 那边读取
@@ -35,6 +38,28 @@ a {
   padding-top: var(--safe-top);
   padding-left: var(--safe-left);
   padding-right: var(--safe-right);
+}
+
+/* 首页首屏未滚动时顶栏半透明毛玻璃融天（无投影）；展开菜单或向下滚动后平滑切回实体底色 + 抬起光。 */
+html.home-nav-glass .site-navbar:not(.open) {
+  background: color-mix(in srgb, var(--color-background-card) 42%, transparent);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
+  box-shadow: none;
+
+  .site-user-dropdown:not(:hover):not(:focus-within):not(.open) .site-user-dropdown-shell {
+    background: transparent;
+  }
+}
+
+html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
+  background: color-mix(in srgb, var(--color-background-card) 22%, transparent);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-navbar {
+    transition: none;
+  }
 }
 
 /* 宽度阶梯与正文 .container 共用同一个 mixin —— 顶栏与正文左边缘对齐。
@@ -227,7 +252,8 @@ a {
     background: var(--color-background-card);
     border-radius: 24px;
     overflow: hidden;
-    transition: box-shadow v.$feedback-duration v.$feedback-easing;
+    transition: box-shadow v.$feedback-duration v.$feedback-easing,
+                background-color v.$feedback-duration v.$feedback-easing;
   }
 
   &:hover &-shell,
@@ -419,12 +445,17 @@ a {
   position: absolute;
   top: 2px;
   right: 2px;
-  background: var(--color-warning-primary);
-  color: #fff;
+  // 参照 .toast 的浅底混状态色毛玻璃 + 同色深字，避免高饱和纯色实心块在玻璃顶栏上突兀。
+  background: var(--color-warning-secondary);
+  background: color-mix(in srgb, var(--color-background-card) 78%, var(--color-warning-primary) 16%);
+  color: var(--color-warning-primary);
+  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(14px);
   border-radius: 50%;
-  padding: 2px 6px;
-  font-size: 0.75rem;
-  font-weight: bold;
+  padding: 0;
+  font-size: 0.72rem;
+  font-weight: 700;
+  line-height: 1;
   min-width: 18px;
   height: 18px;
   display: flex;
@@ -435,9 +466,15 @@ a {
     animation: pulse 2s infinite;
   }
 
+  &.multi-digit {
+    border-radius: 999px;
+    padding: 0 6px;
+  }
+
   &.large-count {
+    border-radius: 999px;
     font-size: 0.65rem;
-    padding: 1px 4px;
+    padding: 0 5px;
   }
 }
 
@@ -578,7 +615,8 @@ body {
       right: 0;
       width: 80px;
       transition: width v.$motion-duration v.$motion-easing,
-                  box-shadow v.$feedback-duration v.$feedback-easing;
+                  box-shadow v.$feedback-duration v.$feedback-easing,
+                  background-color v.$feedback-duration v.$feedback-easing;
     }
 
     // 菜单按展开后的宽度排版，再由外壳裁剪，避免伸缩过程中挤压文字。
@@ -609,7 +647,8 @@ body {
       .site-user-dropdown-shell {
         width: 200px;
         transition: width v.$motion-duration v.$motion-easing,
-                    box-shadow v.$feedback-duration v.$feedback-easing;
+                    box-shadow v.$feedback-duration v.$feedback-easing,
+                    background-color v.$feedback-duration v.$feedback-easing;
       }
 
       .site-user-name {

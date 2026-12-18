@@ -169,7 +169,7 @@ Cookie: raricy_session=<JWT>
     "publicity": true,
     "content": "## 常见问题\n\n- 问题一……",
     "format": "markdown",          // **派生**字段：syntax_version 非 null 即 reactive
-    "syntax_version": null,        // 「这篇是不是增强语法」的唯一存储（不是渲染开关）
+    "syntax_version": null,        // 从源码推导，增强语法无声明时返回当前版本
     "version": "…",                // 这份正文的稳定版本摘要（语法版本 + 标题 + 正文）
     "created_at": "2026-09-19T20:31:05.000Z"
   }

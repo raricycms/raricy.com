@@ -33,7 +33,7 @@ export interface ReactiveSyntaxDetection {
   codes: string[];
   /** 源码前导区声明的版本；没有声明为 null。 */
   declaredVersion: string | null;
-  /** 写回正文行 / 草稿的 syntax_version：Reactive = 当前版本，Markdown = null。 */
+  /** API / 草稿的语法版本：Reactive = 当前版本，Markdown = null。 */
   syntaxVersion: string | null;
 }
 
@@ -113,4 +113,11 @@ export function detectReactiveSyntax(source: string, options: LocalCompileOption
     ? undefined
     : analyzeLocalSource(source, options, { diagnostics: false });
   return finalizeReactiveDetection(classifyReactiveSyntax(source, result, analysis));
+}
+
+/** 详情和编辑页共用的兼容字段。显式声明优先，无声明的增强语法随当前引擎。 */
+export function sourceMetadata(source = '') {
+  if (!source) return { format: 'markdown' as const, syntaxVersion: null };
+  const { format, declaredVersion, syntaxVersion } = detectReactiveSyntax(source);
+  return { format, syntaxVersion: declaredVersion ?? syntaxVersion };
 }

@@ -1,6 +1,4 @@
-// SQL-only 入口验收：空库应用结构；错误 / 旧版本正文不触发数据阶段；
-// 重复 up、status、verify 不改正文，DATABASE_URL 正确隔离。
-// 数据库使用 tests/helpers 的隔离临时目录，不读取业务库。
+// 真实迁移入口验收，使用隔离的 SQLite 测试库。
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
@@ -123,10 +121,6 @@ function fileHash(dbPath: string): string {
   return createHash('sha256').update(fs.readFileSync(dbPath)).digest('hex');
 }
 
-function resetReactiveMarker(dbPath: string): void {
-  exec(dbPath, 'DELETE FROM reactive_source_migrations');
-}
-
 /**
  * 一个 public Markdown、一个旧版 Reactive 博客、一个旧版 Reactive 剪贴板。
  * 只写迁移前后的真实列，不复制业务服务逻辑。
@@ -178,7 +172,7 @@ afterAll(() => {
   fs.rmSync(SANDBOX, { recursive: true, force: true });
 });
 
-describe('migrate up 仅应用 SQL', () => {
+describe('migrate up 结构与正文升级', () => {
   it('空库首跑只应用结构，不写 Reactive 标记；41/42 的索引与退役项已落地', () => {
     expect(one<{ n: number }>(BASE_DB, 'SELECT COUNT(*) AS n FROM _raricy_migrations').n).toBe(MIGRATION_COUNT);
     expect(one<{ n: number }>(BASE_DB, 'SELECT COUNT(*) AS n FROM reactive_source_migrations').n).toBe(0);
@@ -194,20 +188,40 @@ describe('migrate up 仅应用 SQL', () => {
       ).n
     ).toBe(2);
   });
-  it('错误或旧版正文不阻塞 SQL up，正文、快照与索引均不改写', () => {
+  it('49 在旧库上阻塞冲突，修复后升级、删列、记账且重复 up 不再写入', () => {
     const target = path.join(SANDBOX, 'content.db');
+    const url = 'file:' + target;
     copyDb(BASE_DB, target);
+    exec(target, `
+      DELETE FROM _raricy_migrations WHERE name='49_rmd_source';
+      ALTER TABLE blog_contents ADD COLUMN syntax_version TEXT;
+      ALTER TABLE clip_text ADD COLUMN syntax_version TEXT;
+    ` + fs.readFileSync(path.join(PRISMA_DIR, 'migrations/46_drop_content_format/search-triggers.sql'), 'utf8'));
     seedContent(target);
-    exec(target, "UPDATE clip_text SET content='<radio-group>', syntax_version='local-draft-3'");
-    const before = fileHash(target);
-    for (let i = 0; i < 2; i++) {
-      const result = run(['up'], { url: `file:${target}` });
-      expectOk(result, '含错误正文的重复 up');
-      expect(output(result)).not.toContain('[reactive]');
+    exec(target, "UPDATE clip_text SET content='<dataset name=\"x\">\n</dataset>', syntax_version='local-draft-3'");
+    const blocked = run(['up'], { url });
+    expect(blocked.status).not.toBe(0);
+    expect(output(blocked)).toContain('clip_text/clip-old');
+    expect(one(target, "SELECT syntax_version FROM blog_contents WHERE blog_id='blog-old'"))
+      .toEqual({ syntax_version: 'local-draft-2' });
+    expect(one(target, "SELECT content FROM blog_contents WHERE blog_id='blog-old'"))
+      .toMatchObject({ content: expect.stringContaining('local-draft-2') });
+    exec(target, "UPDATE clip_text SET content='旧剪贴板标记词'");
+    expectOk(run(['up'], { url }), '旧库升级');
+    for (const table of ['blog_contents', 'clip_text']) {
+      expect(all(target, `SELECT name FROM pragma_table_info('${table}') WHERE name='syntax_version'`)).toEqual([]);
     }
+    expect(one(target, "SELECT content FROM blog_contents WHERE blog_id='blog-old'"))
+      .toEqual({ content: '<!-- reactive-md: local-draft-4 -->\n\n旧正文标记词' });
+    expect(one(target, 'SELECT content FROM clip_text'))
+      .toEqual({ content: '<!-- reactive-md: local-draft-4 -->\n\n旧剪贴板标记词' });
+    expect(one(target, "SELECT content FROM blog_contents WHERE blog_id='blog-md'"))
+      .toEqual({ content: '# 公开标题\n\n公开索引标记词' });
+    const before = fileHash(target);
+    expectOk(run(['up'], { url }), '重复 up');
+    expectOk(run(['verify'], { url }), 'verify');
     expect(fileHash(target)).toBe(before);
-    expect(one<{ n: number }>(target, 'SELECT COUNT(*) AS n FROM public_blog_search_state').n).toBe(0);
-  });
+  }, 60_000);
   it('status / verify 只读；空库不创建跟踪表', () => {
     const target = path.join(SANDBOX, 'readonly.db');
     copyDb(BASE_DB, target);

@@ -235,8 +235,8 @@ a {
 .blog-item {
     position: relative; /* 承载整卡拉伸链接（.blog-item-cover） */
     background: var(--color-background-card);
-    border-radius: 30px;
-    padding: 20px 23px 23px 28px;
+    border-radius: v.$radius-card;
+    padding: 22px 26px;
     margin-bottom: 16px;
     cursor: pointer;
     /* 常态不描边、不托阴影（全站卡片口径），只有 hover 才亮光晕，故保留这条过渡。 */
@@ -406,8 +406,8 @@ a {
     display: inline-block;
     background: var(--color-background-content);
     color: var(--color-text-secondary);
-    padding: 2px 8px;
-    border-radius: 12px;
+    padding: 2px 10px;
+    border-radius: v.$radius-max;
     font-size: 0.75rem;
     margin-left: 8px;
 }
@@ -425,8 +425,8 @@ a {
  * 这样两者并排时能一眼分开「这是栏目」与「这是对外状态」。 */
 .blog-visibility-tag {
     display: inline-block;
-    padding: 2px 8px;
-    border-radius: 12px;
+    padding: 2px 10px;
+    border-radius: v.$radius-max;
     font-size: 0.75rem;
     margin-left: 8px;
     white-space: nowrap;
@@ -531,7 +531,7 @@ a {
 @media (max-width: 768px) {
     .blog-item {
         padding: 14px 16px;
-        border-radius: 18px;
+        border-radius: v.$radius-field;
         margin-bottom: 10px;
     }
 
@@ -592,11 +592,11 @@ a {
     animation: blog-skeleton-pulse 1.4s ease-in-out infinite;
 }
 
-/* 出处：.blog-item（卡片底 / 30px 圆角 / 20px 23px 23px 28px 内距 / 16px 下距） */
+/* 出处：.blog-item（卡片底 / 30px 圆角 / 22px 26px 内距 / 16px 下距） */
 .blog-skeleton-card {
     background: var(--color-background-card);
-    border-radius: 30px;
-    padding: 20px 23px 23px 28px;
+    border-radius: v.$radius-card;
+    padding: 22px 26px;
     margin-bottom: 16px;
 }
 
@@ -657,7 +657,7 @@ a {
 @media (max-width: 768px) {
     .blog-skeleton-card {
         padding: 14px 16px;
-        border-radius: 18px;
+        border-radius: v.$radius-field;
         margin-bottom: 10px;
     }
 

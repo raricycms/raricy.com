@@ -189,7 +189,7 @@
     border: none;
     background: transparent;
     color: var(--color-text-secondary);
-    border-radius: 8px;
+    border-radius: 50%;
     cursor: pointer;
     font-size: 1.15rem;
     display: inline-flex;
@@ -235,7 +235,7 @@
     width: 30px;
     height: 30px;
     padding: 0;
-    border-radius: 8px;
+    border-radius: 50%;
 
     svg {
       width: 16px;

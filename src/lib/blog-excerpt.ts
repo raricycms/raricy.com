@@ -19,6 +19,7 @@
 // 设计背景与取舍：docs/source-design-notes.md §9
 // ─────────────────────────────────────────────────────────────────────────────
 
+import { classifyReactiveSyntax } from './reactive/detect-format';
 import { compileSource } from './reactive/compile-source';
 import { createLocalRuntime } from 'reactive-md';
 import type { LocalNode, LocalRuntime } from 'reactive-md';
@@ -229,7 +230,7 @@ function collectReactiveText(nodes: readonly LocalNode[], runtime: LocalRuntime,
  * ReactiveMD 正文 → 纯文本摘要。编译或建运行时失败返回空串（不降级成源码）。
  * 运行时只读初值，收集完立即 dispose。
  */
-function reactiveExcerpt(source: string, max: number): string {
+function compiledExcerpt(source: string, max: number, auto: boolean): string {
   let result: ReturnType<typeof compileSource>;
   try {
     result = compileSource(source, REACTIVE_COMPILE_OPTIONS);
@@ -237,6 +238,7 @@ function reactiveExcerpt(source: string, max: number): string {
     return '';
   }
   if (!result.ok) return '';
+  if (auto && !classifyReactiveSyntax(source, result).reactive) return blogExcerpt(source, max);
 
   let runtime: LocalRuntime | null = null;
   try {
@@ -257,7 +259,7 @@ function reactiveExcerpt(source: string, max: number): string {
 }
 
 /**
- * 按内容格式生成摘要（主页高卡片的调用口）。
+ * 主页使用 auto，命中缓存时免编译，未命中时复用同一份编译结果识别格式和提取摘要。
  *
  * `reactive` 走 AST；`markdown`、`null` 与未识别值一律走原来的 `blogExcerpt` ——
  * 未知格式**不猜**成 reactive（否则存量 Markdown 会被当成组件语法编译，轻则空串，
@@ -265,12 +267,12 @@ function reactiveExcerpt(source: string, max: number): string {
  */
 export function buildBlogExcerpt(
   content: string,
-  format: ContentFormat | null | undefined,
+  format: ContentFormat | 'auto' | null | undefined,
   max = DEFAULT_EXCERPT_MAX
 ): string {
   if (typeof content !== 'string' || !content) return '';
   if (!(max > 0)) return '';
-  if (format !== 'markdown' && format !== 'reactive') {
+  if (format !== 'markdown' && format !== 'reactive' && format !== 'auto') {
     // 未知格式不猜；保留旧摘要器作为**格式未知**的兜底，而不是兼容警告的出口。
     return blogExcerpt(content, max);
   }
@@ -282,10 +284,10 @@ export function buildBlogExcerpt(
   // 的洞；所以缓存只是省重复编译，不改变「现算、不落表」的口径。
   // 上限是防无界增长的墙：主页每次请求的卡片集合不同，键会持续累积。Map 的
   // 插入顺序天然就是 LRU 的近似（命中不回写，只淘汰最老的一条），够用且无依赖。
-  const key = `${max}\u0000${content}`;
+  const key = `${format}:${max}\u0000${content}`;
   const hit = excerptCache.get(key);
   if (hit !== undefined) return hit;
-  const out = reactiveExcerpt(content, max);
+  const out = compiledExcerpt(content, max, format === 'auto');
   if (excerptCache.size >= EXCERPT_CACHE_LIMIT) {
     const oldest = excerptCache.keys().next().value;
     if (oldest !== undefined) excerptCache.delete(oldest);

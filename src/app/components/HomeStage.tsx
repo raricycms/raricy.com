@@ -2,9 +2,7 @@
 
 import Link from 'next/link';
 import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
-import { Gamepad2 } from 'lucide-react';
 import HeroLandscape from './HeroLandscape';
-import ScrollSnap from './ScrollSnap';
 
 type Props = {
   blogHref: string;
@@ -28,6 +26,8 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [footerVisible, setFooterVisible] = useState(false);
+  const [footerAnim, setFooterAnim] = useState(false);
   // inert 只能等挂载后再加：SSR 里没有「展开态」这个概念，若把 inert 写进首屏 HTML，
   // 禁用 JS 的访客会看到卡片却点不动（`html:not(.js)` 只负责版面回退，管不了惰性）。
   // 挂载后客户端接管，收起态卡片与展开态文字层才真正退出焦点序列。
@@ -41,27 +41,149 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     const stage = stageRef.current;
     const layer = layerRef.current;
     if (!stage || !layer) return;
+    const footer = document.querySelector<HTMLElement>('.site-footer');
     let frame = 0;
+    let isExpanded = false;
+    let isFooterOpen = false;
+    let touching = false;
+    let touchStartY = 0;
+    let touchLastY = 0;
+    let touchStartStage: 0 | 1 | 2 = 0;
+    let snapLockUntil = 0;
+    let lockedTop = 0;
+
+    const getStageTop = (stageIndex: 0 | 1 | 2): number => {
+      if (stageIndex === 0) return 0;
+      if (stageIndex === 1) return cardViewScrollTop(layer) ?? 0;
+      return Math.max(0, stage.getBoundingClientRect().height - layer.getBoundingClientRect().height);
+    };
+
+    const applyStageState = (stageIndex: 0 | 1 | 2) => {
+      const nextExpanded = stageIndex >= 1;
+      const nextFooter = stageIndex === 2;
+      if (nextExpanded !== isExpanded) {
+        isExpanded = nextExpanded;
+        document.documentElement.classList.toggle('home-nav-glass', !nextExpanded);
+        setExpanded(nextExpanded);
+      }
+      if (nextFooter !== isFooterOpen) {
+        isFooterOpen = nextFooter;
+        if (nextFooter) setFooterAnim(true);
+        setFooterVisible(nextFooter);
+      }
+    };
+
+    const measureFooter = () => {
+      const h = footer ? footer.getBoundingClientRect().height : 0;
+      stage.style.setProperty('--home-footer-h', `${Math.round(h)}px`);
+      stage.style.setProperty('--home-footer-shift', `${Math.round(h * 0.42)}px`);
+    };
+
     // 两个阈值：进入要比退出更难一点，停在交界处来回滚时不至于反复切换。
     // 尺子用 sticky 层的高度（窄屏 lvh、桌面 vh − 顶栏），它不随地址栏收放变化。
     const evaluate = () => {
       frame = 0;
+      const now = performance.now();
+      if (now < snapLockUntil) {
+        if (Math.abs(window.scrollY - lockedTop) > 2) {
+          window.scrollTo({ top: lockedTop, behavior: 'auto' });
+        }
+        return;
+      }
+      if (touching) return;
+
       const travelled = -stage.getBoundingClientRect().top;
       const unit = layer.getBoundingClientRect().height;
       const enter = unit * 0.3;
       const exit = unit * 0.18;
-      setExpanded((prev) => (prev ? travelled > exit : travelled >= enter));
+      const enterFooter = unit * 0.6;
+      const exitFooter = unit * 0.59;
+      const nextExpanded = isExpanded ? travelled > exit : travelled >= enter;
+      // 每次评估都同步顶栏毛玻璃类（首屏挂载时 nextExpanded === isExpanded === false 也必须挂上）。
+      document.documentElement.classList.toggle('home-nav-glass', !nextExpanded);
+      if (nextExpanded !== isExpanded) {
+        isExpanded = nextExpanded;
+        setExpanded(nextExpanded);
+      }
+      const nextFooter = isFooterOpen ? travelled > exitFooter : travelled >= enterFooter;
+      if (nextFooter !== isFooterOpen) {
+        isFooterOpen = nextFooter;
+        if (nextFooter) setFooterAnim(true);
+        setFooterVisible(nextFooter);
+      }
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(evaluate);
     };
+
+    // 移动端触屏分段吸附：在抬手瞬间按滑动方向与阈值一次性切到目标阶段（0 首屏 / 1 探索 / 2 底栏），
+    // 并锁定短暂的惯性尾波，避免浏览器 scroll-snap 在滑动缓慢尾端才触发切页。
+    // 矮视口（max-height: 640px）由 .home-stage__viewport 自身 overflow-y: auto 承载内部滚动，不接管触摸。
+    const mobileQuery = window.matchMedia('(max-width: 767px) and (min-height: 641px)');
+    const onTouchStart = (event: TouchEvent) => {
+      if (!mobileQuery.matches || event.touches.length !== 1) return;
+      if (layer.scrollHeight - layer.clientHeight > 2) return;
+      if (!(event.target instanceof Node) || !stage.contains(event.target)) return;
+      touching = true;
+      touchStartY = event.touches[0].clientY;
+      touchLastY = touchStartY;
+      touchStartStage = stage.classList.contains('is-footer-open')
+        ? 2
+        : stage.classList.contains('is-expanded')
+          ? 1
+          : 0;
+    };
+    const onTouchMove = (event: TouchEvent) => {
+      if (!touching || event.touches.length !== 1) return;
+      touchLastY = event.touches[0].clientY;
+      // 阻止移动端原生惯性滚动产生残余动量，确保大力滑动也只切一档、不会直接惯性冲出底栏。
+      if (Math.abs(touchStartY - touchLastY) > 6 && event.cancelable) {
+        event.preventDefault();
+      }
+    };
+    const onTouchEnd = () => {
+      if (!touching) return;
+      touching = false;
+      const deltaY = touchStartY - touchLastY;
+      // 点击或极小抖动（< 12px）交给原生点击处理，不干预滚动。
+      if (Math.abs(deltaY) < 12) return;
+
+      let targetStage: 0 | 1 | 2 = touchStartStage;
+      if (deltaY >= 36) {
+        targetStage = Math.min(2, touchStartStage + 1) as 0 | 1 | 2;
+      } else if (deltaY <= -36) {
+        targetStage = Math.max(0, touchStartStage - 1) as 0 | 1 | 2;
+      }
+
+      lockedTop = getStageTop(targetStage);
+      snapLockUntil = performance.now() + 320;
+      window.scrollTo({ top: lockedTop, behavior: 'auto' });
+      applyStageState(targetStage);
+    };
+
+    const resizeObserver = new ResizeObserver(() => {
+      measureFooter();
+      onScroll();
+    });
+    if (footer) resizeObserver.observe(footer);
+    measureFooter();
     window.addEventListener('scroll', onScroll, { passive: true });
     window.addEventListener('resize', onScroll);
+    window.addEventListener('touchstart', onTouchStart, { passive: true });
+    window.addEventListener('touchmove', onTouchMove, { passive: false });
+    window.addEventListener('touchend', onTouchEnd, { passive: true });
+    window.addEventListener('touchcancel', onTouchEnd, { passive: true });
     evaluate();
     return () => {
+      resizeObserver.disconnect();
       window.removeEventListener('scroll', onScroll);
       window.removeEventListener('resize', onScroll);
+      window.removeEventListener('touchstart', onTouchStart);
+      window.removeEventListener('touchmove', onTouchMove);
+      window.removeEventListener('touchend', onTouchEnd);
+      window.removeEventListener('touchcancel', onTouchEnd);
       if (frame) cancelAnimationFrame(frame);
+      document.documentElement.classList.remove('home-nav-glass');
     };
   }, []);
 
@@ -73,7 +195,9 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
       const top = cardViewScrollTop(layerRef.current);
       if (top === null) return;
       window.scrollTo({ top, behavior: 'auto' });
+      document.documentElement.classList.remove('home-nav-glass');
       setExpanded(true);
+      setFooterVisible(false);
     };
     applyHash();
     window.addEventListener('hashchange', applyHash);
@@ -92,7 +216,9 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     event.preventDefault();
     window.scrollTo({ top, behavior: 'auto' });
     window.history.replaceState(null, '', '#features');
+    document.documentElement.classList.remove('home-nav-glass');
     setExpanded(true);
+    setFooterVisible(false);
     // 焦点跟着视图走：否则键盘用户还停在已经淡出的「开始探索」上。等一帧 ——
     // 卡片区这一帧还带着 inert，立即调用 focus 会被浏览器忽略。
     window.requestAnimationFrame(() => {
@@ -100,20 +226,39 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     });
   };
 
+  // 点击探索页空闲区回到首屏主舞台：与 onExplore 对称，瞬时回到顶部并切回收起态，
+  // 让 CSS 过渡接管镜头拉回与文案入场，同时清理 #features 锚点。
+  const onViewportClick = (event: MouseEvent<HTMLDivElement>) => {
+    if (!expanded) return;
+    if (window.getSelection()?.toString()) return;
+    const target = event.target as HTMLElement | null;
+    if (!target || target.closest('.feature-card, a, button, .home-display, .home-subtitle')) return;
+
+    const active = document.activeElement;
+    const shouldRestoreFocus = Boolean(active && document.getElementById('features')?.contains(active));
+
+    window.scrollTo({ top: 0, behavior: 'auto' });
+    if (window.location.hash === '#features') {
+      window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
+    }
+    document.documentElement.classList.add('home-nav-glass');
+    setExpanded(false);
+    setFooterVisible(false);
+
+    if (shouldRestoreFocus) {
+      window.requestAnimationFrame(() => {
+        stageRef.current?.querySelector<HTMLElement>('.hero-explore')?.focus({ preventScroll: true });
+      });
+    }
+  };
+
   return (
-    <div className={`home-stage${expanded ? ' is-expanded' : ''}`} ref={stageRef}>
-      <ScrollSnap mode="stage" />
+    <div
+      className={`home-stage${expanded ? ' is-expanded' : ''}${footerVisible ? ' is-footer-open' : ''}${footerAnim ? ' is-footer-anim' : ''}`}
+      ref={stageRef}
+    >
       <div className="hero-section" id="home">
-        {/* 触屏吸附的两个停靠点：0 与卡片视图。都用 1px 标记 —— 整屏高的元素当停靠点时，
-            顶边与底边之间会空出一段不吸附的位置（见 styles-scss/base/_scroll-snap.scss）。
-            卡片视图那格的 top 与「开始探索」的滚动位置同源，lvh 与窄屏 sticky 层等高。 */}
-        <div className="home-stage__snap" aria-hidden="true" style={{ top: 0 }} />
-        <div
-          className="home-stage__snap home-stage__snap--card"
-          aria-hidden="true"
-          style={{ top: `calc(${CARD_VIEW_RATIO} * 100lvh)` }}
-        />
-        <div className="home-stage__viewport" ref={layerRef}>
+        <div className="home-stage__viewport" ref={layerRef} onClick={onViewportClick}>
           <HeroLandscape />
           <div className="home-stage__scrim" aria-hidden="true" />
 
@@ -129,6 +274,7 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
 
           <section className="home-features" id="features" aria-labelledby="features-title" inert={mounted && !expanded}>
             <h2 className="home-display" id="features-title" tabIndex={-1}>探索</h2>
+            <p className="home-subtitle">选择你想要前往的区域</p>
             <div
               className="home-grid"
               style={{ '--home-card-count': gamesBlocked ? 3 : 4 } as CSSProperties}
@@ -148,7 +294,7 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
                 <div className="home-grid-item">
                   <Link className="feature-card card-game" href="/game">
                     <div className="card-body home-text-center">
-                      <Gamepad2 className="feature-game-icon" aria-hidden="true" />
+                      <span className="feature-icon" aria-hidden="true"></span>
                       <h4 className="card-title">玩具</h4>
                       <p className="card-text">ATÅMAS、卡牌对战、放映厅，还有几处小实验与占卜。</p>
                       <span className="home-btn">打开玩具</span>

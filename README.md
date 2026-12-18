@@ -76,8 +76,8 @@ npm run dev                              # http://localhost:3000
 **数据库只保存正文源码与必要元数据。** 博客和云剪贴板通过 ReactiveMD 按需编译、
 输出静态首屏并由浏览器接管交互；编译结果复用内存缓存，不写数据库快照。
 
-发布时安装依赖并生成 Prisma Client，再执行 `npm run migrate -- up`（只处理手写 SQL），
-然后构建并按原方式重启。旧 RMD 源码升级与公开索引修复使用独立命令，不阻塞 SQL 迁移。
+发布前停写并备份，安装依赖并生成 Prisma Client，再执行 `npm run migrate -- up`，
+然后构建并按原方式重启。迁移 49 自动升级旧 RMD 正文并删除版本列。
 停写与备份仍见 `docs/deploy.md`。
 
 | 命令 | 作用 |
@@ -94,10 +94,9 @@ npm run dev                              # http://localhost:3000
 | `npm run e2e` | 端到端（直接跑 Playwright，**不**自动 build —— 见下方警告） |
 | `npm run e2e:ci` | 同上，但先 build（CI / 全新环境用） |
 | `npm run probe:page -- /路径` | **看一眼**某个页面（起真浏览器 → 打开 → 可选等选择器 / 截图 / 打印 HTML / 打印 console 报错）。要登录加 `--as core`。**不做断言、不算测试** —— 要断言就写进 `tests/e2e/*.spec.ts` |
-| `npm run migrate -- up` | 只应用 pending 手写 SQL；不编译正文、不回填快照或重建索引 |
+| `npm run migrate -- up` | 按顺序应用待执行迁移，含迁移 49 的正文升级 |
 | `npm run migrate -- status` / `verify` | 只读查看 pending / 校验 checksum，不建跟踪表 |
-| `npm run reactive:migrate-v07` | 独立旧语法预检 / 迁移（默认只读，`--apply` 写原文与完成标记，不写快照） |
-| `npm run search:rebuild` | 诊断 / 修复用：强制重建公开正文索引（正常 up 只在必要时重建） |
+| `npm run search:rebuild` | 重建公开正文索引 |
 | `npm run reactive:corpus` | 只读语料扫描；`--compile` 用生产编译选项实际编译 |
 | `npm run reactive:measure` | 逐场景 / 逐预算实测，带子进程超时 |
 | `npm run smoke` | 只读冒烟（登录态/列表/详情/图床/**音频床指南页**/CSRF/指南页等，**不含签到** —— 打的是生产站，不做任何写操作。条数不写死在这儿：加到脚本里的检查会自动出现在输出里） |
@@ -120,10 +119,9 @@ npm run dev                              # http://localhost:3000
 
 - 站内反代：`proxy_pass http://127.0.0.1:3000`，**务必**透传 `Host: $http_host` / `X-Forwarded-Host` / `X-Forwarded-Proto`。
 - `instance/` 需在部署机器上是**真实目录**：头像、图床、故事、表情包落盘。
-- 数据库以 Prisma 0_init 为基线；正常升级与改 schema 都用 `npm run migrate -- up`
-  （只执行手写 SQL）。**不要**跑 `prisma migrate dev` / `db push` ——
+- 数据库以 Prisma 0_init 为基线；正常升级与改 schema 都用 `npm run migrate -- up`。**不要**跑 `prisma migrate dev` / `db push` ——
   生产库没有 `_prisma_migrations` 表，它们会提议 reset 整个库。详见 `docs/deploy.md`
-  §4「修改 schema 后」与「ReactiveMD 0.7 / 统一渲染的发布顺序」。
+  §4「修改 schema 后」与「ReactiveMD 0.10+ / 统一渲染的发布顺序」。
 
 ## 关键约定
 
