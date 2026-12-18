@@ -17,7 +17,9 @@
 
 - 开始先看 `git status --porcelain`、`git log --oneline -3`、`git stash list`，区分本次工作与他人改动。
 - 同一工作区可能有其他 agent：不覆盖、恢复、stash 或修复他人的未完成改动。
-  需要对照 HEAD 归因时，在独立 worktree 验证，并确保自己的改动也包含在验证对象中。
+- 默认直接在本地 main 上开发、验证和提交。除非用户明确要求，不新建分支、独立 worktree 或额外的开发副本。
+- 当前位于其他分支时，先检查工作区及其与 main 的关系，确保切换不会丢失改动。对照 HEAD 排查问题时优先使用只读命令。
+- 本地 main 与 origin/main 分叉时，保留双方提交历史，不擅自 reset、强制覆盖或丢弃提交。
 - 按用户请求完成一个连贯任务后，完成适用验证并提交；不要求每个小步骤立即 commit。
   一个功能及其测试、文档可以在同一提交中；无关任务才拆分。只 `git add <具体路径>`，不 `git add -A`。
 - 默认不 push，等用户明确要求。commit 与 PR 不加 Claude / Anthropic 或其他 agent 署名。
