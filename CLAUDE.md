@@ -38,7 +38,7 @@
 | 相关测试 | `npm run test:related -- <源码文件>`；已知用例时直接 `npx vitest run <测试文件>` |
 | 类型检查 | `npm run typecheck`；不读取 `.next/types`，不要为单纯类型检查先 build |
 | 完整构建 | `npm run build`；自动清理 `.next/types`、生成 Prisma client 并构建两个服务 |
-| 快速反馈 | 先 `npm run test:related -- <源码文件>`；日常门禁用 `npm run test:fast`（精选风险面，≤90s） |
+| 快速回归 | 高风险改动补 `npm run test:fast`（精选风险面，目标 ≤90s） |
 | 全量单测 | `npm test`；触发条件见下节。静态守卫 / 迁移验收 / 慢车道不在其中，走各自入口 |
 | 静态守卫 | `npm run guards`；扫源码、文档、素材与台账。改文档、schema、约定或素材后必跑 |
 | 迁移验收 | `npm run test:migrations`；改了 `prisma/schema.prisma` 或 `prisma/migrations/` 后跑 |
@@ -61,10 +61,12 @@
 | 文档、指引、文档目录登记 | `npm run guards`（docs-xref / docs-catalog / guide-docs / agent-instructions 等都已收进该入口）；不默认 typecheck / build / 全量 |
 | 简单样式、文案 | 受影响页面与视口的实际检查；纯样式不新增、不运行样式守卫，不默认 typecheck / build / 全量 / e2e |
 | TS / TSX 逻辑或类型 | 先相关测试，再一次 `npm run typecheck`；交互改动补受影响的页面或 e2e 验证 |
-| 鉴权、账目、迁移、共享渲染、跨模块逻辑、依赖或测试基建 | 相关测试 + typecheck，再全量单测；动过 schema / 迁移时补 `npm run test:migrations`；按风险补 build / 相关 e2e |
+| 鉴权、账目、迁移等高风险改动 | 相关测试 + typecheck，再补 `npm run test:fast`；动过 schema / 迁移时补 `npm run test:migrations`；按风险补 build / 相关 e2e |
 | 构建、启动或部署配置 | 验证受影响的构建 / 启动路径；按影响范围选择单测与 e2e；启动/子进程改动补 `npm run test:slow` |
 
-- 全量一般在任务完成时跑一次。修改后重跑受影响检查；只有新修改或失败表明需全量时再跑。
+- 仅在发布前、用户明确要求全量、测试基建重大调整，或有具体证据表明影响范围难以界定时运行 `npm test`。
+  不得仅因任务完成或准备提交而跑全量。跨模块、共享渲染和依赖改动按实际影响判断风险。
+  需要全量时通常只跑一次，后续修改只重跑受影响检查，除非新改动或失败再次满足全量条件。
 - 相关测试通过不能证明全量一定通过，typecheck 也不能代替行为验证。范围不清时扩大验证范围。
 - e2e 将相关 specs 合并为一次调用，减少重复启动；按受影响视口选 project，移动端与响应式改动需覆盖 mobile。
   不默认跑全部 e2e，也不为“看一眼”新建探针 spec；需持久回归时再写正式用例。
