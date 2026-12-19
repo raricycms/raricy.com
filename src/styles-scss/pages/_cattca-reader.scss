@@ -544,6 +544,7 @@
 
 .cattca-reader__page-content {
   @extend %cattca-reader-prose;
+  position: relative;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -791,24 +792,58 @@
   }
 }
 
-// 选项独立放在阅读框之后；这样长列表不遮正文，也不改变分页探针高度。
+// 选项只使用舞台内的空白。长列表由外层限高滚动，内层用于测量自然高度。
+.cattca-reader__choice-region {
+  position: absolute;
+  z-index: 4;
+  top: var(--choice-top);
+  left: var(--choice-left);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 52px;
+  scrollbar-gutter: stable;
+
+  &[inert] { visibility: hidden; }
+
+  &[data-placement='sheet'] {
+    inset: auto 0 8px;
+    max-height: min(calc(100% - 12px), max(48%, min(156px, 62%)));
+    margin-inline: auto;
+    border-radius: $radius-large;
+    background: var(--color-background-card);
+    box-shadow: var(--shadow-card-brand);
+  }
+}
+
+.cattca-reader__stage:has([data-placement='facing']:not([inert])) .cattca-reader__blank-mark {
+  visibility: hidden;
+}
+
 .cattca-reader__choice-sheet {
-  flex: none;
-  width: min(100%, 720px);
-  margin: $space-4 auto $space-2;
-  padding: $space-4;
-  border-radius: $radius-field;
-  background: var(--color-background-content);
-  animation: cattca-choice-enter 180ms $feedback-easing both;
+  padding: 0 $space-3 $space-2;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .cattca-reader__choice-region:not([inert]) {
+    animation: cattca-choice-enter 200ms $feedback-easing both;
+
+    &[data-placement='sheet'] {
+      --choice-lift: 10px;
+      animation-duration: 240ms;
+    }
+  }
 }
 
 @keyframes cattca-choice-enter {
-  from { opacity: 0; transform: translateY(6px); }
+  from { opacity: 0; transform: translateY(var(--choice-lift, 0)); }
   to { opacity: 1; transform: translateY(0); }
 }
 
-@media (prefers-reduced-motion: reduce) {
-  .cattca-reader__choice-sheet { animation: none; }
+.cattca-reader__choice-region[data-placement='sheet'] .cattca-reader__choice-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: var(--color-background-card);
 }
 
 .cattca-reader--fullscreen .cattca-reader__end {
@@ -820,7 +855,7 @@
   align-items: center;
   justify-content: space-between;
   gap: $space-2;
-  margin-bottom: $space-3;
+  padding-block: $space-2;
 }
 
 .cattca-reader__choice-title {
@@ -841,7 +876,7 @@
 .cattca-reader__choice-list {
   display: flex;
   flex-direction: column;
-  gap: $space-2;
+  gap: 6px;
 }
 
 .cattca-reader__choice-btn {
@@ -850,12 +885,18 @@
   align-items: flex-start;
   gap: $space-2;
   width: 100%;
-  padding: 11px 14px;
+  min-height: 44px;
+  padding: 10px 14px;
   border-radius: $radius-field;
   font-size: 0.94rem;
   font-weight: 500;
   line-height: 1.55;
   text-align: left;
+
+  .cattca-reader--book &:not(:hover, :active) {
+    background: color-mix(in srgb, var(--color-brand-secondary) 60%, var(--reader-paper-bg));
+    color: var(--color-text-primary);
+  }
 
   &:hover:not(:disabled) { color: var(--color-background-card); }
 
@@ -893,13 +934,6 @@
   overflow: visible;
   text-overflow: clip;
   overflow-wrap: anywhere;
-}
-
-.cattca-reader__choice-hint {
-  margin-top: $space-2;
-  color: var(--color-text-secondary);
-  font-size: 0.72rem;
-  text-align: right;
 }
 
 .cattca-reader__text-field {
@@ -1105,10 +1139,6 @@
   .cattca-reader__page-input {
     width: 54px;
     height: 30px;
-  }
-
-  .cattca-reader__choice-sheet {
-    padding: $space-3;
   }
 
   .cattca-reader--fullscreen .cattca-reader__end {

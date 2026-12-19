@@ -36,6 +36,7 @@ import {
   ScrollText,
 } from 'lucide-react';
 import Typewriter from './Typewriter';
+import { useChoiceLayout } from './useChoiceLayout';
 import {
   clampPage,
   movePage,
@@ -79,7 +80,6 @@ export default function CattcaReader({
   const rootRef = useRef<HTMLDivElement>(null);
   const jumpToPendingRef = useRef(false);
   const restoreChoiceFocusRef = useRef<HTMLButtonElement>(null);
-  const restoreChoiceFocus = useRef<"expand" | "collapse" | null>(null);
   const choiceListRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
   const pageInputRef = useRef<HTMLInputElement>(null);
@@ -95,7 +95,7 @@ export default function CattcaReader({
   const [pageText, setPageText] = useState('1');
   const [logsOpen, setLogsOpen] = useState(false);
   const [reducedMotion, setReducedMotion] = useState(false);
-  const [choiceCollapsed, setChoiceCollapsed] = useState(false);
+  const [collapsedChoice, setCollapsedChoice] = useState<ReaderProps['pending']>(null);
   const [inputDraft, setInputDraft] = useState('');
 
   const total = pages.length;
@@ -114,7 +114,11 @@ export default function CattcaReader({
     visiblePages.length > 0 && visiblePages.every((page) => revealed.has(page.key));
   const showChoices = Boolean(pending) && onLastPage && visibleAllRevealed;
   const choiceRegionId = useId();
-  const choiceOpen = showChoices && pending?.kind === 'choice' && !choiceCollapsed;
+  const choiceCollapsed = !!pending && collapsedChoice === pending;
+  const choice = showChoices && pending?.kind === 'choice' && !choiceCollapsed ? pending : null;
+  const { regionRef, placement, open: choiceOpen, showNow } = useChoiceLayout(
+    stageRef, choice, visiblePages.at(-1), spread && visiblePages.length === 1,
+  );
   const inputOpen = showChoices && pending?.kind === 'input';
   // 对开页按「左页先打、右页后打」顺序显示；第一个还没显示完的可见页拿到 active。
   const activePageKey = visiblePages.find((page) => !revealed.has(page.key))?.key ?? null;
@@ -291,7 +295,6 @@ export default function CattcaReader({
   }, [pageIndex]);
 
   useEffect(() => {
-    setChoiceCollapsed(false);
     setInputDraft('');
   }, [pending]);
 
@@ -301,25 +304,18 @@ export default function CattcaReader({
 
   // 选项/输入出现时把焦点放到可操作控件上。
   useEffect(() => {
-    if (!showChoices || !pending) return;
-    if (pending.kind === 'choice') {
+    if (choiceOpen) {
       const first = choiceListRef.current?.querySelector<HTMLButtonElement>('button');
       first?.focus({ preventScroll: !jumpToPendingRef.current });
-    } else {
+    } else if (inputOpen) {
       inputRef.current?.focus({ preventScroll: !jumpToPendingRef.current });
-    }
+    } else return;
     jumpToPendingRef.current = false;
-  }, [showChoices, pending]);
+  }, [choiceOpen, inputOpen, pending]);
 
   useEffect(() => {
-    if (restoreChoiceFocus.current === 'collapse' && choiceCollapsed) {
-      restoreChoiceFocusRef.current?.focus();
-      restoreChoiceFocus.current = null;
-    } else if (restoreChoiceFocus.current === 'expand' && choiceOpen) {
-      choiceListRef.current?.querySelector<HTMLButtonElement>('button')?.focus();
-      restoreChoiceFocus.current = null;
-    }
-  }, [choiceCollapsed, choiceOpen]);
+    if (choiceCollapsed) restoreChoiceFocusRef.current?.focus({ preventScroll: true });
+  }, [choiceCollapsed]);
 
   const chooseAndRead = useCallback((option: string) => {
     onChoose(option);
@@ -381,6 +377,11 @@ export default function CattcaReader({
         return;
       }
       if (e.isComposing) return;
+      if (e.key === 'Escape' && choiceOpen && !isTypingTarget(e.target)) {
+        e.preventDefault();
+        setCollapsedChoice(pending);
+        return;
+      }
       if (e.key === 'Escape' && fullscreen) {
         e.preventDefault();
         onToggleFullscreen();
@@ -691,6 +692,46 @@ export default function CattcaReader({
             )}
           </div>
         )}
+        <div
+          id={choiceRegionId}
+          ref={regionRef}
+          className="cattca-reader__choice-region"
+          data-placement={placement}
+          hidden={!choice}
+          inert={!choiceOpen}
+        >
+          {choice && (
+            <div className="cattca-reader__choice-sheet" role="group" aria-label="选择">
+              <div className="cattca-reader__choice-head">
+                <div className="cattca-reader__choice-title">你要怎么做？</div>
+                <button
+                  type="button"
+                  className="cattca-reader__choice-collapse"
+                  disabled={!choiceOpen}
+                  aria-expanded={true}
+                  aria-controls={choiceRegionId}
+                  onClick={() => setCollapsedChoice(choice)}
+                >
+                  收起
+                </button>
+              </div>
+              <div className="cattca-reader__choice-list" ref={choiceListRef}>
+                {choice.options.map((option, index) => (
+                  <button
+                    type="button"
+                    className="cattca-reader__choice-btn"
+                    disabled={!choiceOpen}
+                    key={`${index}-${option}`}
+                    onClick={() => chooseAndRead(option)}
+                  >
+                    <span className="cattca-reader__choice-index numeric">{index + 1}</span>
+                    <span className="cattca-reader__choice-text">{option}</span>
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+        </div>
       </div>
 
         <div className="cattca-reader__statusbar">
@@ -738,6 +779,10 @@ export default function CattcaReader({
                       className="cattca-reader__hint-link"
                       onClick={() => {
                         jumpToPendingRef.current = true;
+                        if (pending.kind === 'choice') {
+                          setCollapsedChoice(null);
+                          showNow(pending);
+                        }
                         onJumpToPending();
                       }}
                     >
@@ -745,15 +790,6 @@ export default function CattcaReader({
                     </button>
                   )}
                 </span>
-              ) : choiceOpen ? (
-                <button
-                  type="button"
-                  className="cattca-reader__hint-link"
-                  aria-controls={choiceRegionId}
-                  onClick={() => choiceListRef.current?.querySelector<HTMLButtonElement>('button')?.focus()}
-                >
-                  查看选项
-                </button>
               ) : pending && showChoices && choiceCollapsed && pending.kind === 'choice' ? (
                 <span className="cattca-reader__status">
                   选项已收起
@@ -763,10 +799,7 @@ export default function CattcaReader({
                     ref={restoreChoiceFocusRef}
                     aria-expanded={false}
                     aria-controls={choiceRegionId}
-                    onClick={() => {
-                      restoreChoiceFocus.current = 'expand';
-                      setChoiceCollapsed(false);
-                    }}
+                    onClick={() => setCollapsedChoice(null)}
                   >
                     展开选项
                   </button>
@@ -774,12 +807,16 @@ export default function CattcaReader({
               ) : null}
 
               <span className="cattca-reader__status-keys">
-                <span>
-                  <kbd>Shift</kbd> 加速
-                </span>
-                <span>
-                  <kbd>Ctrl</kbd> 跳过
-                </span>
+                {choiceOpen && choice ? (
+                  <span>
+                    按 <kbd>{choice.options.length === 1 ? '1' : `1–${Math.min(9, choice.options.length)}`}</kbd> 选择
+                  </span>
+                ) : (
+                  <>
+                    <span><kbd>Shift</kbd> 加速</span>
+                    <span><kbd>Ctrl</kbd> 跳过</span>
+                  </>
+                )}
               </span>
               {activePageKey && (
                 <button
@@ -863,44 +900,6 @@ export default function CattcaReader({
           <pre className="cattca-reader__log">{logs.join('\n') || '（无日志）'}</pre>
         </div>
       )}
-      </div>
-
-      <div id={choiceRegionId} hidden={!choiceOpen}>
-        {choiceOpen && pending?.kind === 'choice' && (
-          <div className="cattca-reader__choice-sheet" role="group" aria-label="选择">
-            <div className="cattca-reader__choice-head">
-              <div className="cattca-reader__choice-title">你要怎么做？</div>
-              <button
-                type="button"
-                className="cattca-reader__choice-collapse"
-                aria-expanded={true}
-                aria-controls={choiceRegionId}
-                onClick={() => {
-                  restoreChoiceFocus.current = 'collapse';
-                  setChoiceCollapsed(true);
-                }}
-              >
-                收起
-              </button>
-            </div>
-            <div className="cattca-reader__choice-list" ref={choiceListRef}>
-              {pending.options.map((option, index) => (
-                <button
-                  type="button"
-                  className="cattca-reader__choice-btn"
-                  key={`${index}-${option}`}
-                  onClick={() => chooseAndRead(option)}
-                >
-                  <span className="cattca-reader__choice-index numeric">{index + 1}</span>
-                  <span className="cattca-reader__choice-text">{option}</span>
-                </button>
-              ))}
-            </div>
-            <div className="cattca-reader__choice-hint">
-              点击选项，或按数字键 1–{Math.min(9, pending.options.length)}
-            </div>
-          </div>
-        )}
       </div>
     </div>
   );
