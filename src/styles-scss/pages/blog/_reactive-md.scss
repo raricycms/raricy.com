@@ -59,7 +59,7 @@
   --radius-field-multiline: #{v.$radius-field};
   --shadow-md: var(--shadow-card-brand);
   --font-sans: var(--font-body);
-  --code-bg: #fff;
+  --code-bg: var(--color-background-content);
   --code-bg-deep: var(--color-background-subtle);
   --code-ink: var(--color-text-primary);
   --leading-relaxed: 2;
@@ -212,10 +212,39 @@
     font-size: inherit;
   }
 
-  .md-code-block,
   .md-code {
     max-width: 100%;
-    border-radius: 6px;
+    border-radius: v.$radius-field;
+  }
+
+  // 语言栏和代码共享一块底色，单行也保持紧凑。
+  .md-code-block {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    border: 0;
+    border-radius: v.$radius-field;
+    background: var(--code-bg);
+  }
+
+  .md-code-block-toolbar {
+    min-block-size: 36px;
+    padding-inline: v.$space-4 v.$space-2;
+    border: 0;
+    background: var(--code-bg-deep);
+  }
+
+  .md-code-block-copy {
+    min-block-size: 32px;
+    border-radius: v.$radius-max;
+
+    &:focus-visible {
+      outline: 2px solid var(--focus);
+      outline-offset: -2px;
+    }
+
+    @media (pointer: coarse) {
+      min-block-size: 44px;
+    }
   }
 
   .md-code-block {
@@ -230,19 +259,21 @@
     --md-code-token-deletion: #b31d28;
   }
 
-  // 代码底色显式恢复：页面通用 `pre` 规则（0,1,1）会盖过上游的 `.md-code`（0,1,0）。
-  // ⚠️ 上游还有一条 `.md-document .md-code-block > .md-code` 把底色设成透明，
-  // 它的特异度与本块的 `.reactive-document .md-document .md-code` 相同（都是 0,3,0），
-  // 而 screen.css 常常后加载 —— 平局按顺序判，于是变量变了、底色始终透明。
-  // 代码块内部必须再带一层 `.md-code-block >`（0,4,0）才稳定压过它。
   .md-code {
     background: var(--code-bg);
     color: var(--code-ink);
   }
 
-  .md-code-block > .md-code {
-    background: var(--code-bg);
-    color: var(--code-ink);
+  // 博客正文的 pre 外边距不能重复计入围栏代码块内部。
+  .md-code-block > pre.md-code {
+    margin: 0;
+    padding: v.$space-3 v.$space-4;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+    line-height: 1.55;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
   }
 
   .md-table-scroll {
