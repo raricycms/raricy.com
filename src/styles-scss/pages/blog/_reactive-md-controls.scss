@@ -69,13 +69,40 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     background-color: var(--color-background-content);
   }
 
-  .local-disclosure-trigger#{$theme-owned} {
-    border: 0;
-    border-radius: v.$radius-field;
-    transition: background-color v.$feedback-duration v.$feedback-easing;
+  :is(.local-disclosure, .md-disclosure)#{$owned} {
+    --rmd-site-disclosure-inset: #{v.$space-4};
 
-    &:is(:hover, [aria-expanded='true']) {
-      background-color: var(--color-brand-secondary);
+    .local-disclosure-trigger#{$theme-owned} {
+      padding-inline: var(--rmd-site-disclosure-inset);
+      border: 0;
+      border-radius: v.$radius-field;
+      transition: background-color v.$feedback-duration v.$feedback-easing;
+
+      &:is(:hover, [aria-expanded='true']) {
+        background-color: var(--color-brand-secondary);
+      }
+
+      &[aria-expanded='true'] {
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+    }
+
+    .local-disclosure-panel#{$owned} {
+      padding-inline: var(--rmd-site-disclosure-inset);
+
+      &:not([hidden]) { padding-block: v.$space-3 v.$space-4; }
+    }
+
+    &.local-static-disclosure {
+      .local-disclosure-heading#{$owned} {
+        padding: v.$space-3 var(--rmd-site-disclosure-inset) 0;
+      }
+    }
+
+    .local-disclosure-panel#{$owned} > p:last-child,
+    .local-disclosure-panel#{$owned} > .local-disclosure-body > p:last-child {
+      margin-block-end: 0;
     }
   }
 
@@ -106,7 +133,9 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
       border-end-end-radius: 0;
       clip-path: inset(-25px -25px -5px);
 
-      --rmd-site-select-seam: 0 5px 0 var(--rmd-select-menu-background);
+      &::after {
+        inset-block-start: 100%;
+      }
     }
 
     &:has([data-rmd-part='menu'][data-state='open'][data-side='top']) #{$select-trigger}#{$theme-owned} {
@@ -114,7 +143,9 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
       border-start-end-radius: 0;
       clip-path: inset(-5px -25px -25px);
 
-      --rmd-site-select-seam: 0 -5px 0 var(--rmd-select-menu-background);
+      &::after {
+        inset-block-end: 100%;
+      }
     }
 
     #{$select-trigger}#{$theme-owned} {
@@ -125,9 +156,19 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
 
       &[data-state='open'] {
         background-color: var(--rmd-select-menu-background);
-        // A painted shadow fills Radix's 4px gap even if the button
-        // clips its children. A zero-spread shadow adds no rounded edge.
-        box-shadow: var(--rmd-site-select-seam, 0 0 0 transparent), var(--shadow-card-brand);
+        box-shadow: var(--shadow-card-brand);
+        overflow: visible;
+
+        // Paint the 4px popper gap independently of the animated shadow.
+        // One extra pixel overlaps the menu to avoid a fractional-pixel seam.
+        &::after {
+          content: '';
+          position: absolute;
+          inset-inline: 0;
+          block-size: 5px;
+          background-color: var(--rmd-select-menu-background);
+          pointer-events: none;
+        }
       }
 
       &:focus-visible:not([data-state='open']) {
@@ -222,6 +263,20 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     border: 0;
     border-radius: v.$radius-field;
     background: var(--color-background-content);
+  }
+
+  // 原生 fieldset 会在 legend 的半高处绘制底色。保留 legend 的原生
+  // 语义，改用选项行自身的底色区分选中状态，不给标题背后再画半张卡。
+  fieldset:is(.local-multi-select, .local-radio-group)#{$owned} {
+    padding: v.$space-2 0 0;
+    background: transparent;
+
+    > legend {
+      max-inline-size: 100%;
+      margin: 0;
+      padding: 0;
+      overflow-wrap: anywhere;
+    }
   }
 
   #{$option-row}#{$owned} {

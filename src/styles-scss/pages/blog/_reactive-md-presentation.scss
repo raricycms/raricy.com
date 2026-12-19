@@ -49,6 +49,99 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
     }
   }
 
+  // 步骤器是一组连续的短标记。编号与连接线分开画，正文列表的缩进不参与布局。
+  .local-steps#{$owned} {
+    --rmd-site-step-dot: 30px;
+    padding: v.$space-4;
+    border: 0;
+    border-radius: v.$radius-field;
+    background: var(--color-background-content);
+  }
+
+  .local-steps#{$owned} > .local-steps-rail {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(42px, 1fr);
+    gap: 0;
+    inline-size: min(100%, 24rem);
+    margin: v.$space-2 auto;
+    padding: 4px 0;
+    overflow-x: auto;
+
+    &::before, &::after { content: none; }
+  }
+
+  .local-steps#{$owned} .local-steps-dot {
+    display: grid;
+    position: relative;
+    justify-items: center;
+    inline-size: auto;
+    block-size: auto;
+    margin: 0;
+    border: 0;
+    border-radius: 0;
+    // 编号轨道为 aria-hidden，轮廓不能画在整段网格上。
+    outline: 0;
+    box-shadow: none;
+    background: transparent;
+    color: var(--color-text-secondary);
+
+    &:not(:first-child)::before {
+      position: absolute;
+      inset-block-start: calc(50% - 1px);
+      inset-inline-start: calc(-50% + var(--rmd-site-step-dot) / 2 + 4px);
+      inset-inline-end: calc(50% + var(--rmd-site-step-dot) / 2 + 4px);
+      block-size: 2px;
+      border-radius: v.$radius-max;
+      background: var(--color-border);
+      content: '';
+    }
+
+    > span {
+      display: grid;
+      place-items: center;
+      inline-size: var(--rmd-site-step-dot);
+      block-size: var(--rmd-site-step-dot);
+      border-radius: v.$radius-max;
+      background: var(--color-background-card);
+    }
+
+    &.is-complete > span {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    &.is-current > span {
+      background: var(--color-brand-primary);
+      color: var(--color-background-card);
+    }
+
+    &.is-complete::before,
+    &.is-current::before {
+      background: var(--color-brand-primary);
+    }
+  }
+
+  .local-steps#{$owned} > .local-steps-nav {
+    justify-content: center;
+    margin: v.$space-2 0 0;
+  }
+
+  .local-steps#{$owned} .local-steps-status {
+    flex: 0 1 auto;
+  }
+
+  .local-steps#{$owned} > .local-steps-panel {
+    > :last-child { margin-block-end: 0; }
+  }
+
+  @media (forced-colors: active) {
+    .local-steps#{$owned} .local-steps-dot.is-current > span {
+      outline: 2px solid Highlight;
+      outline-offset: -2px;
+    }
+  }
+
   // 表头和有效选中态沿用数据表自己的逻辑；贴边固定列需要不透底。
   :is(.local-data-table-scroll, .local-visual-table-scroll)#{$owned} {
     --local-table-surface: var(--surface);
