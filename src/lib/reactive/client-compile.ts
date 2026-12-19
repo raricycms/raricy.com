@@ -6,23 +6,15 @@ import { MAX_REF_CONCURRENCY, createConcurrencyLimiter } from '../content-refs';
 import { expandDocumentReferences } from './ref-adapter';
 import type { ReferenceMode, ReferenceReader, ResolvedReference } from './ref-types';
 
-/**
- * 预览 + 导出**共用**的真实取数闸门（R3-103）。
- *
- * 编辑器里预览面板与「导出 / 打印」各自调一次 `expandClientReferences`，同页并发时
- * 两边各自建闸门会让峰值变成 2×`MAX_REF_CONCURRENCY`（8 条真实 HTTP）。闸门放在
- * 模块级后，同一时刻在飞的请求封在 4 条；「实例级」指的是这一份共享实例，不是每次
- * 适配一份。
- *
- * ⚠️ **不要**把它挪进 `createClientReferenceReader`：reader 是**会话/草稿级**的
- * （见文件头），而闸门要跨 reader 共享 —— 两个 reader 同时取数时也应该一起封顶。
- * 也不用担心跨草稿串数据：闸门只排队、不缓存任何结果。
- */
-const previewFetchGate = createConcurrencyLimiter(MAX_REF_CONCURRENCY);
+// 阅读、预览与导出共用并发上限，数据只在各自的 reader 内复用。
+const referenceFetchGate = createConcurrencyLimiter(MAX_REF_CONCURRENCY);
 
 export interface ClientReferenceReaderOptions {
   /** 仅测试注入；生产一律用全局 fetch（同源、只读）。 */
   fetchImpl?: typeof fetch;
+  signal?: AbortSignal;
+  /** 编辑器连续修订时复用引用；单篇内部已由适配器按 kind/ref 去重。 */
+  reuseAcrossRevisions?: boolean;
 }
 
 const EMBED_REF_RE = /^[A-Za-z0-9]+$/;
@@ -35,7 +27,7 @@ async function readClipboard(
   id: string,
   doFetch: typeof fetch
 ): Promise<ResolvedReference | undefined> {
-  const res = await doFetch(`/api/clipboard/${id}`, { credentials: 'same-origin' });
+  const res = await doFetch(`/api/clipboard/${id}?view=source`, { credentials: 'same-origin' });
   if (!res.ok) return { status: res.status === 403 ? 'forbidden' : 'error' };
   const data = (await res.json()) as {
     clip?: { content?: unknown; version?: unknown };
@@ -169,14 +161,12 @@ async function loadClientReference(
   }
 }
 
-/**
- * 新建一份**会话级**客户端 reader（缓存 + 在飞去重都在这一份实例里）。
- * 编辑器每挂载一次就建一份，卸载即释放。
- */
 export function createClientReferenceReader(
   options: ClientReferenceReaderOptions = {}
 ): ReferenceReader {
-  const doFetch = options.fetchImpl ?? ((input, init) => fetch(input, init));
+  const doFetch: typeof fetch = options.fetchImpl ?? ((input, init) =>
+    fetch(input, { ...init, signal: options.signal }));
+  if (!options.reuseAcrossRevisions) return slot => loadClientReference(slot, doFetch);
   const cache = new Map<string, Promise<ResolvedReference | undefined>>();
   return (slot) => {
     const key = `${slot.kind}:${slot.ref}`;
@@ -189,5 +179,5 @@ export function createClientReferenceReader(
 }
 
 export function expandClientReferences(document: LocalDocument, reader: ReferenceReader, mode: ReferenceMode) {
-  return expandDocumentReferences(document, { mode, resolve: reader, scheduler: previewFetchGate });
+  return expandDocumentReferences(document, { mode, resolve: reader, scheduler: referenceFetchGate });
 }

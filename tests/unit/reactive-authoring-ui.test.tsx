@@ -249,7 +249,7 @@ vi.mock('@/app/components/markdown-editor/export', () => ({
   safeFilename: vi.fn((value: string) => value),
   stripInteractiveShells: vi.fn(),
 }));
-vi.mock('@/app/components/reactive/ReactivePreview', () => ({
+vi.mock('@/app/components/reactive/ReactiveSource', () => ({
   default: (props: Record<string, unknown>) => {
     mocks.previewProps = props;
     return null;

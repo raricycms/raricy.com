@@ -27,7 +27,7 @@ import { MAX_BLOG_REF_ITEMS, MAX_REF_EXPAND_CHARS, MAX_REF_FETCHES } from '../co
 import { parseContentFormat, type ContentFormat } from '../content-format';
 import { MAX_FAVORITE_REFS, isFavoriteId } from '../favorite-refs';
 import { performance } from 'node:perf_hooks';
-import { utf8ByteLength } from './cache';
+import { Buffer } from 'node:buffer';
 import { LOCAL_SYNTAX_VERSION } from 'reactive-md';
 import { detectReactiveSyntax } from './detect-format';
 import { REACTIVE_COMPILER_VERSION, REACTIVE_MAX_SYNTAX_NODES } from './host-components';
@@ -705,7 +705,7 @@ export function scanCorpusDocument(
     compile: 'not-run',
     textDiff: 'not-run',
     sourceChars: document.content.length,
-    sourceBytes: utf8ByteLength(document.content),
+    sourceBytes: Buffer.byteLength(document.content, 'utf8'),
     structure: {
       softLineBreaks: lines.softLineBreaks,
       hardBreaks: lines.hardBreaks,
@@ -829,7 +829,7 @@ export function failedCorpusScan(
     compile: 'run',
     textDiff: 'not-run',
     sourceChars: document.content.length,
-    sourceBytes: utf8ByteLength(document.content),
+    sourceBytes: Buffer.byteLength(document.content, 'utf8'),
     structure: {
       softLineBreaks: 0,
       hardBreaks: 0,

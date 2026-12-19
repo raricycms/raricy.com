@@ -11,17 +11,21 @@ import { sourceMetadata } from './reactive/detect-format';
 import type { ContentFormat } from './content-format';
 import { createHash } from 'node:crypto';
 
-export type GetClipResult =
-  | { ok: true; clip: ClipDetail }
+export type GetClipResult<T = ClipDetail> =
+  | { ok: true; clip: T }
   | { ok: false; reason: 'not_found' | 'forbidden' };
 
-export interface ClipDetail {
+interface ClipSource {
   id: string;
   title: string;
   authorId: string;
   authorName: string | null;
   publicity: boolean;
   content: string;
+  createdAt: Date | null;
+}
+
+export interface ClipDetail extends ClipSource {
   /**
    * 正文格式，由源码派生。
    * 正文行缺失时按纯 Markdown 给 —— 内容为空，交给渲染器只会得到空白。
@@ -29,9 +33,7 @@ export interface ClipDetail {
   format: ContentFormat;
   /** 按源码推导的语法版本，随正文一起通过 API 返回。 */
   syntaxVersion: string | null;
-  /** Shared by API, member embeds and public embeds. */
   version: string;
-  createdAt: Date | null;
 }
 
 /**
@@ -46,11 +48,11 @@ export interface ClipDetail {
  *   —— 而删除权限是给了他的。
  *   调用方必须显式传，不给默认 true：默认放行的参数一旦漏传就是越权。
  */
-export async function getClip(
+export async function getClipSource(
   id: string,
   viewerId?: string,
   viewerIsOwner = false
-): Promise<GetClipResult> {
+): Promise<GetClipResult<ClipSource>> {
   const clip = await prisma.clipBoard.findFirst({
     where: { id, ignore: false },
     select: {
@@ -71,7 +73,6 @@ export async function getClip(
     return { ok: false, reason: 'forbidden' };
   }
 
-  const metadata = sourceMetadata(clip.content?.content);
   return {
     ok: true,
     clip: {
@@ -81,12 +82,22 @@ export async function getClip(
       authorName: clip.author?.username ?? null,
       publicity: isPublic,
       content: clip.content?.content ?? '',
-      ...metadata,
-      version: createHash('sha256').update(JSON.stringify([
-        metadata.syntaxVersion,
-        clip.title, clip.content?.content ?? '',
-      ])).digest('hex'),
       createdAt: clip.createdAt ?? null,
     },
   };
+}
+
+/** 编辑和兼容 API 才需要从源码推导格式，阅读和内联引用只取已授权的源码。 */
+export async function getClip(id: string, viewerId?: string, viewerIsOwner = false): Promise<GetClipResult> {
+  const result = await getClipSource(id, viewerId, viewerIsOwner);
+  if (!result.ok) return result;
+  return { ok: true, clip: withClipMetadata(result.clip) };
+}
+
+export function withClipMetadata(clip: ClipSource): ClipDetail {
+  const metadata = sourceMetadata(clip.content);
+  const version = createHash('sha256').update(JSON.stringify([
+    metadata.syntaxVersion, clip.title, clip.content,
+  ])).digest('hex');
+  return { ...clip, ...metadata, version };
 }

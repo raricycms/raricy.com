@@ -9,7 +9,7 @@ import { reactiveUrlPolicy } from '@/lib/reactive/url-policy';
 
 type Props = Omit<LocalDocumentViewProps, 'runtime' | 'urlPolicy'>;
 
-/** Render a compiled document without repeating compilation on hydration. */
+/** 每份编译文档独占一个运行时，切换文档或卸载后释放。 */
 export default function CompiledDocumentView({ document, locale = 'zh', ...props }: Props) {
   const [current, setCurrent] = useState(() => createDocumentRuntime(document));
   let active = current;

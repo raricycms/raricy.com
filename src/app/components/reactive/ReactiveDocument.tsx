@@ -9,7 +9,7 @@ import ImageZoom, { type ImageZoomSource } from './ImageZoom';
 import { CATTCA_TAG } from '@/lib/reactive/host-components';
 
 interface ReactiveDocumentProps extends Pick<
-  LocalDocumentViewProps, 'document' | 'hostData' | 'mode' | 'staticFirst' | 'locale'
+  LocalDocumentViewProps, 'document' | 'hostData'
 > {
   preview?: boolean;
   role?: 'read' | 'preview';

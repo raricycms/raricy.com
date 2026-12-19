@@ -7,13 +7,9 @@
 // 判定、剪贴板的 Ctrl+S 与每分钟自动保存**仍归各自的表单**（§5.3）。表单通过
 // `ref.getDoc()` 同步取最新原文 —— 绝不从防抖后的预览状态取提交内容。
 //
-// 【预览统一走新引擎】无论 Markdown 还是 Reactive，预览都由 `ReactivePreview`
-// （compat → 引用适配 → worker 编译 → ReactiveDocument）渲染，与阅读页同一套
-// 配置。**旧的 MarkdownRenderer / blog-renderer 已随 legacy 渲染面整体退役** ——
-// 两套引擎的表格 / HTML 清洗 / 数学 / 脚注 / 引用内联会静默漂开，而「追加组件后
-// 普通正文排版不变」正是靠同一套引擎 + 站点级 `markdownBreaks: true` 保证的。
+// 预览与阅读共用 ReactiveSource：Worker 编译后展开引用。
 //
-// 【预览可本地交互，但不写业务】`ReactivePreview` 以 interactive + preview 渲染：
+// 【预览可本地交互，但不写业务】`ReactiveSource` 以 interactive + preview 渲染：
 // 滑块 / 输入 / 图表可试；投票 / 收藏等站点嵌入只读。预览不发出任何业务写请求。
 //
 // 【导出 / 打印】等待当前正文的格式判定后，用 `renderStaticMarkup`（同一套 compat +
@@ -54,7 +50,7 @@ import {
   renderStaticMarkup,
   safeFilename,
 } from './markdown-editor/export';
-import ReactivePreview from './reactive/ReactivePreview';
+import ReactiveSource from './reactive/ReactiveSource';
 import type { ContentFormat } from '@/lib/content-format';
 import { IMAGE_ACCEPT, uploadImageFile } from '@/lib/image-client';
 import * as cmd from '@/lib/md-editor/commands';
@@ -1378,8 +1374,8 @@ const MarkdownEditor = forwardRef<MarkdownEditorHandle, MarkdownEditorProps>(
               </button>
             </div>
             <div className="md-editor__preview-body" ref={previewBodyRef}>
-              <ReactivePreview
-                key={referenceMode}
+              <ReactiveSource
+                view="preview"
                 source={previewDoc}
                 refreshToken={refreshToken}
                 referenceMode={referenceMode}

@@ -6,7 +6,6 @@ import {
   MAX_BLOG_REF_ITEMS, MAX_REF_CONCURRENCY, MAX_REF_FETCHES, createConcurrencyLimiter,
 } from '../content-refs';
 import { isFavoriteId, MAX_FAVORITE_REFS } from '../favorite-refs';
-import { BoundedLruCache } from './bounded-cache';
 import { SITE_EMBED_TAG } from './host-components';
 import type {
   ReferenceKind, ReferenceMode, ReferenceReader, ReferenceSlot, SiteEmbedData, SiteHostData,
@@ -165,12 +164,6 @@ export async function expandDocumentReferences(document: LocalDocument, options:
   return { document: { ...document, nodes }, hostData };
 }
 
-const inlineCache = new BoundedLruCache<ReferenceDocument | null>({
-  maxEntries: 64,
-  maxBytes: 8 * 1024 * 1024,
-  sizeOf: (value) => JSON.stringify(value).length,
-});
-
 /**
  * 把一条剪贴板正文编成**内联子文档**（正文按原样显示，不走链接卡片）。
  *
@@ -178,15 +171,11 @@ const inlineCache = new BoundedLruCache<ReferenceDocument | null>({
  * 保持字面量，图床与音频仍按地址渲染 —— 与「引用不递归」同一条边界。
  */
 export async function prepareInlineClipboardDocument(content: string): Promise<ReferenceDocument | null> {
-  const cached = inlineCache.get(content);
-  if (cached !== undefined) return cached;
-  let artifact: ReferenceDocument | null = null;
   try {
     const result = compileSource(content);
-    if (result.ok) artifact = await expandDocumentReferences(result.document, { mode: 'external' });
+    if (result.ok) return await expandDocumentReferences(result.document, { mode: 'external' });
   } catch {
-    // 编译抛错只影响这一条引用：渲染方给失败占位，不影响父正文。
+    // 子文档失败只影响这一条引用。
   }
-  inlineCache.set(content, artifact);
-  return artifact;
+  return null;
 }

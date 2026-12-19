@@ -1,4 +1,4 @@
-import { resolveReadRender } from '@/lib/reactive/read-render';
+import { compileSource } from '@/lib/reactive/compile-source';
 
 import { beforeEach, describe, expect, it } from 'vitest';
 import { makeUser, prisma, resetDb } from '../helpers/db';
@@ -115,7 +115,7 @@ describe('博客：原文落库 / 读出口派生 format', () => {
     expect(await prisma.blogContent.count()).toBe(0);
   });
 
-  it('可恢复的增强正文保存原文，命中缓存后仍保留警告与后续章节', async () => {
+  it('可恢复的增强正文保存原文，编译后仍保留警告与后续章节', async () => {
     const u = await makeUser();
     const content = '<panel title="未闭合">\n\n片段 {{ missing }}\n\n## 后续章节\n\n正常正文';
     const blogId = await createBlog(u.id, {
@@ -124,11 +124,7 @@ describe('博客：原文落库 / 读出口派生 format', () => {
     expect(await prisma.blogContent.findUnique({ where: { blogId } })).toMatchObject({
       content,
     });
-    const input = { source: content, viewer: u, mode: 'expand' } as const;
-    await resolveReadRender(input);
-    const cached = await resolveReadRender(input);
-    expect(cached.bundle?.cacheHit).toBe(true);
-    expect(cached.bundle?.result).toMatchObject({
+    expect(compileSource(content)).toMatchObject({
       ok: true,
       recoveries: [{ code: 'local.recovery.unclosed', boundary: 'heading' }],
       diagnostics: [{ code: 'local.recovery.unclosed', severity: 'warning' }],

@@ -75,10 +75,10 @@ describe('编译后展开站内引用', () => {
     expect(JSON.stringify(document.nodes)).toContain('[@AbCd1234]');
   });
 
-  it('子正文编不出来时返回 null，成功的子文档可复用', async () => {
+  it('子正文编不出来时返回 null，各次展开不共享子文档', async () => {
     expect(await prepareInlineClipboardDocument('{{ missing }}')).toBeNull();
     const first = await prepareInlineClipboardDocument('子正文');
     expect(first?.document.nodes.length).toBeGreaterThan(0);
-    expect(await prepareInlineClipboardDocument('子正文')).toBe(first);
+    expect(await prepareInlineClipboardDocument('子正文')).not.toBe(first);
   });
 });

@@ -34,10 +34,14 @@ export default function ReadingProgress() {
       target.style.width = `${percent}%`;
     };
 
+    // Worker 返回正文、媒体加载后，文章高度会在没有滚动事件时变化。
+    const observer = new ResizeObserver(update);
+    if (article) observer.observe(article);
     update();
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update, { passive: true });
     return () => {
+      observer.disconnect();
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);
     };

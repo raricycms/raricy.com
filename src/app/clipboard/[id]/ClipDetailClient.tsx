@@ -3,13 +3,8 @@
 // 剪贴板详情的客户端交互层：把页面上原来靠原生 JS 做的交互用 React 等价实现。
 //   - 行内 ID 复制按钮（.clipboard-detail__header__inline-copy）
 //   - 底部操作栏（编辑 / 删除 / 复制正文 / 返回主页 / 返回上页）
-//   - 正文渲染：统一交给 ReactiveMD（与博客详情页同一条管线，唯一正文渲染路径）。
 import Link from 'next/link';
 import { useState } from 'react';
-import type { LocalDocument } from 'reactive-md';
-import ReactiveDocument from '@/app/components/reactive/ReactiveDocument';
-import type { SiteHostData } from '@/lib/reactive/ref-types';
-import type { ReadRenderer } from '@/lib/reactive/read-render';
 
 // 通用文本复制 + 按钮反馈（navigator.clipboard，不可用时落到 execCommand）
 async function copyText(text: string): Promise<boolean> {
@@ -125,37 +120,6 @@ export function ClipActions({
       <button className="action-button" onClick={() => history.back()}>
         返回上页
       </button>
-    </div>
-  );
-}
-
-// 正文容器：唯一路径是上游 ReactiveMD（图片放大由上游 image-view 负责，
-// 不要再叠一层旧放大）。
-export function ClipContent({
-  renderer,
-  reactiveDocument,
-  hostData,
-}: {
-  renderer: ReadRenderer;
-  reactiveDocument: LocalDocument | null;
-  hostData?: SiteHostData;
-}) {
-  if (renderer === 'reactive' && reactiveDocument) {
-    return (
-      <div className="clipboard-reactive-content" data-content-renderer="reactive">
-        <ReactiveDocument
-          document={reactiveDocument}
-          hostData={hostData}
-          staticFirst
-          role="read"
-        />
-      </div>
-    );
-  }
-
-  return (
-    <div className="clipboard-reactive-content" data-content-renderer="unavailable" role="alert">
-      <p>这条剪贴板暂时无法显示；正文格式或渲染器配置有误。</p>
     </div>
   );
 }

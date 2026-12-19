@@ -6,7 +6,7 @@
 
 import { getCurrentUser, isOwner, isCoreUser } from '@/lib/auth';
 import { apiOk, apiErr } from '@/lib/format';
-import { getClip } from '@/lib/clipboard-query';
+import { getClipSource, withClipMetadata } from '@/lib/clipboard-query';
 import {
   updateClip,
   deleteClip,
@@ -17,7 +17,7 @@ import {
   CLIP_CONTENT_MAX,
 } from '@/lib/clipboard-service';
 
-export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> }) {
+export async function GET(req: Request, ctx: { params: Promise<{ id: string }> }) {
   const { id } = await ctx.params;
   const user = await getCurrentUser();
   // 需核心用户。
@@ -26,13 +26,19 @@ export async function GET(_req: Request, ctx: { params: Promise<{ id: string }> 
   if (!isCoreUser(user)) return apiErr(403, '需要核心用户权限');
 
   // 站长可看私有剪贴板
-  const result = await getClip(id, user.id, isOwner(user));
+  const result = await getClipSource(id, user.id, isOwner(user));
   if (!result.ok) {
     if (result.reason === 'forbidden') return apiErr(403, '该剪贴板为私有内容');
     return apiErr(404, '剪贴板不存在');
   }
 
-  const { clip } = result;
+  if (new URL(req.url).searchParams.get('view') === 'source') {
+    return Response.json(
+      { code: 200, clip: { content: result.clip.content } },
+      { headers: { 'Cache-Control': 'private, no-store' } }
+    );
+  }
+  const clip = withClipMetadata(result.clip);
   return Response.json({
     code: 200,
     message: 'ok',

@@ -2,8 +2,8 @@
 // favorite-refs.ts — 收藏夹引用语法 `[@<六位收藏夹ID>]` 的**纯逻辑**（id 词汇 + 盖码）
 //
 // 【在哪条管线上】reactive 渲染链（src/lib/reactive/ref-adapter.ts 与
-// client-compile.ts / ref-reader.ts）认 6 位收藏夹；评论与讨论走另一条同步管线
-// （src/lib/rich-text.ts），**刻意不认** —— 与 9 位投票「只识别不展开」的先例同向：
+// client-compile.ts）认 6 位收藏夹；评论与讨论使用各自的引用规则
+// （rich-text.ts / chat-rmd），**刻意不认** —— 与 9 位投票「只识别不展开」的先例同向：
 // 那里是不展开，这里是压根不认，原样保留字面量。理由：讨论气泡里塞一个长列表没有
 // 意义，且这样私密收藏夹的 id 永远不会出现在别人写的内容里。
 // （旧 Markdown 管线退役后，卡片 HTML 由 components/reactive/site-embed-static.tsx

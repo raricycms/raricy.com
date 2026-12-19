@@ -48,7 +48,7 @@ import {
   CLIP_CONTENT_MAX,
 } from '@/lib/clipboard-service';
 import { getClip } from '@/lib/clipboard-query';
-import { PUT as clipPut, DELETE as clipDelete } from '@/app/api/clipboard/[id]/route';
+import { GET as clipGet, PUT as clipPut, DELETE as clipDelete } from '@/app/api/clipboard/[id]/route';
 import { POST as clipPost } from '@/app/api/clipboard/route';
 import { POST as votesPost } from '@/app/api/votes/route';
 import { RULES, recordRateLimitHit } from '@/lib/rate-limit';
@@ -1577,6 +1577,30 @@ describe('clipboard-service', () => {
   // 这组 mock 掉 getCurrentUser 直接调 PUT/POST/DELETE handler，验的是路由把 service
   // 的拒绝映射成正确的状态码（403 / 404 / 401 / 400），不钉中文提示文案。
   describe('route 层权限与状态码', () => {
+    it('引用只返回已授权源码，默认详情仍提供派生字段', async () => {
+      const author = await makeUser({ role: 'core' });
+      const clip = await createClip(author.id, { title: 't', content: 'hello', publicity: false });
+      if (!clip.ok) throw new Error(clip.reason);
+      const read = (query = '?view=source') => clipGet(
+        new Request('http://x/api/clipboard/' + clip.id + query),
+        { params: Promise.resolve({ id: clip.id }) }
+      );
+      expect((await read()).status).toBe(401);
+      mockCurrentUser = await makeUser({ role: 'user' }) as SafeUser;
+      expect((await read()).status).toBe(403);
+      mockCurrentUser = await makeUser({ role: 'core' }) as SafeUser;
+      expect((await read()).status).toBe(403);
+      for (const viewer of [author, await makeUser({ role: 'owner' })]) {
+        mockCurrentUser = viewer as SafeUser;
+        const res = await read();
+        expect(res.headers.get('Cache-Control')).toContain('no-store');
+        expect(await res.json()).toEqual({ code: 200, clip: { content: 'hello' } });
+      }
+      expect((await (await read('')).json()).clip).toMatchObject({
+        content: 'hello', format: 'markdown', syntax_version: null, version: expect.any(String),
+      });
+    });
+
     it('PUT 非作者 → 403，且内容未被改动', async () => {
       const author = await makeUser({ role: 'core' });
       const other = await makeUser({ role: 'core' });

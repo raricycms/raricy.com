@@ -1,13 +1,4 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// reactive-render.spec.ts — ReactiveMD 的发布、源码保存与按需阅读闭环
-//
-// 为什么这条必须在真浏览器里：静态正文由客户端组件的 `mode="static"` 做 SSR，
-// 「无 JS 也有正文」「无快照也能交互」「reactive 源码没有掉进旧 Markdown 解析器」
-// 三件事单测都盖不住。
-//
-// 数据用 API 造；不准备任何持久编译快照。
-// ─────────────────────────────────────────────────────────────────────────────
-
+// 真实浏览器验证阅读、引用加载、交互与预览。
 import { test, expect } from '@playwright/test';
 import type { Page } from '@playwright/test';
 import { SEED_USERS } from './seed';
@@ -149,7 +140,13 @@ test.describe('ReactiveMD 发布与阅读', () => {
 
     const blogId = await createBlogViaApi(page, { content, format: 'reactive' });
 
+    const clipReads: string[] = [];
+    page.on('request', req => {
+      if (req.url().includes('/api/clipboard/' + clipId)) clipReads.push(req.url());
+    });
+    const workerStarted = page.waitForEvent('worker');
     await page.goto(`/blog/${blogId}`);
+    await workerStarted;
     const container = page.locator('#userContentContainer');
     await expect(container).toHaveAttribute('data-content-renderer', 'reactive');
 
@@ -158,10 +155,8 @@ test.describe('ReactiveMD 发布与阅读', () => {
     await page.getByRole('option', { name: '实验' }).click();
     await expect(container).toContainText('当前课程 lab。');
     await expect(container.getByRole('list', { name: '曲线图例' }).getByRole('listitem')).toHaveCount(2);
-    // 交互模式下 plot 由 Mafs 的 <polyline> 绘制；静态 SSR 仍输出带类名的 SVG path。
-    // 两种形态都算「曲线已渲染」，不要只认其中一个实现。
     const plotCurves = container.locator('.local-visual-plot-line, .local-mafs-plot svg polyline');
-    // Mafs 水合完成前可能一次都取不到 → 用轮询等曲线出现，别把水合时序算进断言。
+    // Mafs 加载完成前可能一次都取不到 → 用轮询等曲线出现，别把加载时序算进断言。
     await expect.poll(() => plotCurves.count()).toBeGreaterThanOrEqual(2);
 
     // 站点统一软换行规则：Markdown 与 Reactive 都把单换行渲染成 <br>，
@@ -175,6 +170,8 @@ test.describe('ReactiveMD 发布与阅读', () => {
     const gallery = container.getByRole('region', { name: '图集示例' });
     await expect(gallery.locator(`img[src*="/api/images/${imageId}/raw"]`)).toHaveCount(1);
     await expect(container).toContainText('剪贴板里的公开正文');
+    expect(clipReads).toHaveLength(1);
+    expect(new URL(clipReads[0]).searchParams.get('view')).toBe('source');
     await expect(container.locator(`a[href="/clipboard/${clipId}"]`)).toHaveCount(0);
     await expect(container.locator('.vote-embed')).toHaveCount(0);
     await expect(container).toContainText('<site-embed kind="vote"');
@@ -204,28 +201,24 @@ test.describe('ReactiveMD 发布与阅读', () => {
     await expect(page.locator('#userContentContainer').getByText('折叠正文')).toBeVisible();
   });
 
-  test('无 JS：public reactive 文章的静态正文与脚注仍可读', async ({ browser }) => {
-    const context = await browser.newContext({ javaScriptEnabled: false });
-    const page = await context.newPage();
-
-    // 造数要 JS 关掉之前先用另一个 context 登录（API 请求不依赖页面 JS）。
-    const authorContext = await browser.newContext();
-    const authorPage = await authorContext.newPage();
-    await loginViaApi(authorPage, SEED_USERS.core.username);
-    const blogId = await createBlogViaApi(authorPage, {
-      content: '# 无 JS 标题\n\n正文段落。\n\n脚注[^1]\n\n[^1]: 脚注内容',
+  test('公开正文由浏览器编译，Worker 不可用时仍能显示脚注', async ({ page, browser }) => {
+    await loginViaApi(page, SEED_USERS.core.username);
+    const blogId = await createBlogViaApi(page, {
+      content: '# 标题\n\n正文段落。\n\n脚注[^1]\n\n[^1]: 脚注内容',
       format: 'reactive',
       visibility: 'public',
     });
-    await authorContext.close();
-
-    await page.goto(`/blog/${blogId}`);
-    const container = page.locator('#userContentContainer');
-    await expect(container).toHaveAttribute('data-content-renderer', 'reactive');
-    await expect(container.locator('h1')).toContainText('无 JS 标题');
-    await expect(container.locator('.local-footnote-ref a')).toHaveCount(1);
-    await expect(container).toContainText('正文段落。');
-    await context.close();
+    const guest = await browser.newContext();
+    try {
+      const tab = await guest.newPage();
+      await tab.addInitScript(() => { Object.defineProperty(window, 'Worker', { value: undefined }); });
+      await tab.goto(`/blog/${blogId}`);
+      const container = tab.locator('#userContentContainer');
+      await expect(container.locator('h1')).toContainText('标题');
+      await expect(container.locator('.local-footnote-ref a')).toHaveCount(1);
+    } finally {
+      await guest.close();
+    }
   });
 });
 
@@ -273,7 +266,7 @@ test.describe('统一管线的兼容与保存边界', () => {
 });
 
 test.describe('ReactiveMD 编辑器预览', () => {
-  test('reactive 格式的预览走 ReactivePreview（组件可交互、无编译错误）', async ({ page }) => {
+  test('reactive 格式的预览走 ReactiveSource（组件可交互、无编译错误）', async ({ page }) => {
     await loginViaApi(page, SEED_USERS.core.username);
     await page.goto('/blog/upload');
 

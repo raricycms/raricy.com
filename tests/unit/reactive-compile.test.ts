@@ -1,24 +1,10 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// reactive-compile.test.ts —— 服务端编译核心（T2）的**行为**用例
-//
-// 钉的是四类「错了也不报错」的事：
-//   · 宿主 schema 没生效（`<site-embed>` 变成未知组件 / 诊断满屏）；
-//   · 作者伪造的 `<site-embed>` 被当成真宿主节点（安全边界）；
-//   · 拒绝判据只看 `ok`（HTML / 未知组件 / 数学降级会静默改内容）；
-//   · 缓存键少一段（同一份源码 / 选项仍命中旧编译）。
-//
-// 不读源码字符串、不碰数据库：用例里的正文都没有 `[@…]` 引用。
-// ─────────────────────────────────────────────────────────────────────────────
-
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import { compileLocal } from 'reactive-md';
 import type { LocalDocument, LocalNode } from 'reactive-md';
 import { getNativeComponentCatalog, renderNativeSnippet } from 'reactive-md/authoring';
 
 import {
-  REACTIVE_COMPILER_VERSION,
   REACTIVE_COMPILE_OPTIONS,
-  SITE_EMBED_TAG,
 } from '@/lib/reactive/host-components';
 import { compileSource } from '@/lib/reactive/compile-source';
 import {
@@ -26,11 +12,7 @@ import {
   reactiveFallbackReasons,
   shouldRejectReactive,
 } from '@/lib/reactive/diagnostics';
-import {
-  compileReactiveSource,
-  resetReactiveCompileCacheForTests,
-  stats,
-} from '@/lib/reactive/compile';
+import { expandDocumentReferences } from '@/lib/reactive/ref-adapter';
 
 const EMBED_REF = 'AbCd1234Ef';
 
@@ -65,28 +47,16 @@ function collectNodes(nodes: readonly LocalNode[] | undefined, type: string): Lo
   return found;
 }
 
-// ═══ 一、宿主 schema ══════════════════════════════════════════════════════════
-
-// ═══ 二、作者伪造标签 ════════════════════════════════════════════════════════
-
 describe('作者伪造的 <site-embed>', () => {
   it('作者源码中的标签只由 RMD 解释', async () => {
-    resetReactiveCompileCacheForTests();
     const forged = `<site-embed kind="audio" ref="${EMBED_REF}" />`;
 
-    const outcome = await compileReactiveSource({
-      source: `前 ${forged} 后`,
-      mode: 'external',
-      viewer: null,
-    });
-
-    expect(outcome.result.ok).toBe(true);
-    expect(outcome.result.ok).toBe(true);
-    if (outcome.result.ok) {
-      expect(collectNodes(outcome.result.document.nodes, 'hostComponent')).toHaveLength(0);
-    }
-    // 没有真引用 → 也没有宿主数据
-    expect(outcome.hostData).toEqual({});
+    const result = compileSource(`前 ${forged} 后`);
+    expect(result.ok).toBe(true);
+    if (!result.ok) return;
+    const { document, hostData } = await expandDocumentReferences(result.document, { mode: 'external' });
+    expect(collectNodes(document.nodes, 'hostComponent')).toHaveLength(0);
+    expect(hostData).toEqual({});
   });
 });
 
@@ -168,98 +138,6 @@ describe('拒绝判据', () => {
   // 抓不到，真正的风险（降级码不在白名单 → 静默放行）由上面各条的 shouldRejectReactive
   // 行为断言覆盖。按 R4 静态清单口径删除（R4）。
 });
-
-// ═══ 四、编译缓存 ════════════════════════════════════════════════════════════
-
-describe('compileReactiveSource 缓存', () => {
-  const source = '缓存用例正文，没有引用。';
-
-  beforeEach(() => {
-    resetReactiveCompileCacheForTests();
-  });
-
-  it('相同输入命中缓存；键相同', async () => {
-    const first = await compileReactiveSource({
-      source,
-      mode: 'external',
-      viewer: null,
-    });
-    const second = await compileReactiveSource({
-      source,
-      mode: 'external',
-      viewer: null,
-    });
-
-    expect(first.cacheHit).toBe(false);
-    expect(second.cacheHit).toBe(true);
-    expect(second.cacheKey).toBe(first.cacheKey);
-    expect(stats()).toMatchObject({ hits: 1, misses: 1, entries: 1 });
-  });
-
-  it('首次编译和缓存命中都返回可跨 RSC 边界的普通数据', async () => {
-    const input = {
-      source: '<counter bind="n" label="N" initial="2">\n\n当前 {{ n }}',
-      mode: 'external' as const,
-      viewer: null,
-    };
-    const first = await compileReactiveSource(input);
-    const second = await compileReactiveSource(input);
-    expect(first.cacheHit).toBe(false);
-    expect(second.cacheHit).toBe(true);
-    // 版本常量是缓存键的一段：写死版本号会在每次升级依赖时制造一处无意义同步点。
-    expect(first.compilerVersion).toBe(REACTIVE_COMPILER_VERSION);
-    const visited = new Set<object>();
-    const expectPlain = (value: unknown): void => {
-      if (!value || typeof value !== 'object' || visited.has(value)) return;
-      visited.add(value);
-      expect(Object.getPrototypeOf(value)).toBe(Array.isArray(value) ? Array.prototype : Object.prototype);
-      Object.values(value).forEach(expectPlain);
-    };
-    expectPlain(first.result);
-    expectPlain(second.result);
-  });
-
-  it('调用方改自己的结果不会污染缓存', async () => {
-    const first = await compileReactiveSource({
-      source,
-      mode: 'external',
-      viewer: null,
-    });
-    const firstJson = JSON.stringify(first.result);
-
-    const second = await compileReactiveSource({
-      source,
-      mode: 'external',
-      viewer: null,
-    });
-    expect(second.cacheHit).toBe(true);
-    if (second.result.ok) {
-      second.result.diagnostics.push({
-        code: 'test.mutated',
-        message: 'caller mutation',
-        severity: 'warning',
-        range: { start: 0, end: 0 },
-        line: 1,
-        column: 1,
-      });
-    }
-
-    const third = await compileReactiveSource({
-      source,
-      mode: 'external',
-      viewer: null,
-    });
-    expect(third.cacheHit).toBe(true);
-    expect(third.result.diagnostics).toHaveLength(0);
-    expect(JSON.stringify(first.result)).toBe(firstJson);
-  });
-});
-
-// ═══ 五、Components 目录模板 × 统一编译管线 ═══════════════════════════════════
-//
-// 原 reactive-catalog-matrix.test.ts 并入这里（R4）：它本来就是「统一 compat + 编译」
-// 的行为用例，与本节共用同一套夹具，不必再单独维护一个编译测试文件。
-// 目录来自上游 getNativeComponentCatalog('zh')（与编辑器菜单同一份事实）。
 
 function instantiateCatalogTemplate(
   component: ReturnType<typeof getNativeComponentCatalog>['components'][number]

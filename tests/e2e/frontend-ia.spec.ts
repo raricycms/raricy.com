@@ -249,8 +249,7 @@ test('public 与 link 的两种正文格式：有无 JavaScript 都不泄露站�
           expect(result?.status()).toBe(200);
           expect(await result!.text()).not.toContain(marker);
           const body = tab.locator('#userContentContainer');
-          // 旧 Markdown 阅读器依赖 JS；无 JS 时只检查载荷。Reactive 静态正文仍可读。
-          if (javaScriptEnabled || format === 'reactive') {
+          if (javaScriptEnabled) {
             for (const clip of clips) await expect(body).toContainText('[@' + clip + ']');
           }
           await expect(body).not.toContainText(marker);

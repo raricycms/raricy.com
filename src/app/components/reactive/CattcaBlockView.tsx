@@ -4,7 +4,7 @@
 // CattcaBlockView.tsx — 正文里 `<cattca>` 块的宿主渲染器
 //
 // 三种形态：
-//   · static / preview —— 只读卡片（SSR、无 JS、导出、编辑器预览），不加载引擎；
+//   · static / preview —— 只读卡片（导出、内联剪贴板、编辑器预览），不加载引擎；
 //   · interactive      —— 先出「开始阅读」闸门，点击后才动态加载 CattcaPlayer；
 //   · 空块             —— 可见说明，不静默白屏。
 //
@@ -48,7 +48,6 @@ export function CattcaBlockView({ node, mode, preview = false }: CattcaBlockView
     return <CattcaStaticCard title={title} note="编辑器预览不运行互动小说；发布后读者可开始阅读。" />;
   }
 
-  // staticFirst 的首屏与无 JS 快照都落在这里；不能渲染播放器，否则 SSR 与导出会带一套空壳。
   if (mode === 'static') {
     return <CattcaStaticCard title={title} note="互动小说：开启 JavaScript 后可在这里阅读。" />;
   }

@@ -1,21 +1,7 @@
-// ─────────────────────────────────────────────────────────────────────────────
-// reactive-preparation.test.ts —— ReactiveMD 预适配（P6/P7/P8）的纯行为用例
-//
-// 覆盖图片策略 + LRU，以及语料输入的校验与报告隐私边界：
-//   · 图片加载策略；
-//   · 按字节容量 LRU（缓存键由上游 localCompileCacheKey 负责，不在这里测）；
-//   · 语料输入的校验与报告隐私边界（逐字段报告统计见 R4 报告，已清退）。
-//
-// 这里刻意全部用行为断言，不读源码字符串 —— 改实现时测试应该仍能表达「行为没变」。
-// ─────────────────────────────────────────────────────────────────────────────
-
-import { describe, expect, it, vi } from 'vitest';
+// 图片加载策略、语料输入与报告隐私边界。
+import { describe, expect, it } from 'vitest';
 
 import { isAllowedReactiveImage } from '@/lib/reactive/url-policy';
-import {
-  ReactiveLruCache,
-  estimateReactiveCacheBytes,
-} from '@/lib/reactive/cache';
 import {
   scanCorpusDocuments,
   validateCorpusDocuments,
@@ -73,96 +59,6 @@ describe('图片加载策略', () => {
   });
 });
 
-// ═══════════════════════════════════════════════════════════════════════════
-// 二、按字节 LRU
-// ═══════════════════════════════════════════════════════════════════════════
-
-describe('容量估算与 LRU', () => {
-  it('只接受 JSON 安全值（NaN / undefined / 类实例 / 环都不算）', () => {
-    expect(estimateReactiveCacheBytes('abc')).toBe(5); // JSON 字符串带引号
-    expect(estimateReactiveCacheBytes({ a: 1 })).toBe(7);
-    expect(estimateReactiveCacheBytes([])).toBe(2);
-    expect(estimateReactiveCacheBytes(NaN)).toBeNull();
-    expect(estimateReactiveCacheBytes(Infinity)).toBeNull();
-    expect(estimateReactiveCacheBytes(undefined)).toBeNull();
-    expect(estimateReactiveCacheBytes({ a: undefined })).toBeNull();
-    expect(estimateReactiveCacheBytes(new (class X {})())).toBeNull();
-
-    const circular: Record<string, unknown> = {};
-    circular.self = circular;
-    expect(estimateReactiveCacheBytes(circular)).toBeNull();
-  });
-
-  it('命中刷新最近使用顺序，按字节淘汰最久未用', () => {
-    const cache = new ReactiveLruCache<string>({ maxBytes: 15 });
-    expect(cache.set('a', 'aaaa')).toBe(true); // 1 + 6 字节
-    expect(cache.set('b', 'bbbb')).toBe(true);
-    expect(cache.get('a')).toBe('aaaa'); // a 变成最近使用
-    expect(cache.set('c', 'cccc')).toBe(true);
-
-    expect(cache.has('a')).toBe(true);
-    expect(cache.has('b')).toBe(false);
-    expect(cache.has('c')).toBe(true);
-    expect(cache.size).toBe(2);
-    expect(cache.bytes).toBe(14);
-
-    const stats = cache.stats();
-    expect(stats.hits).toBe(1);
-    expect(stats.evictions).toBe(1);
-    expect(stats.hitRate).toBe(1);
-  });
-
-  it('单条超过总容量时拒收，且不清空已有条目', () => {
-    const cache = new ReactiveLruCache<string>({ maxBytes: 10 });
-    expect(cache.set('a', 'aaaa')).toBe(true);
-    expect(cache.set('big', 'x'.repeat(100))).toBe(false);
-
-    expect(cache.has('a')).toBe(true);
-    expect(cache.has('big')).toBe(false);
-    expect(cache.stats().rejectedOversized).toBe(1);
-  });
-
-  it('非 JSON 值拒收但计数，不抛错', () => {
-    const cache = new ReactiveLruCache<unknown>({ maxBytes: 100 });
-    expect(cache.set('bad', NaN)).toBe(false);
-    expect(cache.set('fn', () => 1)).toBe(false);
-    expect(cache.size).toBe(0);
-    expect(cache.stats().rejectedInvalid).toBe(2);
-  });
-
-  it('条数上限独立于字节容量', () => {
-    const cache = new ReactiveLruCache<string>({
-      maxBytes: 1000,
-      maxEntries: 2,
-    });
-    cache.set('a', '1');
-    cache.set('b', '2');
-    cache.set('c', '3');
-    expect(cache.size).toBe(2);
-    expect(cache.has('a')).toBe(false);
-    expect(cache.has('b')).toBe(true);
-    expect(cache.has('c')).toBe(true);
-  });
-
-  it('键本身也计入容量；peek / has 不刷新顺序（真淘汰下才可观测，R3-160）', () => {
-    const small = new ReactiveLruCache<string>({ maxBytes: 6 });
-    expect(small.set('k', 'a')).toBe(true); // 1 + 3
-    expect(small.set('longkey', 'a')).toBe(false); // 7 + 3 > 6
-
-    // 旧写法用 maxBytes:100 塞 3 条（容量充足、根本没有淘汰）→「peek/has 不刷新顺序」
-    // 在「刷新了顺序」的实现上也会绿。改成条数上限 2 下造真实淘汰：若 peek/has 错误
-    // 地刷新顺序，被淘汰的会是 b；正确实现淘汰最旧的 a。
-    const cache = new ReactiveLruCache<string>({ maxBytes: 1000, maxEntries: 2 });
-    cache.set('a', '1');
-    cache.set('b', '2');
-    cache.peek('a');
-    cache.has('a');
-    cache.set('c', '3');
-    expect(cache.has('a'), 'peek/has 刷新了顺序 —— 被淘汰的应是 a').toBe(false);
-    expect(cache.has('b')).toBe(true);
-    expect(cache.has('c')).toBe(true);
-  });
-});
 describe('语料输入校验', () => {
   it('非法项逐条报告，不静默丢弃', () => {
     const result = validateCorpusDocuments([

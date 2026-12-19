@@ -101,7 +101,7 @@ vi.mock('@/app/components/reactive/ReactiveDocument', async () => {
 });
 
 // 编辑器测试不需要真的预览 / 工具条 —— 它们在别的用例里各自被测过。
-vi.mock('@/app/components/reactive/ReactivePreview', () => ({ default: () => null }));
+vi.mock('@/app/components/reactive/ReactiveSource', () => ({ default: () => null }));
 vi.mock('@/app/components/markdown-editor/Toolbar', () => ({
   default: () => null,
   VIEW_MODES: [],
@@ -311,12 +311,12 @@ describe('草稿恢复按钮：最终正文与格式保持一致', () => {
 
 // ── 预览：刷新引用 ───────────────────────────────────────────────────────────
 
-type RealPreview = typeof import('@/app/components/reactive/ReactivePreview').default;
+type RealPreview = typeof import('@/app/components/reactive/ReactiveSource').default;
 
 async function loadRealPreview(): Promise<RealPreview> {
   // 编辑器那组把它替成了 null；这里要的是真身（它的依赖仍走本文件的替身）。
-  const mod = await vi.importActual<typeof import('@/app/components/reactive/ReactivePreview')>(
-    '@/app/components/reactive/ReactivePreview'
+  const mod = await vi.importActual<typeof import('@/app/components/reactive/ReactiveSource')>(
+    '@/app/components/reactive/ReactiveSource'
   );
   return mod.default;
 }
@@ -336,7 +336,7 @@ async function mountPreview(source: string, refreshToken = 0): Promise<PreviewHa
   const render = async (src: string, token: number) => {
     await act(async () => {
       root.render(
-        createElement(Preview, { source: src, debounceMs: 0, refreshToken: token })
+        createElement(Preview, { source: src, view: 'preview', refreshToken: token })
       );
     });
   };
@@ -399,5 +399,37 @@ describe('编译后展开预览引用', () => {
     act(() => view.scheduler().options.onModeChange?.('fallback'));
     expect(view.container.textContent).toContain('本地检查');
     view.unmount();
+  });
+});
+
+describe('正文阅读', () => {
+  it('失败可重试，切换文章后不沿用旧文档或迟到的引用', async () => {
+    const Source = await loadRealPreview();
+    const container = document.createElement('div');
+    const root = createRoot(container);
+    const render = (source: string) => act(async () => {
+      root.render(createElement(Source, { view: 'blog', referenceMode: 'external', source }));
+    });
+    const current = () => mocks.instances.at(-1)!;
+    await render('first');
+    expect(container.querySelector('[data-content-renderer="loading"]')).not.toBeNull();
+    act(() => current().options.onResult({ source: 'first', result: { ok: false, diagnostics: [] } }));
+    expect(container.querySelector('[data-content-renderer="unavailable"]')).not.toBeNull();
+    act(() => container.querySelector('button')!.click());
+    expect(current().schedule).toHaveBeenCalledWith('first', expect.anything());
+    let finish!: (value: unknown) => void;
+    mocks.expandClientReferences.mockImplementationOnce(() => new Promise(resolve => { finish = resolve; }));
+    await emitResult(current(), 'first');
+    expect(current().dispose).toHaveBeenCalled();
+    expect(mocks.expandClientReferences).toHaveBeenCalledWith({}, expect.anything(), 'external');
+    await render('second');
+    mocks.expandClientReferences.mockResolvedValueOnce({ document: {}, hostData: { title: 'second' } });
+    await emitResult(current(), 'second');
+    await act(async () => { finish({ document: {}, hostData: { title: 'first' } }); });
+    expect(container.textContent).toContain('second');
+    expect(container.textContent).not.toContain('first');
+    await render('third');
+    expect(container.querySelector('[data-testid="reactive-doc"]')).toBeNull();
+    act(() => root.unmount());
   });
 });

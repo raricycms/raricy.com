@@ -151,8 +151,7 @@
 （`status` / `up` / `mark <name>` / `verify`）；跟踪表 `_raricy_migrations` 自维护，
 新迁移用 `CREATE TABLE IF NOT EXISTS` 保持幂等。
 
-迁移 49 由 `up` 在同一事务中升级 RMD 正文、删除版本列并记账。读取按需编译正文，
-只复用内存缓存。公开索引修复独立执行。`status` / `verify` 仍只读。
+迁移 49 由 `up` 在同一事务中升级 RMD 正文、删除版本列并记账。阅读由浏览器按需编译。公开索引修复独立执行。`status` / `verify` 仍只读。
 
 ### 2.6 鱼干写路径
 
@@ -322,17 +321,14 @@ ftyp 品牌 / 声明归一化 / `planImageUpload` —— 服务端与浏览器�
 （`[@8位/9位/10位]` 及博客、评论、讨论各自的引用规则）。故事是**服务端**渲染
 （`story-service.ts`，按可信输入处理）——见 `docs/guide/story-module.md`。
 
-**ReactiveMD 渲染器（2026-10）**：主副本是 `docs/content-rendering.md` §1，文件头在
-`src/lib/reactive/`（`read-render.ts` 决策、`diagnostics.ts` 回退、`ref-adapter.ts`
-引用、`compile.ts` 缓存）。三条不能破：reactive 源码**永不**交给旧 Markdown 解析器
-（认不出或编译失败 → `unavailable`；可读正文由本次请求编译）；`<site-embed>` 标签与
-`${kind}:${ref}` 的 hostData **原子成对**（缺数据只保留字面量，绝不发半套）；`external`
-模式**零业务请求**（剪贴板、投票与收藏夹均保留字面量）。阅读路径的渲染选择只住
-`reactive/read-render.ts`；**reactive 是唯一正文渲染路径**（Markdown 与 Reactive 同引擎，
-编译失败/认不出 → `unavailable`），旧 Markdown 回退管线已整条退役（`REACTIVE_MD_MODE`
-不再被读取）；别在页面里另判模式或恢复第二套渲染器。
+**ReactiveMD 渲染器**：主副本是 `docs/content-rendering.md` §1。博客、剪贴板阅读页在服务端鉴权，
+由 `src/app/components/reactive/ReactiveSource.tsx` 与预览共用浏览器编译入口。
+正文不做 SSR，不缓存跨文档编译产物。发布校验与公开索引仍在服务端。
+Markdown 和 ReactiveMD 共用引擎，编译失败可重试，禁止退回旧 Markdown 解析器。
+`src/lib/reactive/ref-adapter.ts` 在编译后展开引用，`site-embed` 与对应 hostData 必须成对。
+`external` 模式零业务请求，剪贴板、投票与收藏夹均保留字面量。
 
-**`<cattca>` 互动小说块**（2026-12）：共享编译选项里唯一的作者 host container，`body: 'raw'`，不按 Markdown / 插值解析；读取页点「开始阅读」后才加载 `CattcaPlayer`，预算收紧（步数 / 输出字符）。写入闸门拒绝缺关闭标签 / 空块；预览、导出、无 JS 快照只出只读卡片。别把脚本源码塞进卡片或导出件。
+**`<cattca>` 互动小说块**（2026-12）：共享编译选项里唯一的作者 host container，`body: 'raw'`，不按 Markdown / 插值解析；读取页点「开始阅读」后才加载 `CattcaPlayer`，预算收紧（步数 / 输出字符）。写入闸门拒绝缺关闭标签 / 空块；预览、导出、内联剪贴板只出只读卡片。别把脚本源码塞进卡片或导出件。
 
 讨论渲染在 `src/lib/chat-rmd/`：`options.ts` 限制解析预算与能力，
 `document-policy.ts` 保留 Markdown、公式与静态展示组件白名单，未支持组件局部回退源码；

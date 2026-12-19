@@ -1,17 +1,15 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { beforeEach, describe, expect, it } from 'vitest';
 import { makeUser, prisma, resetDb } from '../helpers/db';
 import { createBlog, updateBlog } from '@/lib/blog-service';
 import { createClip, updateClip } from '@/lib/clipboard-service';
-import { resolveReadRender } from '@/lib/reactive/read-render';
-import { resetReactiveCompileCacheForTests } from '@/lib/reactive/compile';
+import { getClipSource } from '@/lib/clipboard-query';
 
-beforeEach(async () => { await resetDb(); resetReactiveCompileCacheForTests(); });
-afterEach(() => vi.restoreAllMocks());
+beforeEach(async () => { await resetDb(); });
 
 const source = '<radio-group bind="pace" label="节奏" initial="guided">\n<option value="guided">跟随</option>\n<option value="free">自由</option>\n</radio-group>';
 
 describe('仅源码保存与按需渲染', () => {
-  it('博客和剪贴板创建、更新、冷读取都不落快照（快照表已随 R3-018 退役）', async () => {
+  it('博客与剪贴板更新后，阅读入口取得最新正文源码', async () => {
     const user = await makeUser();
     const data = { title: '源码文章', description: '', content: source, categoryId: null, visibility: 'internal' as const };
     const blogId = await createBlog(user.id, data);
@@ -20,11 +18,10 @@ describe('仅源码保存与按需渲染', () => {
     const edited = source + '\n\n修改后的正文';
     expect((await updateBlog(blogId, { ...data, content: edited }, user.id)).error).toBeUndefined();
     expect((await updateClip(clip.id, user.id, { title: '源码片段', content: edited, publicity: true })).ok).toBe(true);
-    resetReactiveCompileCacheForTests();
-    // 博客与剪贴板两条写入路径都只落源码；阅读时按当前源码编译出同一份文档。
-    const result = await resolveReadRender({ source: edited, viewer: user, mode: 'expand' });
-    expect(result.bundle?.result.ok).toBe(true);
-    if (result.bundle?.result.ok) expect(result.bundle.result.document.bindings.pace).toBeDefined();
+    expect(await prisma.blogContent.findUnique({ where: { blogId } })).toMatchObject({ content: edited });
+    const result = await getClipSource(clip.id, user.id);
+    expect(result).toMatchObject({ ok: true, clip: { content: edited } });
+    if (result.ok) expect(result.clip).not.toHaveProperty('format');
   });
 
 

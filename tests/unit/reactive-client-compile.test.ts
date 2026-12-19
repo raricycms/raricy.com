@@ -30,6 +30,7 @@ describe('createClientReferenceReader', () => {
       return new Response('{}', { status: 404 });
     });
     const reader = createClientReferenceReader({
+      reuseAcrossRevisions: true,
       fetchImpl: fetchImpl as unknown as typeof fetch,
     });
 
@@ -39,6 +40,7 @@ describe('createClientReferenceReader', () => {
     expect(first).toMatchObject({ status: 'ready', content: '正文', version: 'v1' });
     expect(second).toBe(first);
     expect(fetchImpl).toHaveBeenCalledTimes(1);
+    expect(fetchImpl.mock.calls[0][0]).toBe(`/api/clipboard/${CLIP_ID}?view=source`);
     const [, init] = fetchImpl.mock.calls[0] as unknown as [
       RequestInfo | URL,
       RequestInit | undefined,

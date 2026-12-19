@@ -61,7 +61,7 @@ console.log('\x1b[1m═══ web-next 部署自检 ═══\x1b[0m');
 head('0. 运行时版本');
 {
   // 判到 minor 而不只是 major：`reactive-md` 要求 22.12+，22.0–22.11 会被只看 major 的判据放过去，
-  // 而它在**模块加载期**就炸（`reactive-md` 被 blog-excerpt.ts / read-render.ts 静态 import，
+  // 而它在**模块加载期**就炸（`reactive-md` 被 blog-excerpt.ts / reactive/compile-source.ts 静态 import，
   // 后者又被博客详情页静态 import）—— 于是自检打绿勾、部署文档也说没问题，线上却整页打不开。
   // 宁可在这里卡住。
   const [nodeMajor, nodeMinor] = process.versions.node.split('.').map(Number);

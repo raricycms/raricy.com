@@ -84,7 +84,7 @@ function loadClipboard(id: string): Promise<LoadedClip> {
       const clip = (data as { clip?: { content?: unknown; format?: unknown; version?: unknown } })?.clip;
       const raw = typeof clip?.content === 'string' ? clip.content : '';
       // 未带 format 的旧响应按 markdown（兼容）；带了认不出的值**不猜 markdown**，
-      // 与正文引用适配（reactive/ref-adapter + ref-reader）同一口径：只给一个安全的站内链接。
+      // 与正文引用适配（reactive/ref-adapter + client-compile）同一口径：只给一个安全的站内链接。
       const rawFormat = clip?.format;
       const version = typeof clip?.version === 'string' ? clip.version : undefined;
       const format =

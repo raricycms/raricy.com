@@ -1,7 +1,6 @@
 import Link from 'next/link';
 import { forbidden, notFound } from 'next/navigation';
 import type { Metadata } from 'next';
-import type { ReactNode } from 'react';
 import { redirectToLogin } from '@/lib/guard';
 import {
   EXTERNAL_VISIBILITIES,
@@ -13,7 +12,7 @@ import {
 } from '@/lib/blog-service';
 import { ymd } from '@/lib/format';
 import { prisma } from '@/lib/db';
-import ReactiveDocument from '@/app/components/reactive/ReactiveDocument';
+import ReactiveSource from '@/app/components/reactive/ReactiveSource';
 import Avatar from '@/app/components/Avatar';
 import BlogTimestamps from '@/app/components/BlogTimestamps';
 import CommentSection from '@/app/components/CommentSection';
@@ -22,13 +21,10 @@ import FooterCopyOverride from '@/app/components/FooterCopyOverride';
 import ReadingProgress from '@/app/blog/ReadingProgress';
 import { getCurrentUser, hasAdminRights, isCoreUser } from '@/lib/auth';
 import { getFeedStatus } from '@/lib/feed-service';
-import { resolveReadRender } from '@/lib/reactive/read-render';
 import { isBlogFavorited } from '@/lib/favorite-service';
 import { jsonLdScript } from '@/lib/json-ld';
 import { isoWithOffset } from '@/lib/db-time';
 import { siteBaseUrl } from '@/lib/site-url';
-import { headers } from 'next/headers';
-import { clientIp } from '@/lib/request-ip';
 
 export const dynamic = 'force-dynamic';
 
@@ -141,23 +137,6 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ id:
       ])
     : [{ fed: 0 }, null, false];
 
-  // 渲染路径由服务端 read-render 决定：能编译出来就是 reactive（唯一正文渲染路径），
-  // 否则 unavailable。页面不自己判管线，也不存在「交回旧 Markdown 渲染器」的分支。
-  // 访客（非 core）走 external —— 剪贴板、投票与收藏均保留字面量。
-  const contentSource = blog.content?.content ?? '';
-  const readRender = await resolveReadRender({
-    source: contentSource,
-    viewer: member
-      ? { id: member.id, role: member.role, archivedAt: member.archivedAt }
-      : null,
-    mode: member ? 'expand' : 'external',
-    // 公开收藏夹引用的按 IP 限频（ref-reader.ts）需要真实来源 IP；
-    // 不传时那条分支永不可达（R3-131）。页面本就动态渲染，读一次 headers 无额外代价。
-    clientIp: clientIp({ headers: await headers() }),
-  });
-
-  // 剪贴板仅供成员读取；external 不取数，也不下发引用元数据。
-
   // 「管理文章 → 设置可见性」里那句「上次变更」。只给**能改的人**取（作者 / 管理员）——
   // 其余人白花一次查询。公开是不可逆的，所以这条信息的价值在「我什么时候放的」，
   // 而问这个问题的人只可能是要再动它的人。
@@ -168,43 +147,6 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ id:
   const lastVisibilityChange = visLog
     ? `${ymd(visLog.at) ?? ''} 由「${VISIBILITY_LABEL[visLog.from]}」改为「${VISIBILITY_LABEL[visLog.to]}」`
     : null;
-
-  // `.blog-content-container-container > .blog-content-container #userContentContainer`
-  // 这层外壳由阅读页统一产出（e2e 与 _clipboard / _blog 样式都钉着它）。
-  const contentRenderer = readRender.choice.renderer;
-  // 按当前源码编译，staticFirst 先给 SSR 首屏，再接管为交互视图。
-  const reactiveDocument =
-    readRender.bundle?.result.ok ? readRender.bundle.result.document : null;
-  const reactiveHostData = readRender.bundle?.hostData;
-  const contentNode: ReactNode =
-    contentRenderer === 'reactive' && reactiveDocument ? (
-      <div className="blog-content-container-container">
-        <div
-          className="blog-content-container"
-          id="userContentContainer"
-          data-content-renderer="reactive"
-        >
-          <ReactiveDocument
-            document={reactiveDocument}
-            hostData={reactiveHostData}
-            staticFirst
-            role="read"
-          />
-        </div>
-      </div>
-    ) : (
-      <div className="blog-content-container-container">
-        <div
-          className="blog-content-container"
-          id="userContentContainer"
-          data-content-renderer="unavailable"
-        >
-          <div className="reactive-document" role="alert">
-            <p>这篇内容暂时无法显示；正文格式或渲染器配置有误。</p>
-          </div>
-        </div>
-      </div>
-    );
 
   return (
     <>
@@ -261,9 +203,14 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ id:
               </div>
             </header>
 
-            {/* 渲染路径由服务端 read-render 决定（reactive / unavailable），
-                data-content-renderer 是观测钩子。reactive 是唯一正文渲染路径。 */}
-            {contentNode}
+            <div className="blog-content-container-container">
+              <ReactiveSource
+                key={member?.id ?? 'external'}
+                view="blog"
+                source={blog.content?.content ?? ''}
+                referenceMode={member ? 'expand' : 'external'}
+              />
+            </div>
           </div>
         </div>
 
