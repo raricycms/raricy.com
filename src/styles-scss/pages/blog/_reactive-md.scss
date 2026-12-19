@@ -252,6 +252,11 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  // 段间距由滚动外壳提供；避免再叠一层博客通用 table 外边距。
+  .md-table-scroll > .md-table {
+    margin-block: 0;
+  }
+
   .md-table {
     width: 100%;
     max-width: 100%;
@@ -372,10 +377,6 @@
 
     h3 {
       font-size: 1.15rem;
-    }
-
-    .md-table {
-      min-width: 420px;
     }
   }
 }

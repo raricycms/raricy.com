@@ -928,6 +928,28 @@
   font-size: 0.9rem;
 }
 
+// 深色主题的品牌蓝较亮，悬停/按下时要用深色前景；浅色主题仍沿用站点按钮。
+[data-theme='dark'] {
+  :is(.cattca-reader__hint-btn, .cattca-reader__text-submit):is(:hover, :active):not(:disabled),
+  :is(.cattca-reader__text-btn, .cattca-reader__icon-btn, .cattca-reader__nav-btn,
+      .cattca-reader__latest-btn, .cattca-reader__choice-collapse):active:not(:disabled) {
+    color: var(--color-background-card);
+  }
+
+  :is(.cattca-reader__hint-btn, .cattca-reader__text-submit):active:not(:disabled) {
+    filter: none;
+    background-color: color-mix(in srgb, var(--color-brand-primary) 84%, var(--color-text-primary));
+  }
+}
+
+// 系统强制色模式会隐藏用于聚焦反馈的阴影。
+@media (forced-colors: active) {
+  :is(.cattca-reader__page-input, .cattca-reader__text-field):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+}
+
 // ---- 结束 / 错误 / 占位 ---- //
 
 .cattca-reader__end {

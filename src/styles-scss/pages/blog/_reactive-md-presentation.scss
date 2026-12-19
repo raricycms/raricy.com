@@ -18,6 +18,26 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
     margin-block: 0;
   }
 
+  // 窄屏上标题和操作按钮同排时仍可读到全名；正文中的长单词也可换行。
+  :is(.rmd-gallery-title, .rmd-gallery-caption)#{$owned} {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .rmd-gallery-title#{$owned} {
+    flex-basis: min(100%, 11rem);
+  }
+
+  // 画廊已有自己的图文间距，不让正文最后一段把横向滚动区撑高。
+  .rmd-gallery-body#{$owned} > p {
+    margin-block-end: v.$space-2;
+    text-align: start;
+
+    &:last-child {
+      margin-block-end: 0;
+    }
+  }
+
   .rmd-gallery-button#{$owned} {
     border: 0;
     border-radius: v.$radius-max;
@@ -68,6 +88,12 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
     border-radius: v.$radius-large;
   }
 
+  :is(.local-visual-timeline-title, .local-visual-timeline-times, .local-visual-timeline-detail)#{$owned} {
+    min-inline-size: 0;
+    max-inline-size: 100%;
+    overflow-wrap: anywhere;
+  }
+
   .local-visual-timeline-detail#{$owned} {
     padding: v.$space-2 v.$space-3;
     border: 0;
@@ -95,6 +121,15 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
   :is(.rmd-diagram-tooltip, .rmd-chart-tooltip)#{$owned} {
     border-radius: v.$radius-field;
     box-shadow: var(--shadow-card-brand);
+  }
+
+  // 拓扑图提示里的说明是紧凑正文；保留段落间距，但不要留下末段空白。
+  .rmd-diagram-tooltip-body#{$owned} > p {
+    margin-block: v.$space-2;
+    text-align: start;
+
+    &:first-child { margin-block-start: 0; }
+    &:last-child { margin-block-end: 0; }
   }
 
   :is(.md-empty-state, .rmd-chart-empty)#{$owned} {
