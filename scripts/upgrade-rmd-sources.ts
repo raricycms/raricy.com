@@ -4,7 +4,6 @@ import { LOCAL_SYNTAX_VERSION } from 'reactive-md';
 import { validateContentForPublish } from '../src/lib/reactive/publish';
 import { findLeadingVersionDirective } from '../src/lib/reactive/version-directive';
 import {
-  findDynamicConstraintActivations,
   findStaleVersionDeclaration,
   migrateLocalSourceWithSiteBudget,
 } from '../src/lib/reactive/source-migration';
@@ -26,10 +25,7 @@ async function upgrade(row: Row): Promise<{ source: string } | { codes: string[]
     if (version !== 'local-draft-2' && version !== 'local-draft-3') {
       return { codes: ['site.migration.unknown-syntax'] };
     }
-    if (version === 'local-draft-2') {
-      const dynamic = findDynamicConstraintActivations(source);
-      if (dynamic.length) return { codes: dynamic.map(d => d.code) };
-    }
+    // 接受新版对 min/max/required 中表达式的动态求值，仍用新版编译校验正文。
     const result = migrateLocalSourceWithSiteBudget(source, version);
     if (!result.ok) return { codes: result.diagnostics.map(d => d.code) };
     source = result.source;

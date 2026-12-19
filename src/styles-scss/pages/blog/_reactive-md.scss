@@ -1,7 +1,9 @@
 // ReactiveMD 正文的聪明山默认主题。上游 screen.css 提供组件布局和交互语义；
 // 正文外壳保留共有宽度，站点配色、排版和组件表面只作用于默认主题。
 
+@use '../../abstracts/variables' as v;
 @use 'reactive-md-controls' as controls;
+@use 'reactive-md-presentation' as presentation;
 
 .reactive-document {
   width: 100%;
@@ -18,6 +20,9 @@
 
 .reactive-document .md-document[data-rmd-theme='default'] {
   // 上游令牌 → 站点令牌。`--document-bg` 设为透明：正文卡由页面提供底色。
+  --paper: var(--color-background-page);
+  --surface-hover: var(--color-background-content);
+  --surface-active: var(--color-brand-secondary);
   --ink: var(--color-text-primary);
   --ink-soft: var(--color-text-secondary);
   --ink-muted: var(--color-text-secondary);
@@ -32,6 +37,27 @@
   --accent-line: var(--color-border);
   --accent-text: var(--color-brand-primary);
   --neutral-soft: var(--color-background-content);
+  --info: var(--accent-text);
+  --info-soft: var(--color-info-secondary);
+  --success: color-mix(in srgb, var(--ink) 48%, var(--color-success-primary));
+  --success-soft: var(--color-success-secondary);
+  --warning: color-mix(in srgb, var(--ink) 48%, var(--color-accent-amber));
+  --warning-soft: var(--color-accent-amber-soft);
+  --danger: color-mix(in srgb, var(--ink) 40%, var(--color-warning-primary));
+  --danger-soft: var(--color-warning-secondary);
+  --focus: var(--color-brand-primary);
+  --tooltip-bg: var(--color-text-primary);
+  --tooltip-ink: var(--color-background-card);
+  --formula-ink: var(--ink);
+  --chart-grid: var(--line);
+  --chart-axis: var(--ink-soft);
+  --coordinate-surface: var(--surface);
+  --coordinate-grid: var(--chart-grid);
+  --coordinate-axis: var(--chart-axis);
+  --radius-card: #{v.$radius-card};
+  --radius-panel: #{v.$radius-field};
+  --radius-field-multiline: #{v.$radius-field};
+  --shadow-md: var(--shadow-card-brand);
   --font-sans: var(--font-body);
   --code-bg: #fff;
   --code-bg-deep: var(--color-background-subtle);
@@ -226,6 +252,11 @@
     -webkit-overflow-scrolling: touch;
   }
 
+  // 段间距由滚动外壳提供；避免再叠一层博客通用 table 外边距。
+  .md-table-scroll > .md-table {
+    margin-block: 0;
+  }
+
   .md-table {
     width: 100%;
     max-width: 100%;
@@ -254,6 +285,7 @@
   }
 
   @include controls.surfaces;
+  @include presentation.components;
 }
 
 // 暗色下让原生控件（复选框 / 滚动条）也跟随站点主题。
@@ -346,10 +378,6 @@
     h3 {
       font-size: 1.15rem;
     }
-
-    .md-table {
-      min-width: 420px;
-    }
   }
 }
 
@@ -381,9 +409,9 @@
 .reactive-preview__errors {
   margin: 0 0 0.75rem;
   padding: 0.6rem 0.8rem;
-  border: 1px solid var(--color-border);
-  border-radius: 0.5rem;
-  background: var(--color-background-subtle);
+  border: 0;
+  border-radius: v.$radius-field;
+  background: var(--color-warning-secondary);
   color: var(--color-text-primary);
   font-size: 0.85rem;
   line-height: 1.6;
@@ -428,74 +456,12 @@
   line-height: 1.6;
 }
 
-// ── 互动小说块 `<cattca>` ────────────────────────────────────────────────────
-// 卡片 / 闸门 / 播放器三种形态共用一套外层；播放器内部的样式仍由
-// pages/_cattca-reader.scss 负责，这里只覆写正文里的高度与焦点。
-.reactive-cattca {
-  margin: 1.5em 0;
-  padding: 1rem 1.1rem;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  background: var(--color-background-card);
-  color: var(--color-text-primary);
+// 站内阅读、编辑器预览和导出件都保留 RMD 根；导出件没有 React 宿主外壳。
+:is(.reactive-document, .blog-content-container) .md-document[data-rmd-theme='default'] {
+  @include presentation.cattca;
 }
 
-.reactive-cattca__head {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 0.5rem;
-}
-
-.reactive-cattca__badge {
-  padding: 0.1rem 0.55rem;
-  border-radius: 999px;
-  background: var(--color-background-subtle);
-  color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  letter-spacing: 0.08em;
-}
-
-.reactive-cattca__title {
-  font-weight: 600;
-}
-
-.reactive-cattca__note {
-  margin: 0.6rem 0 0;
-  color: var(--color-text-secondary);
-  font-size: 0.95rem;
-  line-height: 1.7;
-}
-
-.reactive-cattca__start {
-  margin-top: 0.9rem;
-  padding: 0.45rem 1.1rem;
-  border: 1px solid var(--color-brand-primary);
-  border-radius: 999px;
-  background: var(--color-brand-primary);
-  color: #fff;
-  font: inherit;
-  cursor: pointer;
-
-  &:hover {
-    filter: brightness(1.05);
-  }
-
-  &:focus-visible {
-    outline: 2px solid var(--color-brand-primary);
-    outline-offset: 2px;
-  }
-}
-
-.reactive-cattca__loading {
-  margin: 1.5em 0;
-  padding: 1rem 1.1rem;
-  border: 1px dashed var(--color-border);
-  border-radius: 12px;
-  color: var(--color-text-secondary);
-  font-size: 0.95rem;
-}
-
+// 播放器正文的分页需要固定测量高度；入口卡片独立于阅读器布局。
 // 播放器形态去掉卡片外壳，让正文撑满内容列；高度给分页器一个稳定测量值。
 .reactive-cattca--player {
   padding: 0;
@@ -503,7 +469,7 @@
   background: transparent;
 }
 
-.reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) {
+.reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) > .cattca-reader__frame {
   height: clamp(360px, 58vh, 640px);
   min-height: 360px;
 }
@@ -531,12 +497,7 @@
 }
 
 @media (max-width: 640px) {
-  .reactive-cattca {
-    margin: 1.25em 0;
-    padding: 0.85rem;
-  }
-
-  .reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) {
+  .reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) > .cattca-reader__frame {
     height: clamp(340px, 70vh, 560px);
     min-height: 340px;
   }

@@ -59,13 +59,13 @@
   color: var(--hero-ink);
   position: relative;
   isolation: isolate;
-  /* 滚动行程：一屏展示 + 0.9 屏的推进与视差。卡片视图在这段里固定在视口，
+  /* 默认行程：一屏展示 + 0.65 屏的推进与视差。卡片视图在这段里固定在视口，
      滚完这一段才到页脚 —— 首页整屏由山景铺满，不再另起一块白底内容区。
 
      一屏取 svh：手机地址栏收放不改变 svh，这一段与整份文档的高度于是恒定。写成 dvh
      时地址栏一收整段就变高，下面的 sticky 层、画幅缩放、页脚位置跟着重排一次 ——
      而那次重排不在合成线程上，读数正是「滑到一半背景忽然重算位置和大小」。
-     行程 90vh：vh 在手机上等于地址栏收起后的大视口，同样不随滚动变化。 */
+     行程 65vh：vh 在手机上等于地址栏收起后的大视口，同样不随滚动变化。 */
   height: calc(100vh + 65vh);
   height: calc(100svh + 65vh);
 }
@@ -429,6 +429,23 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 @media (min-width: 768px) and (max-width: 1199px) {
   .hero-content { max-width: 440px; }
   .hero-title { font-size: 5rem; }
+}
+
+// 三档停靠的滚动位置按画面层高度（lvh）计算。用同一把尺子给舞台留足行程，
+// 并把画面固定在视口：工具栏展开时，父层底边不会在切到卡片那一帧把整幅画顶上去。
+// 短视口仍由下方的可滚动阅读层接管，无 JS 保留普通文档流。
+@media (max-width: 767px) and (min-height: 641px) {
+  html.js .home-stage > .hero-section {
+    height: 165vh;
+    height: 165lvh;
+  }
+
+  html.js .home-stage > .hero-section > .home-stage__viewport {
+    position: fixed;
+    top: 0;
+    left: var(--safe-left);
+    right: var(--safe-right);
+  }
 }
 
 @media (max-width: 767px) {

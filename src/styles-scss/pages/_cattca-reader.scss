@@ -146,11 +146,18 @@
   position: relative;
   display: flex;
   flex-direction: column;
+  color: var(--color-text-primary);
+  font-family: var(--font-body);
+}
+
+.cattca-reader__frame {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  flex: none;
   min-height: 420px;
   height: clamp(420px, 68vh, 760px);
   height: clamp(420px, 68dvh, 760px);
-  color: var(--color-text-primary);
-  font-family: var(--font-body);
 }
 
 // 书页模式专属的纸面颜色。用 color-mix 从站点令牌里调出暖纸色，
@@ -177,6 +184,11 @@
   flex: 1 1 auto;
   height: auto;
   min-height: 420px;
+
+  > .cattca-reader__frame {
+    flex: 1 0 420px;
+    height: auto;
+  }
 }
 
 .cattca-reader--fullscreen {
@@ -192,6 +204,13 @@
     calc(#{$space-4} + var(--safe-bottom))
     calc(#{$space-4} + var(--safe-left));
   background: var(--color-background-page);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+
+  > .cattca-reader__frame {
+    min-height: 0;
+    height: 100%;
+  }
 }
 
 // ---- 顶部 ---- //
@@ -345,7 +364,10 @@
   justify-content: center;
   min-height: 0;
   overflow: hidden;
+  scroll-margin-top: var(--navbar-height, 0px);
 }
+
+.cattca-reader--fullscreen .cattca-reader__stage { scroll-margin-top: 0; }
 
 .cattca-reader__spread {
   display: flex;
@@ -769,32 +791,28 @@
   }
 }
 
-// 选项面板/结束条都做成浮层：它们进文档流会把 stage 压矮，而 stage 高度是分页
-// 依据 —— 面板一出现，最后几行就被挤到页面内滚动条下面。浮层不改变 stage 高度。
-// bottom 让开底部的状态栏（40px）与翻页栏（约 46px）。
+// 选项独立放在阅读框之后；这样长列表不遮正文，也不改变分页探针高度。
 .cattca-reader__choice-sheet {
-  position: absolute;
-  right: 50%;
-  bottom: calc(40px + 46px + 8px);
-  z-index: 40;
-  width: min(720px, calc(100% - 24px));
-  max-height: min(42vh, 360px);
+  flex: none;
+  width: min(100%, 720px);
+  margin: $space-4 auto $space-2;
   padding: $space-4;
-  overflow-y: auto;
   border-radius: $radius-field;
-  background: var(--color-background-card);
-  box-shadow: var(--shadow-card-brand);
-  transform: translateX(50%);
+  background: var(--color-background-content);
+  animation: cattca-choice-enter 180ms $feedback-easing both;
 }
 
-.cattca-reader--fullscreen .cattca-reader__choice-sheet {
-  width: min(820px, calc(100% - 48px));
-  max-height: min(40vh, 380px);
-  bottom: calc(40px + 46px + 8px + #{$space-4} + var(--safe-bottom));
+@keyframes cattca-choice-enter {
+  from { opacity: 0; transform: translateY(6px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cattca-reader__choice-sheet { animation: none; }
 }
 
 .cattca-reader--fullscreen .cattca-reader__end {
-  bottom: calc(40px + 46px + 8px + #{$space-4} + var(--safe-bottom));
+  bottom: calc(40px + 46px + 8px);
 }
 
 .cattca-reader__choice-head {
@@ -838,6 +856,19 @@
   font-weight: 500;
   line-height: 1.55;
   text-align: left;
+
+  &:hover:not(:disabled) { color: var(--color-background-card); }
+
+  &:active:not(:disabled) {
+    filter: none;
+    color: var(--color-background-card);
+    background: color-mix(in srgb, var(--color-brand-primary) 84%, var(--color-text-primary));
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
 }
 
 .cattca-reader__choice-index {
@@ -858,6 +889,10 @@
 .cattca-reader__choice-text {
   flex: 1 1 auto;
   min-width: 0;
+  white-space: normal;
+  overflow: visible;
+  text-overflow: clip;
+  overflow-wrap: anywhere;
 }
 
 .cattca-reader__choice-hint {
@@ -891,6 +926,28 @@
   height: 40px;
   padding: 0 20px;
   font-size: 0.9rem;
+}
+
+// 深色主题的品牌蓝较亮，悬停/按下时要用深色前景；浅色主题仍沿用站点按钮。
+[data-theme='dark'] {
+  :is(.cattca-reader__hint-btn, .cattca-reader__text-submit):is(:hover, :active):not(:disabled),
+  :is(.cattca-reader__text-btn, .cattca-reader__icon-btn, .cattca-reader__nav-btn,
+      .cattca-reader__latest-btn, .cattca-reader__choice-collapse):active:not(:disabled) {
+    color: var(--color-background-card);
+  }
+
+  :is(.cattca-reader__hint-btn, .cattca-reader__text-submit):active:not(:disabled) {
+    filter: none;
+    background-color: color-mix(in srgb, var(--color-brand-primary) 84%, var(--color-text-primary));
+  }
+}
+
+// 系统强制色模式会隐藏用于聚焦反馈的阴影。
+@media (forced-colors: active) {
+  :is(.cattca-reader__page-input, .cattca-reader__text-field):focus-visible {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
 }
 
 // ---- 结束 / 错误 / 占位 ---- //
@@ -988,7 +1045,7 @@
 // ---- 响应式 ---- //
 
 @include bp.down(bp.$bp-md) {
-  .cattca-reader {
+  .cattca-reader__frame {
     height: clamp(420px, 72vh, 640px);
     height: clamp(420px, 72dvh, 640px);
   }
@@ -1051,18 +1108,11 @@
   }
 
   .cattca-reader__choice-sheet {
-    width: calc(100% - 12px);
-    max-height: min(46vh, 320px);
     padding: $space-3;
   }
 
-  .cattca-reader--fullscreen .cattca-reader__choice-sheet {
-    width: calc(100% - 16px);
-    bottom: calc(40px + 46px + 8px + #{$space-2} + var(--safe-bottom));
-  }
-
   .cattca-reader--fullscreen .cattca-reader__end {
-    bottom: calc(40px + 46px + 8px + #{$space-2} + var(--safe-bottom));
+    bottom: calc(40px + 46px + 8px);
   }
 
   .cattca-reader__logs {

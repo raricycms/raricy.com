@@ -199,13 +199,13 @@ function tagContentEnd(source: string, from: number): number {
  *
  * 上游迁移器只检查新激活 `<external>`；发布说明同时把「动态 min/max/required」
  * 列为可能改变原字面语义的变化。这里用上游 `analyzeLocalSource` 的 token /
- * expression 事实判断：同一标签上的动态属性出现表达式 `{{ … }}` 即阻塞。
+ * expression 事实判断：同一标签上的动态属性出现表达式 `{{ … }}` 时报告其位置。
  *
  * 判据必须同时满足：表达式在**该开标签内**（`tagContentEnd` 之前），且落在
  * 约束属性的**值区间**里（`attributeValueRange`）。只看「最近一个 attribute」
  * 会把开标签之后的普通插值误判成 `min/max`，整批合法文档被卡住。
  *
- * 在所有 draft-2 行上都要跑（不只在预算失败分支），短文档也一样。
+ * 可用于定位升级后会生效的动态约束。迁移 49 默认接受这些约束，由正常编译流程校验。
  */
 export function findDynamicConstraintActivations(source: string): Diagnostic[] {
   const declaration = findLeadingVersionDirective(source);

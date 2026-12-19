@@ -5,7 +5,10 @@
 // 不改主动退出默认样式的控件，也不穿透引用中的其他主题。
 $theme-owned: ':not(:where(.md-document[data-rmd-theme]:not([data-rmd-theme="default"]) *))';
 $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
-$field: ':is(.md-text-input, .md-select-input, [data-rmd-component="select"] [data-rmd-part="trigger"])';
+$field: ':is(.md-text-input, .md-select-input)';
+$select: '.local-select#{$owned}';
+$select-trigger: '[data-rmd-component="select"] [data-rmd-part="trigger"]';
+$option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, .local-radio-option)';
 
 @mixin surfaces {
   :is(.md-panel, .md-card, .local-quiz)#{$owned} {
@@ -76,12 +79,245 @@ $field: ':is(.md-text-input, .md-select-input, [data-rmd-component="select"] [da
     }
   }
 
-  [data-rmd-component='select']#{$owned} {
+  // The upstream menu portals into .local-select (outside its field).
+  #{$select} {
+    --rmd-select-height: 42px;
+    --rmd-select-radius: calc(var(--rmd-select-height) / 2);
+    --rmd-select-font-size: 0.9rem;
+    --rmd-select-background: var(--color-background-page);
+    --rmd-select-hover-background: var(--color-background-card);
     --rmd-select-border-width: 0;
     --rmd-select-menu-border-width: 0;
     --rmd-select-menu-background: var(--color-background-card);
-    --rmd-select-menu-radius: #{v.$radius-field};
-    --rmd-select-item-highlight-background: var(--color-brand-secondary);
+    --rmd-select-menu-radius: var(--rmd-select-radius);
+    --rmd-select-menu-shadow: var(--shadow-card-brand);
+    --rmd-select-item-radius: #{v.$radius-max};
+    --rmd-select-item-height: 40px;
+    --rmd-select-item-highlight-background: var(--local-accent-soft, var(--color-brand-secondary));
+    --rmd-select-indicator-ink: var(--local-accent-strong, var(--color-brand-primary));
+    --rmd-select-motion: #{v.$motion-duration};
+    --rmd-select-instant: #{v.$feedback-duration};
+    min-inline-size: 0;
+
+    // The menu is anchored 4px away. Give the trigger a painted seam on
+    // whichever side the collision-aware popup picked, without moving either.
+    &:has([data-rmd-part='menu'][data-state='open'][data-side='bottom']) #{$select-trigger}#{$theme-owned} {
+      border-end-start-radius: 0;
+      border-end-end-radius: 0;
+      clip-path: inset(-25px -25px -5px);
+
+      --rmd-site-select-seam: 0 5px 0 var(--rmd-select-menu-background);
+    }
+
+    &:has([data-rmd-part='menu'][data-state='open'][data-side='top']) #{$select-trigger}#{$theme-owned} {
+      border-start-start-radius: 0;
+      border-start-end-radius: 0;
+      clip-path: inset(-5px -25px -25px);
+
+      --rmd-site-select-seam: 0 -5px 0 var(--rmd-select-menu-background);
+    }
+
+    #{$select-trigger}#{$theme-owned} {
+      @include m.field-surface;
+      border-radius: var(--rmd-select-radius);
+      min-block-size: var(--rmd-select-height);
+      padding-inline: v.$space-4;
+
+      &[data-state='open'] {
+        background-color: var(--rmd-select-menu-background);
+        // A painted shadow fills Radix's 4px gap even if the button
+        // clips its children. A zero-spread shadow adds no rounded edge.
+        box-shadow: var(--rmd-site-select-seam, 0 0 0 transparent), var(--shadow-card-brand);
+      }
+
+      &:focus-visible:not([data-state='open']) {
+        box-shadow: var(--shadow-focus-brand);
+      }
+    }
+
+    [data-rmd-part='menu']#{$theme-owned} {
+      // Keep the collision-aware popper geometry owned by the upstream select.
+      // A paint-only clip reveals the options in the opening direction
+      // without moving the first focused option or affecting popper bounds.
+      --rmd-site-menu-start: inset(0 -25px 100%);
+      --rmd-site-menu-end: inset(0 -25px -25px);
+      animation: rmd-site-select-in v.$motion-duration v.$motion-easing both;
+      overflow-anchor: none;
+
+      &[data-side='bottom'] {
+        border-start-start-radius: 0;
+        border-start-end-radius: 0;
+      }
+
+      &[data-side='top'] {
+        --rmd-site-menu-start: inset(100% -25px 0);
+        --rmd-site-menu-end: inset(-25px -25px 0);
+        border-end-start-radius: 0;
+        border-end-end-radius: 0;
+      }
+
+      &[data-state='closed'] {
+        animation: rmd-site-select-out v.$feedback-duration v.$feedback-easing both;
+      }
+    }
+
+    [data-rmd-part='viewport']#{$theme-owned} {
+      padding: 6px;
+      overscroll-behavior: contain;
+    }
+
+    [data-rmd-part='label']#{$theme-owned},
+    [data-rmd-part='item']#{$theme-owned} > :first-child > span {
+      // 能完整读到选项才好作答；收起后的值仍单行，切换时不推动正文。
+      white-space: normal;
+      overflow-wrap: anywhere;
+      overflow: visible;
+    }
+
+    [data-rmd-part='item']#{$theme-owned} {
+      margin-block: 2px;
+
+      &:is([data-state='checked'], [data-highlighted]) {
+        background-color: var(--rmd-select-item-highlight-background);
+        color: var(--rmd-select-indicator-ink);
+      }
+
+      &[data-highlighted]:focus-visible {
+        outline: 1px solid currentColor;
+        outline-offset: -2px;
+      }
+    }
+
+    @media (pointer: coarse) {
+      --rmd-select-font-size: 1rem;
+      --rmd-select-height: 44px;
+      --rmd-select-item-height: 44px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      [data-rmd-part='menu']#{$theme-owned}[data-state] {
+        animation: none;
+      }
+    }
+
+    @media (forced-colors: active) {
+      #{$select-trigger}#{$theme-owned},
+      [data-rmd-part='menu']#{$theme-owned} {
+        border: 1px solid ButtonText;
+      }
+
+      #{$select-trigger}#{$theme-owned}:focus-visible {
+        outline: 2px solid Highlight;
+        outline-offset: 2px;
+      }
+
+      [data-rmd-part='item'][data-highlighted]#{$theme-owned} {
+        outline: 2px solid Highlight;
+      }
+    }
+  }
+
+  :is(.local-checklist, .local-multi-select, .local-radio-group, .local-quiz)#{$owned} {
+    min-inline-size: 0;
+    border: 0;
+    border-radius: v.$radius-field;
+    background: var(--color-background-content);
+  }
+
+  #{$option-row}#{$owned} {
+    border: 0;
+    border-radius: v.$radius-large;
+    padding-inline: v.$space-2;
+    min-inline-size: 0;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+      color v.$feedback-duration v.$feedback-easing;
+
+    > :is(span, .local-checklist-text) {
+      min-inline-size: 0;
+      white-space: normal;
+      overflow-wrap: anywhere;
+      overflow: visible;
+    }
+
+    // The whole label and the tick must stay anchored during pointer presses.
+    &:active:has(input:not(:disabled)),
+    > input:active:not(:disabled) {
+      scale: 1;
+      transform: none;
+    }
+
+    &:has(input:checked) {
+      background-color: var(--local-accent-soft, var(--color-brand-secondary));
+    }
+
+    &:has(input:focus-visible) {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  :is([data-rmd-stock-slider], [data-rmd-component='slider'], [data-rmd-component='range-slider'])#{$owned} {
+    // --document-bg is transparent in an embedded article; it is not a text colour.
+    --rmd-slider-bubble-background: var(--color-background-card);
+    --rmd-slider-bubble-ink: var(--color-text-primary);
+    --rmd-slider-bubble-border-color: transparent;
+    --rmd-slider-bubble-shadow: var(--shadow-card-brand);
+
+    @media (forced-colors: active) {
+      --rmd-slider-bubble-background: Canvas;
+      --rmd-slider-bubble-ink: CanvasText;
+      --rmd-slider-bubble-border-color: CanvasText;
+    }
+  }
+
+  .local-date-picker#{$owned} {
+    --rmd-date-picker-height: 42px;
+    --rmd-date-picker-background: var(--color-background-page);
+    --rmd-date-picker-hover-background: var(--color-background-content);
+    --rmd-date-picker-border-width: 0;
+    --rmd-date-picker-radius: #{v.$radius-max};
+    --rmd-date-picker-popover-background: var(--color-background-card);
+    --rmd-date-picker-popover-border-width: 0;
+    --rmd-date-picker-popover-radius: #{v.$radius-field};
+    --rmd-date-picker-popover-shadow: var(--shadow-card-brand);
+    --rmd-date-picker-action-radius: #{v.$radius-max};
+    --rmd-calendar-day-radius: #{v.$radius-max};
+    --rmd-calendar-nav-radius: #{v.$radius-max};
+    --rmd-calendar-selected-background: var(--local-accent-soft, var(--color-brand-secondary));
+    --rmd-calendar-selected-hover-background: var(--rmd-calendar-selected-background);
+    --rmd-calendar-selected-ink: var(--local-accent-strong, var(--color-brand-primary));
+    --rmd-calendar-nav-press-scale: 1;
+    --rmd-calendar-press-scale: 1;
+
+    @media (pointer: coarse) {
+      --rmd-date-picker-height: 44px;
+    }
+  }
+
+  :is(.local-counter, .local-timer, .local-progress)#{$owned} {
+    min-inline-size: 0;
+    border: 0;
+    border-radius: v.$radius-field;
+    background-color: var(--color-background-content);
+  }
+
+  :is(.local-counter-row, .local-timer-controls)#{$theme-owned} {
+    flex-wrap: wrap;
+  }
+
+  .local-progress-track#{$theme-owned} {
+    background-color: var(--color-background-subtle);
+    border: 0;
+    border-radius: v.$radius-max;
+  }
+
+  .local-progress-fill#{$theme-owned} {
+    background: var(--local-progress-color, var(--accent));
+    border-radius: inherit;
   }
 
   #{$field}#{$owned} {
@@ -121,11 +357,27 @@ $field: ':is(.md-text-input, .md-select-input, [data-rmd-component="select"] [da
   :is(.md-button, .md-button-secondary, .md-button-quiet, .local-jump-button)#{$owned}:not(.md-button-primary, .md-tab, .local-choice) {
     @include m.btn-secondary;
     box-shadow: none;
+
+    &:active:not(:disabled) {
+      color: var(--color-background-page);
+    }
   }
 
   .md-button-primary#{$owned} {
     @include m.btn-primary;
     box-shadow: none;
+
+    &:is(:hover, :active):not(:disabled) {
+      // 实底使用主题反色：浅色用亮字，深色的亮蓝用深字。
+      background-color: var(--color-brand-primary);
+      color: var(--color-background-page);
+    }
+
+    &:active:not(:disabled) {
+      // 不对整颗按钮降亮度，避免把文字连同底色一起压暗。
+      filter: none;
+      background-color: color-mix(in srgb, var(--color-brand-primary) 84%, var(--color-text-primary));
+    }
   }
 
   // 上游有的 jump 用链接呈现，但按钮形态要和普通文本链接区分。
@@ -222,4 +474,20 @@ $field: ':is(.md-text-input, .md-select-input, [data-rmd-component="select"] [da
       outline-offset: -2px;
     }
   }
+}
+
+@keyframes rmd-site-select-in {
+  from { clip-path: var(--rmd-site-menu-start); }
+  to { clip-path: var(--rmd-site-menu-end); }
+}
+
+@keyframes rmd-site-select-out {
+  from { opacity: 1; }
+  to { opacity: 0; }
+}
+
+// Radix 的 scroll lock 从 body 的 margin 推导 padding。选择菜单挂载时，
+// 继续保留站点固定顶栏原本的高度；等退出动画卸载菜单后再交回站点布局。
+body[data-scroll-locked]:has(.reactive-document .local-select [data-rmd-part='menu'][role='listbox']) {
+  padding-top: var(--navbar-height);
 }

@@ -47,6 +47,30 @@ describe('迁移 49 仅保留源码', () => {
     }
   });
 
+  it('允许 draft-2 的动态 plot.max，升级博客和剪贴板时保留原表达式', async () => {
+    const body = [
+      '<slider bind="seats" label="人数" initial="2" min="1" max="5">',
+      '',
+      '<plot min="0" max="{{ seats }}" label="人数与费用" x-label="人数" y-label="元">',
+      '$$',
+      'y = x',
+      '$$',
+      '</plot>',
+    ].join('\n');
+    const source = '<!-- reactive-md: local-draft-2 -->\n\n' + body;
+    const expected = '<!-- reactive-md: local-draft-4 -->\n\n' + body;
+    const db = fixture('local-draft-2', source);
+    try {
+      db.prepare("UPDATE blog_contents SET content = ?, syntax_version = 'local-draft-2'").run(source);
+      await upgradeRmdSources(db, sql, 'test');
+      expect(db.prepare('SELECT * FROM blog_contents').get()).toEqual({ blog_id: 'blog', content: expected });
+      expect(db.prepare('SELECT * FROM clip_text').get()).toEqual({ clip_id: 'clip', content: expected });
+      expect(db.prepare('SELECT name FROM _raricy_migrations').get()).toEqual({ name: '49_rmd_source' });
+    } finally {
+      db.close();
+    }
+  });
+
   it.each(['local-draft-2', 'local-draft-3'])('升级 %s 时保留示例和原文', async version => {
     const body = '~~~html\n<dataset>\n<!-- reactive-md: local-draft-2 -->\n~~~\n\n正文';
     const db = fixture(version, '<!-- reactive-md: ' + version + ' -->\n\n' + body);
