@@ -144,8 +144,9 @@ test('设置按任务分组，外观直达对应商品，旧市场锚点兼容',
 
 test('文档按受众定位，重复指南与旧手工间路径跳转至规范地址', async ({ page }) => {
   await page.goto('/docs');
-  await expect(page.getByRole('navigation', { name: '文档受众' }).locator('a')).toHaveCount(3);
-  await page.getByRole('navigation', { name: '文档受众' }).locator('a').last().click();
+  const audiences = page.getByRole('navigation', { name: '文档受众' });
+  await expect(audiences.locator('a')).toHaveCount(await page.locator('section.docs-group').count());
+  await audiences.locator('a[href="/docs#docs-dev"]').click();
   await expect(page).toHaveURL('/docs#docs-dev');
   await page.goto('/docs/guide/' + encodeURIComponent('云剪贴板使用指南'));
   await expect(page).toHaveURL('/clipboard/guide');
