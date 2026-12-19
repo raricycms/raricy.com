@@ -959,10 +959,13 @@
   z-index: 35;
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
+  inline-size: max-content;
+  max-inline-size: calc(100% - 2 * #{$space-3});
   justify-content: center;
   gap: $space-2;
-  padding: 4px 12px;
-  border-radius: $radius-max;
+  padding: $space-2 $space-4;
+  border-radius: $radius-field;
   background: var(--color-background-page);
   color: var(--color-text-secondary);
   font-size: 0.8rem;
@@ -989,12 +992,21 @@
   justify-content: space-between;
   gap: $space-2;
   margin-bottom: $space-2;
-  padding: 8px 12px;
+  padding: $space-3;
   border-radius: $radius-large;
   background: var(--color-warning-secondary);
   color: var(--color-warning-primary);
   font-size: 0.82rem;
   line-height: 1.5;
+
+  > span {
+    min-inline-size: 0;
+    overflow-wrap: anywhere;
+  }
+
+  > button {
+    flex-shrink: 0;
+  }
 }
 
 // ---- 日志抽屉 ---- //
@@ -1013,8 +1025,11 @@
   z-index: 30;
 }
 
-.cattca-reader__log {
+.cattca-reader__logs > .cattca-reader__log {
+  // 日志抽屉本身已留白，不再让博客正文的 pre 叠一个代码卡。
   margin: 0;
+  padding: 0;
+  background: transparent;
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
   font-size: 0.72rem;
@@ -1119,6 +1134,29 @@
     right: 6px;
     bottom: 58px;
     width: calc(100% - 12px);
+  }
+}
+
+
+// 320px 正文里仍能把常见页码与翻页操作放在一行；极大的页码可换行。
+@media (max-width: 375px) {
+  .cattca-reader__footer {
+    gap: 4px;
+  }
+
+  .cattca-reader__page-indicator {
+    min-width: 40px;
+  }
+
+  .cattca-reader__page-input {
+    width: 44px;
+    height: 44px;
+  }
+
+  :is(.cattca-reader__nav-btn, .cattca-reader__latest-btn) {
+    min-width: 44px;
+    min-height: 44px;
+    padding-inline: 6px;
   }
 }
 

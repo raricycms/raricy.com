@@ -178,6 +178,7 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
 
   .local-visual-timeline-item#{$owned} {
     margin: 0;
+    padding-inline: v.$space-3;
     border-radius: v.$radius-large;
   }
 
@@ -206,15 +207,52 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
     border: 0;
   }
 
+  // 图表图例是操作区，不套正文列表缩进；窄屏/长名字也能辨认每条数据。
+  .rmd-chart-legend#{$owned} {
+    margin: v.$space-3 0 v.$space-2;
+    padding: 0;
+
+    > li { margin: 0; min-inline-size: 0; max-inline-size: 100%; }
+  }
+
+  .rmd-chart-legend-item#{$theme-owned} {
+    border: 0;
+    border-radius: v.$radius-large;
+    padding-inline: v.$space-3;
+
+    .rmd-chart-legend-label {
+      // 0.11.3 把省略写在元素的 style 上；窄屏仍应保留可见的全名。
+      white-space: normal !important;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .rmd-diagram > .local-visual-title#{$owned} {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   .rmd-diagram-zoom#{$owned} {
-    border-radius: v.$radius-max;
+    // 外框和按钮的侧边圆角按同一内距配对，文字和焦点环不碰到卡角。
+    --rmd-site-zoom-inset: #{v.$space-1};
+    border-radius: calc(#{v.$radius-large} + var(--rmd-site-zoom-inset));
+    padding: var(--rmd-site-zoom-inset);
     background: var(--surface-subtle);
+
+    > button#{$theme-owned} {
+      border-radius: v.$radius-large;
+      padding-inline: v.$space-3;
+    }
   }
 
   :is(.rmd-diagram-tooltip, .rmd-chart-tooltip)#{$owned} {
     border-radius: v.$radius-field;
+    // 文字内边界在圆角切线以内；不靠裁剪藏起靠边的文本。
+    padding-inline: v.$radius-field;
     box-shadow: var(--shadow-card-brand);
   }
+
+  .rmd-chart-tooltip-title#{$owned} { text-align: start; }
 
   // 拓扑图提示里的说明是紧凑正文；保留段落间距，但不要留下末段空白。
   .rmd-diagram-tooltip-body#{$owned} > p {

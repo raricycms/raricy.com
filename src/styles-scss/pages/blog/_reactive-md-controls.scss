@@ -28,6 +28,11 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     font-size: 1.1rem;
   }
 
+  :is(.md-panel-title, .local-panel-title)#{$owned} {
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
   // group 用于归组，不再额外画出一层卡片。卡里的子卡用不同表面区分。
   .md-group#{$owned} {
     border: 0;
@@ -42,6 +47,15 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
   :is(.md-status, .md-badge, .md-alert)#{$owned} {
     border: 0;
     box-shadow: none;
+  }
+
+  :is(.md-status, .md-badge)#{$owned} {
+    border-radius: v.$radius-large;
+
+    &, .md-badge-label#{$theme-owned} {
+      white-space: normal;
+      overflow-wrap: anywhere;
+    }
   }
 
   // 状态色一起跟随宿主深浅主题，不将上游浅色警告底带进深色正文。
@@ -118,7 +132,7 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     --rmd-select-menu-background: var(--color-background-card);
     --rmd-select-menu-radius: var(--rmd-select-radius);
     --rmd-select-menu-shadow: var(--shadow-card-brand);
-    --rmd-select-item-radius: #{v.$radius-max};
+    --rmd-select-item-radius: #{v.$radius-large};
     --rmd-select-item-height: 40px;
     --rmd-select-item-highlight-background: var(--local-accent-soft, var(--color-brand-secondary));
     --rmd-select-indicator-ink: var(--local-accent-strong, var(--color-brand-primary));
@@ -216,7 +230,9 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     }
 
     [data-rmd-part='item']#{$theme-owned} {
+      // 多行选项保持固定圆角与上下留白，圆角不随行数变成半圆。
       margin-block: 2px;
+      padding-block: v.$space-2;
 
       &:is([data-state='checked'], [data-highlighted]) {
         background-color: var(--rmd-select-item-highlight-background);
