@@ -756,6 +756,7 @@
 
 .admin-pager__link {
   @include m.btn-tab;
+  @include m.hit-target-44(-4px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -765,10 +766,16 @@
   border-radius: 999px;
   color: var(--color-text-secondary);
   font-size: 0.85rem;
+  font-variant-numeric: tabular-nums;
   text-decoration: none;
 
   &:hover {
     text-decoration: none;
+  }
+
+  @media (hover: none) and (pointer: coarse) {
+    min-width: 44px;
+    min-height: 44px;
   }
 
   &.is-active {

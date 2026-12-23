@@ -1,6 +1,7 @@
 /* Site footer (custom, no Bootstrap dependency) */
 
 @use '../abstracts/mixins' as m;
+@use '../abstracts/breakpoints' as bp;
 
 .site-footer {
   background-color: var(--color-background-card);
@@ -10,9 +11,6 @@
 }
 .site-footer a { color: var(--color-brand-primary); text-decoration: none; }
 
-/* 页脚内容与 .container / .site-container 共用同一宽度阶梯与 16px 内距
-   （docs/frontend-styles.md §4.1）。此前这里手写 Bootstrap 阶梯（540/720/960/1140）
-   且内距 15px，576–991px 区间页脚内容比正文窄一截、左缘对不齐 —— 改用共享 mixin。 */
 .site-footer-container {
   width: 100%;
   margin-right: auto;
@@ -28,7 +26,7 @@
   justify-content: space-between;
   gap: 1rem;
 }
-@media (min-width: 768px) {
+@media (min-width: 769px) {
   .site-footer-row { flex-direction: row; align-items: baseline; }
   .site-footer-right { text-align: right; }
 }
@@ -36,10 +34,9 @@
 .site-footer h5 {
   color: var(--color-text-primary);
   margin: 0 0 0.75rem;
-  /* Match Bootstrap h5 scale */
   font-size: 1.25rem;
   line-height: 1.2;
-  font-weight: 500;
+  font-weight: 600;
 }
 .site-footer p {
   color: var(--color-text-primary);
@@ -47,11 +44,33 @@
 
   &:last-child { margin-bottom: 0; }
 }
-.social-links a { color: var(--color-text-primary); display: inline-block; margin-right: 1rem; vertical-align: baseline; }
-.social-links a:last-child { margin-right: 0; }
 
-/* 移动端收紧底栏厚度：清掉多余行距，并将版权与社交图标合并为同一行。 */
-@media (max-width: 767px) {
+.site-footer .footer-copy {
+  margin-top: 0.5rem;
+  color: var(--color-text-secondary);
+  font-size: 0.85rem;
+}
+
+.social-links {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.social-links a {
+  @include m.btn-secondary;
+  @include m.hit-target-44(-6px);
+  color: var(--color-text-primary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+}
+
+/* 移动端收紧底栏厚度：统一使用 $bp-md (768px)，字号严守 ≥0.75rem 下限，去掉 !important。 */
+@include bp.down(bp.$bp-md) {
   .site-footer {
     padding-top: 1rem;
     padding-bottom: calc(1rem + var(--safe-bottom));
@@ -73,7 +92,7 @@
   }
 
   .site-footer p {
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     margin-bottom: 0.25rem;
   }
 
@@ -86,19 +105,14 @@
     padding-top: 0.15rem;
 
     .footer-copy {
-      margin: 0 !important;
+      margin: 0;
       color: var(--color-text-secondary);
-      font-size: 0.74rem;
+      font-size: 0.75rem;
     }
   }
 
   .social-links {
-    display: inline-flex;
-    align-items: center;
     flex: none;
-  }
-
-  .social-links a {
-    margin-right: 0.75rem;
+    gap: 0.35rem;
   }
 }

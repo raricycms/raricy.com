@@ -130,7 +130,7 @@
   background: var(--color-background-card);
   border-radius: 24px;
   padding: 32px 34px;
-  transition: all v.$feedback-duration v.$feedback-easing;
+  transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
   display: flex;
   flex-direction: column;
 
@@ -234,7 +234,7 @@
   border-radius: 999px;
   padding: 10px 24px;
   text-decoration: none;
-  transition: all v.$feedback-duration v.$feedback-easing;
+  transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
 
   &:hover {
     background: var(--color-brand-primary);
@@ -427,7 +427,7 @@
     font-size: 0.9rem;
     font-weight: bold;
     cursor: pointer;
-    transition: all v.$feedback-duration v.$feedback-easing;
+    transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
     font-family: var(--font-body);
     z-index: 10;
     user-select: none;

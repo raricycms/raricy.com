@@ -623,12 +623,12 @@
 .chat-list {
   view-transition-name: chat-list;
 }
-// 整页不参与过渡：除列表外的区域两帧像素几乎相同，跟着淡只会在叠加混合下发白
-::view-transition-old(root) {
+// 整页不参与过渡（仅限讨论区频道切换；深浅色切换时 html 带 .vt-active，由 _root.scss 接管）
+html:not(.vt-active)::view-transition-old(root) {
   animation: none;
   opacity: 0;
 }
-::view-transition-new(root) {
+html:not(.vt-active)::view-transition-new(root) {
   animation: none;
 }
 ::view-transition-old(chat-list) {
@@ -1234,7 +1234,7 @@
   max-width: 90%;
   max-height: 90%;
   object-fit: contain;
-  border-radius: 8px;
+  border-radius: v.$radius-large;
   cursor: default;
   // 档位切换要有个过渡，否则「啪」地跳一下；拖动时关掉（见 .is-dragging）
   transition: transform v.$motion-duration v.$motion-easing;

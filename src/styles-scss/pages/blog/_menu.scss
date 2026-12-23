@@ -77,7 +77,7 @@ a {
         width: 28px;
         height: 28px;
         color: var(--color-brand-primary);
-        transition: all v.$feedback-duration v.$feedback-easing;
+        transition: color v.$feedback-duration v.$feedback-easing, opacity v.$feedback-duration v.$feedback-easing;
     }
     &:hover {
         .icon {
@@ -125,7 +125,7 @@ a {
     padding: 10px 16px;
     border: none;
     border-radius: 999px;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
     color: var(--color-text-primary);
     font-size: 0.95rem;
     transition: box-shadow v.$feedback-duration v.$feedback-easing;
@@ -225,11 +225,7 @@ a {
 .blog-sort .segmented__btn {
     padding: 6px 14px;
     font-size: 0.85rem;
-    font-weight: 400;
-
-    &.is-active {
-        font-weight: 600;
-    }
+    font-weight: 500;
 }
 
 .blog-item {

@@ -3,8 +3,8 @@
 // base/_root.scss
 
 :root {
-  // 字体与主题无关。正文保留原有回退栈；等宽字体由代码块与编辑器共用。
-  --font-body: 'Kumbh Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+  // 字体与主题无关。正文保留原有拉丁栈并优先 Noto Sans SC / Noto Sans，再回退微软雅黑；等宽字体由代码块与编辑器共用。
+  --font-body: 'Kumbh Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif;
   --font-brand: 'Outfit', var(--font-body);
   --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   --font-numeric: 'Raricy Numeric', var(--font-body);
@@ -22,14 +22,16 @@
     --color-brand-secondary: rgba(37, 99, 235, 0.1);
     --color-background-card: #fff;
     --color-background-page: #F8FAFC;
-    /* 卡内内容底色（嵌入块 / 二级评论卡 / 代码块）：卡片内层用的浅灰。
-       刻意压到接近页面底色（#f8fafc）—— 够看出「同一张卡的内层」，又不至于在
-       白卡片里读成一块明显的灰底。 */
-    --color-background-content: #f4f6f9;
-    /* 注意拼写是 -unread（曾误拼成 -unrend，导致浅色下 var() 解析失败 ——
-       未读底色静默退回 transparent，只有暗色是好的）。改名即修复。 */
-    --color-background-card-unread: #fffdf0;
-    --color-background-subtle: #f3f4f6;
+    /* 卡内内容底色（L2 唯一实色灰）：输入框、搜索框、收起态下拉、滑块轨道、
+       二级评论卡、代码块、灰底标签统一归此档；原 --color-background-subtle 收编并入。 */
+    --color-background-content: #F3F5F8;
+    --color-background-subtle: var(--color-background-content);
+    /* 自适应半透层：穿透任意父底色（L0/L1/L2）的边缘兜底。
+       6% 用于四层嵌套回复框、跨层行内 <code>、表格行悬停；10% 用于单复选未选中静默底。 */
+    --color-surface-tint: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+    --color-control-idle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+    /* 未读通知卡底色：废除旧泛黄 #fffdf0，浅色回到纯净 L1（未读信号由发光品牌蓝点承担）。 */
+    --color-background-card-unread: #FFFFFF;
     --color-background-highlight: #eef2ff;
     --color-border: #E2E8F0;
     --color-text-primary: #0f172a;
@@ -133,9 +135,11 @@
     --color-brand-secondary: rgba(35,165,255,0.1);
     --color-background-page: #131517;
     --color-background-card: #181A1D;
-    --color-background-content: #21252A;
-    --color-background-card-unread: #08102D;
-    --color-background-subtle: #1e2024;
+    --color-background-content: #1E2227;
+    --color-background-subtle: var(--color-background-content);
+    --color-surface-tint: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+    --color-control-idle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+    --color-background-card-unread: #1B222C;
     --color-background-highlight: #1a2040;
     --color-border: #334155;
     --color-text-primary: #f1f5f9;
@@ -199,6 +203,7 @@
   --safe-bottom: env(safe-area-inset-bottom, 0px);
   --safe-left: env(safe-area-inset-left, 0px);
   --safe-right: env(safe-area-inset-right, 0px);
+  --vt-mask: none;
 
   /* 顶栏总高 = 内容高 62px + 顶部安全区。**这是「顶栏多高」的唯一真相源**：
      body 的 padding-top、.chat-page 的 height、移动端抽屉的 top 全读它 ——
@@ -207,8 +212,76 @@
   --navbar-height: calc(62px + var(--safe-top));
 }
 
+/* ── View Transitions：多波追击大雾化深浅切换（1250ms / 440px）───────────────
+   严格挂在 html.vt-active 下，与讨论区切频道（_chat.scss 的 chat-list）互不干扰。 */
+html.vt-active {
+  user-select: none;
+  -webkit-user-select: none;
+
+  .chat-list {
+    view-transition-name: none;
+  }
+}
+
+html.vt-active.vt-pointer,
+html.vt-active.vt-pointer body {
+  cursor: pointer !important;
+}
+
+html.vt-active::view-transition,
+html.vt-active::view-transition-group(*),
+html.vt-active::view-transition-image-pair(*),
+html.vt-active::view-transition-old(*),
+html.vt-active::view-transition-new(*) {
+  pointer-events: none;
+}
+
+html.vt-active::view-transition-group(root),
+html.vt-active::view-transition-old(root),
+html.vt-active::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+html.vt-active::view-transition-old(root) {
+  z-index: 1;
+  opacity: 1;
+}
+
+html.vt-active::view-transition-new(root) {
+  z-index: 9999;
+  opacity: 1;
+  -webkit-mask-image: var(--vt-mask);
+  mask-image: var(--vt-mask);
+  -webkit-mask-repeat: no-repeat;
+  mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-size: 100% 100%;
+}
+
+html.vt-active::view-transition-group(theme-toggle) {
+  z-index: 10000;
+  animation: none;
+}
+
+html.vt-active::view-transition-old(theme-toggle) {
+  display: none;
+}
+
+html.vt-active::view-transition-new(theme-toggle) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
 /* Ensure footer stays at bottom when content is short */
-html { height: 100%; }
+html {
+  height: 100%;
+  background-color: var(--color-background-page);
+}
+::selection {
+  background-color: color-mix(in srgb, var(--color-brand-primary) 20%, transparent);
+  color: inherit;
+}
 body {
   /* ⚠️ dvh 那两行是手机端的命门，别删也别「统一成 vh」：
      手机上 vh 量的是**地址栏收起时**的大视口，比眼前能看见的高度多出约一条地址栏。

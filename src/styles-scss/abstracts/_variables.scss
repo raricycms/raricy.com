@@ -22,6 +22,7 @@ $space-1: 4px;
 $space-2: 8px;
 $space-3: 12px;
 $space-4: 16px;
+$space-5: 20px;
 $space-6: 24px;
 $space-8: 32px;
 
@@ -50,6 +51,10 @@ $container-max: 1140px;
 // 不能一个深一个浅。见 docs/frontend-styles.md §3.6。
 $scrim-modal: rgba(0, 0, 0, 0.5);
 $scrim-viewer: rgba(0, 0, 0, 0.8);
+
+// 页内局部浮层（严格低于顶栏 $z-header）
+$z-sticky: 40;
+$z-drawer: 80;
 
 // 浮层层级四档。数字只表示「谁盖住谁」，不表示范围更大就可以随手抬高：
 //   1030 固定顶栏（layout/_header.scss）

@@ -135,7 +135,6 @@
     overflow: hidden;
     padding: 10px 12px;
     border-radius: 999px;
-    color: var(--color-text-primary);
     font-size: 0.9rem;
     text-align: left;
     text-overflow: ellipsis;
@@ -151,9 +150,14 @@
     }
   }
 
-  // 聚焦光晕挂外壳：触发钮自己的那枚会被外壳裁掉，而字段本来就是「整格聚焦」。
-  // 展开态不再叠这一圈：与博客目录的栏目下拉一致，展开后外壳只有浮层阴影 ——
-  // 再套一层聚焦光晕会让两张卡看起来不是同一档。选项自己的聚焦光晕仍各自保留。
+  // 悬停（仅桌面指针）与聚焦光晕均挂在外壳上：不换触发钮底色、不被外壳裁剪；
+  // 展开态不再叠这一圈，与 BlogCategorySelect 交互 100% 拉齐。
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.is-open):not(.is-disabled):hover .expand-select__shell {
+      box-shadow: var(--shadow-focus-brand);
+    }
+  }
+
   &:not(.is-open):focus-within .expand-select__shell {
     box-shadow: var(--shadow-focus-brand);
   }
@@ -194,7 +198,7 @@
 
   // disabled 时整块外壳一起变淡：底色在外壳、字在触发钮上，只晕按钮会「看着还能点」。
   &.is-disabled .expand-select__shell {
-    opacity: .5;
+    opacity: 0.45;
   }
 }
 

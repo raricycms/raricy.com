@@ -25,7 +25,7 @@
   align-items: center;
   gap: 0.5rem;
   padding: 4px;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   border-radius: v.$radius-max;
   transition: box-shadow v.$feedback-duration v.$feedback-easing;
 
@@ -82,6 +82,7 @@
 /* 清除钮只在有文件时出现（base.js 给容器挂 .filepick--has）。
    不走 btn-* 三档：它是图标钮不是文字按钮，且就地贴合字段高度。 */
 .filepick__clear {
+  @include m.hit-target-44(-8px);
   flex: none;
   display: none;
   align-items: center;
@@ -90,7 +91,7 @@
   height: 28px;
   padding: 0;
   border: none;
-  border-radius: v.$radius-max;
+  border-radius: 50%;
   background: transparent;
   color: var(--color-text-secondary);
   font-size: 1.1rem;

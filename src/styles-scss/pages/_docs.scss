@@ -111,7 +111,7 @@
   border-radius: 10px;
   padding: 0.85rem 1rem;
   text-decoration: none;
-  transition: all v.$feedback-duration v.$feedback-easing;
+  transition: box-shadow v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing;
 
   /* 整卡是可点链接：hover 只加品牌蓝光晕，不位移、不换描边
      —— 与 .blog-item / .vote-item 一致。 */

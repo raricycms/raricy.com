@@ -2,5 +2,38 @@
 
 input, select, textarea {
   color: var(--color-text-primary);
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/* 浏览器自动填充（Autofill）覆写：压回 L2 内容底色，消除默认黄/蓝底块。 */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill,
+textarea:-webkit-autofill:hover,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill,
+select:-webkit-autofill:hover,
+select:-webkit-autofill:focus {
+  -webkit-text-fill-color: var(--color-text-primary);
+  caret-color: var(--color-text-primary);
+  box-shadow: 0 0 0 1000px var(--color-background-content) inset;
+  transition: background-color 99999s ease-out 0s;
+}
+
+input:-webkit-autofill:focus,
+textarea:-webkit-autofill:focus,
+select:-webkit-autofill:focus {
+  box-shadow: 0 0 0 1000px var(--color-background-content) inset, var(--shadow-focus-brand);
+}
+
+/* 全局键盘焦点兜底：避免鼠标点击残留焦点框，同时保证键盘导航清晰可见。 */
+:where(button, a[href], summary, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
 }
 

@@ -26,12 +26,18 @@ interface TurnstileApi {
     el: HTMLElement,
     opts: {
       sitekey: string;
+      theme?: 'light' | 'dark' | 'auto';
       callback?: (token: string) => void;
       'expired-callback'?: () => void;
       'error-callback'?: () => void;
     }
   ) => string;
   remove: (widgetId: string) => void;
+}
+
+function readDocumentTheme(): 'light' | 'dark' {
+  if (typeof document === 'undefined') return 'light';
+  return document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
 }
 declare global {
   interface Window {
@@ -46,7 +52,22 @@ export default function TurnstileWidget({ onToken }: { onToken: (token: string) 
   const widgetIdRef = useRef<string | null>(null);
   const onTokenRef = useRef(onToken);
   const [failed, setFailed] = useState(false);
+  const [theme, setTheme] = useState<'light' | 'dark'>(readDocumentTheme);
   onTokenRef.current = onToken;
+
+  // 实时同步页面 data-theme：切换深浅色时自动按新主题重渲染 Turnstile，避免白底块刺眼。
+  useEffect(() => {
+    if (!available || !siteKey) return;
+    setTheme(readDocumentTheme());
+    const observer = new MutationObserver(() => {
+      setTheme(readDocumentTheme());
+    });
+    observer.observe(document.documentElement, {
+      attributes: true,
+      attributeFilter: ['data-theme'],
+    });
+    return () => observer.disconnect();
+  }, [available, siteKey]);
 
   useEffect(() => {
     if (!available || !siteKey) return;
@@ -68,13 +89,14 @@ export default function TurnstileWidget({ onToken }: { onToken: (token: string) 
       if (timer) clearTimeout(timer);
       widgetIdRef.current = window.turnstile.render(containerRef.current, {
         sitekey: siteKey as string,
+        theme,
         callback: (token: string) => onTokenRef.current(token),
         'expired-callback': () => onTokenRef.current(''),
         'error-callback': () => onTokenRef.current(''),
       });
     }
 
-    // 脚本已存在（如软导航返回）→ 直接渲染；否则注入脚本后渲染。
+    // 脚本已存在（如软导航返回或主题切换重建）→ 直接渲染；否则注入脚本后渲染。
     if (window.turnstile) {
       renderWidget();
     } else {
@@ -108,7 +130,7 @@ export default function TurnstileWidget({ onToken }: { onToken: (token: string) 
         widgetIdRef.current = null;
       }
     };
-  }, [available, siteKey]);
+  }, [available, siteKey, theme]);
 
   if (!available || !siteKey) return null;
   return (

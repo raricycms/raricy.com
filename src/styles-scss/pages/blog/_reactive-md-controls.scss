@@ -421,7 +421,7 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
 
     @media (pointer: coarse) {
       min-height: 44px;
-      font-size: max(1rem, var(--text-sm, 1rem));
+      font-size: 1rem;
     }
   }
 

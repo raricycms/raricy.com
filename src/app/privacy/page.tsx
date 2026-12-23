@@ -252,7 +252,7 @@ export default function PrivacyPage() {
           <li>电子邮件：<a href="mailto:raricycms@gmail.com">raricycms@gmail.com</a></li>
           <li>GitHub：<a href="https://github.com/raricycms/raricy.com" target="_blank" rel="noreferrer">raricycms/raricy.com</a>（公开 issue 中请勿填写密码、凭据或其他隐私）</li>
         </ul>
-        <p style={{ textAlign: 'right', color: 'var(--color-text-tertiary)', fontSize: '0.85rem', marginTop: '2.5rem' }}>
+        <p style={{ textAlign: 'right', color: 'var(--color-text-secondary)', fontSize: '0.85rem', marginTop: '2.5rem' }}>
           最后更新：2026年10月14日
         </p>
       </LegalCard>

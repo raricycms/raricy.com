@@ -23,6 +23,12 @@
   padding: 10px 16px;
 }
 
+.button-primary-solid {
+  @include m.btn-primary-solid;
+  font-size: 16px;
+  padding: 10px 16px;
+}
+
 // 次级档的 `.button-*`：表面走次级、尺寸**跟着 .button-primary 走**。
 // 博客编辑页一行里站着「保存修改」（最高级）+「取消」（次级），两颗必须一样大 ——
 // 一档按钮配一档尺寸，用户才不会把「大小不同」读成「层级不同」。原先那两颗 <a>
@@ -76,7 +82,16 @@
   border-radius: v.$radius-max;
 }
 
-// 最高级档
+// 唯一终结主 CTA（方案 B，每表单/弹窗至多 1 枚）与对称危险终结 CTA
+.btn-primary-solid {
+  @include m.btn-primary-solid;
+}
+
+.btn-danger-solid {
+  @include m.btn-danger-solid;
+}
+
+// 最高级档（行内轻主操作）
 .btn-primary {
   @include m.btn-primary;
 }
@@ -112,29 +127,13 @@
 }
 
 .btn:disabled {
-  opacity: 0.5;
+  opacity: 0.45;
   cursor: not-allowed;
 }
 
-// 柔和 / 幽灵按钮 —— 投票详情页在用：底部操作区的 `.btn--ghost` / `.btn--danger-soft`
-// 与「查看详细投票情况」的 `.btn--quiet`。这三个修饰符此前**只出现在 JSX 里，
-// CSS 从未定义**：渲染出来是一排没有底色也没有边框的裸按钮，暗色下用浏览器默认色
-// 几乎看不见。颜色全部走主题令牌。
-// ⚠️ 全站唯一的「有边框」按钮，**刻意保留**：投票详情页底部操作区那几个
-// （「返回上页」等）在暗色下要是没有边框就只剩一行字，与背景糊在一起。
-// 原 tests/e2e/dark-theme.spec.ts 断言「暗色下这个按钮的边框必须非透明」（该纯外观
-// 用例已于 Round4 退出，改由页面验收）——去掉边框是可读性倒退。这是「无边框」总则的
-// 唯一例外。
+// 柔和 / 次级按钮：取消旧 1px 描边，统一收编为无边框 btn-secondary（全站按钮 100% 无边框）。
 .btn--ghost {
-  background: transparent;
-  color: var(--color-text-primary);
-  border: 1px solid var(--color-border);
-
-  &:hover:not(:disabled) {
-    border-color: var(--color-brand-primary);
-    color: var(--color-brand-primary);
-    background: var(--color-brand-secondary);
-  }
+  @include m.btn-secondary;
 }
 
 // 警示色的次级按钮：空闲淡红底，hover 转成实底（与 .button-warning 同一套递进）
@@ -226,29 +225,78 @@
   @include m.btn-secondary;
 }
 
-// Close button (×) without image assets
-// 命中区按 44×44 给（触屏最小目标），用负外边距抵掉多出来的内距，
-// 标题栏高度与改动前一致。
+// Close button (×)：全站统一 50% 圆形无边框次级图标钮，视觉 32px，伪元素外扩至 44×44px 触控热区。
 .btn-close {
-  box-sizing: content-box;
-  width: 1.25rem;
-  height: 1.25rem;
-  padding: 0.75rem;
-  margin: -0.5rem -0.5rem -0.5rem 0;
-  color: currentColor;
-  background: transparent;
-  border: 0;
-  border-radius: 0.25rem;
-  opacity: .5;
-  cursor: pointer;
+  @include m.btn-secondary;
+  @include m.hit-target-44(-6px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  flex: none;
 }
 .btn-close::before {
   content: '×';
   display: block;
-  font-size: 1.5rem;
-  line-height: 1.25rem;
+  font-size: 1.35rem;
+  line-height: 1;
 }
-.btn-close:hover { opacity: .75; }
+
+/* 桌面端轻量胶囊 Tooltip（仅精确指针悬停触发，无边框 + L1 卡底 + 品牌柔光，严禁在触屏触发） */
+@media (hover: hover) and (pointer: fine) {
+  [data-tooltip] {
+    position: relative;
+
+    &::before {
+      content: attr(data-tooltip);
+      position: absolute;
+      left: 50%;
+      bottom: calc(100% + 8px);
+      transform: translateX(-50%);
+      padding: 5px 10px;
+      border-radius: v.$radius-max;
+      background: var(--color-background-card);
+      color: var(--color-text-primary);
+      box-shadow: var(--shadow-card-brand);
+      font-size: 0.78rem;
+      font-weight: 500;
+      line-height: 1.3;
+      white-space: nowrap;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      z-index: v.$z-sticky + 10;
+      transition: opacity v.$feedback-duration v.$feedback-easing, visibility 0s v.$feedback-duration;
+    }
+
+    &:hover::before,
+    &:focus-visible::before {
+      opacity: 1;
+      visibility: visible;
+      transition: opacity v.$feedback-duration v.$feedback-easing 220ms, visibility 0s 220ms;
+    }
+  }
+
+  [data-tooltip-pos='bottom']::before {
+    top: calc(100% + 8px);
+    bottom: auto;
+  }
+
+  html.vt-active [data-tooltip]::before {
+    opacity: 0 !important;
+    visibility: hidden !important;
+    transition: none !important;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-tooltip]::before {
+    transition: none;
+  }
+}
 
 /* 此处原有整块 `[data-theme="dark"] { .btn-* … }`，作用是给上面那些 Bootstrap
    写死色补一套暗色值。既然配色全部换成 --color-* 令牌、随 [data-theme] 自动切换，

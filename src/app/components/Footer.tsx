@@ -13,16 +13,16 @@ export default function Footer({ children }: { children?: ReactNode }) {
               <Link href="/terms" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
                 用户协议
               </Link>
-              <span style={{ margin: '0 0.5rem', color: 'var(--color-text-tertiary)' }}>|</span>
+              <span aria-hidden="true" style={{ margin: '0 0.5rem', color: 'var(--color-border)' }}>|</span>
               <Link href="/privacy" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
                 隐私政策
               </Link>
-              <span style={{ margin: '0 0.5rem', color: 'var(--color-text-tertiary)' }}>|</span>
+              <span aria-hidden="true" style={{ margin: '0 0.5rem', color: 'var(--color-border)' }}>|</span>
               {/* 管理公示属于站务信息，入口对所有人保留；/audit 自己校验 core+。 */}
               <Link href="/audit" style={{ color: 'var(--color-text-secondary)', textDecoration: 'none' }}>
                 管理公示
               </Link>
-              <span style={{ margin: '0 0.5rem', color: 'var(--color-text-tertiary)' }}>|</span>
+              <span aria-hidden="true" style={{ margin: '0 0.5rem', color: 'var(--color-border)' }}>|</span>
               {/* 文档索引 /docs —— 站内所有文档（使用指南 / 机器人接口 / 开发运维）
                   的唯一入口。挂在页脚而不是顶栏：顶栏保留站内四个内容区，
                   文档是给站外读者的（机器人开发者、自部署的人）。 */}
@@ -47,7 +47,7 @@ export default function Footer({ children }: { children?: ReactNode }) {
             {/* 类名是 FooterCopyOverride 的契约：文章 / 剪贴板详情页用它把这一行改成
                 「版权归原作者」。**别把链接/图标放进这个 p** —— 覆写是整段 textContent
                 替换（会拍平子结构），恢复时也只还原纯文本。 */}
-            <p className="footer-copy" style={{ marginTop: '0.5rem' }}>
+            <p className="footer-copy">
               © 2026 聪明山. All rights reserved.
             </p>
           </div>

@@ -211,7 +211,7 @@
   font-size: 0.9rem;
   font-weight: 500;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
   border: none;
   background: var(--color-background-subtle);
   color: var(--color-text-primary);

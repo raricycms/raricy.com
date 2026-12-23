@@ -117,7 +117,7 @@
   font-size: 0.95rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
 
   &:hover:not(:disabled) {
     border-color: var(--color-brand-primary);
@@ -169,7 +169,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
 
   &:hover:not(:disabled) {
     background: var(--color-brand-primary);
@@ -258,7 +258,7 @@
   font-size: 0.8rem;
   font-weight: 600;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
 
   &:hover:not(:disabled) {
     border-color: var(--color-brand-primary);
@@ -435,7 +435,7 @@
   color: var(--color-text-secondary);
   font-size: 0.8rem;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
 
   &:hover:not(:disabled) {
     border-color: var(--color-brand-primary);
@@ -537,7 +537,7 @@
   font-size: 0.95rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
 
   &:disabled {
     opacity: 0.5;

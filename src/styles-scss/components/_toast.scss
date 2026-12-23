@@ -1,4 +1,6 @@
 @use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
+@use '../abstracts/breakpoints' as bp;
 
 /* Toasts (no Bootstrap) */
 .toast-container {
@@ -8,11 +10,18 @@
   pointer-events: none;
 }
 .toast-container--tr { /* top-right */
-  /* 安全区：顶部避开刘海、右侧避开横屏刘海（竖屏与桌面皆为 0）。
-     顶栏是固定浮层、不在文档流里，toast 用的是**视口坐标**，故这里直接加 env 值即可，
-     与 body 的 padding-top 无关、不会重复让位。 */
+  /* 安全区：顶部避开刘海、右侧避开横屏刘海（竖屏与桌面皆为 0）。 */
   top: calc(12px + var(--safe-top));
   right: calc(12px + var(--safe-right));
+
+  /* 移动端避让固定顶栏，避免盖住汉堡/操作入口。 */
+  @include bp.down(bp.$bp-md) {
+    top: calc(var(--navbar-height) + 10px);
+    left: calc(12px + var(--safe-left));
+    right: calc(12px + var(--safe-right));
+    width: auto;
+    max-width: none;
+  }
 }
 
 // 右上角这枚提示是**长胶囊 + 卡片底混状态色的毛玻璃**：不描边、不投影。
@@ -53,6 +62,12 @@
     transform v.$motion-duration v.$motion-easing,
     translate v.$motion-duration v.$motion-easing;
 }
+
+/* 多行文本时圆角退让为 $radius-field (20px)，避免超长半圆挤压左右文案。 */
+.toast--multiline {
+  border-radius: v.$radius-field;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .toast {
     transition: none;
@@ -68,15 +83,33 @@
 }
 .toast__body {
   flex: 1;
-  line-height: 1.4;
+  min-width: 0;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
 }
 .toast__close {
+  @include m.hit-target-44(-6px);
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
   background: transparent;
   border: 0;
+  border-radius: 50%;
   color: inherit;
   font-size: 18px;
+  line-height: 1;
   cursor: pointer;
-  padding: 2px 6px;
+  padding: 0;
+  transition: background-color v.$feedback-duration v.$feedback-easing;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: color-mix(in srgb, var(--toast-accent) 14%, transparent);
+    }
+  }
 }
 
 /* 状态色：成功绿 / 错误红 / 提示蓝 / 警告橙。主色给文字，secondary 给淡底；

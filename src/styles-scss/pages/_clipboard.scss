@@ -279,7 +279,7 @@
         font-size: 0.75rem;
         font-family: inherit;
         cursor: pointer;
-        transition: all $feedback-duration $feedback-easing;
+        transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
         white-space: nowrap;
         user-select: none;
 

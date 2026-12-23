@@ -17,13 +17,74 @@
 // 一条硬纪律：**任何一档都不做垂直位移**。此前散着十几处 `translateY(-1px/-2px)`
 // 的 hover 反馈，按下时按钮会跳 —— 反馈一律只用颜色（hover 换底、按下压暗）。
 
-/// 最高级：品牌浅底 + 品牌字；hover 反转成实底白字；按下整体压暗。
+/// 唯一终结主 CTA（方案 B）：常态实蓝底 + 白字；每表单 / 每弹窗至多 1 枚。
+/// 严格零 scale / 位移，仅靠明度与柔光反馈。
+@mixin btn-primary-solid {
+  border: none;
+  border-radius: v.$radius-max;
+  background-color: var(--color-brand-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color v.$feedback-duration v.$feedback-easing,
+              background-color v.$feedback-duration v.$feedback-easing,
+              box-shadow v.$feedback-duration v.$feedback-easing,
+              filter v.$feedback-duration v.$feedback-easing;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: var(--shadow-glow-brand);
+    }
+  }
+
+  &:active:not(:disabled) {
+    filter: brightness(0.88);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/// 对称终结危险 CTA：常态实红底 + 白字；仅限高危确认弹窗唯一终结确认按钮。
+@mixin btn-danger-solid {
+  border: none;
+  border-radius: v.$radius-max;
+  background-color: var(--color-warning-primary);
+  color: #fff;
+  font-weight: 600;
+  cursor: pointer;
+  transition: color v.$feedback-duration v.$feedback-easing,
+              background-color v.$feedback-duration v.$feedback-easing,
+              box-shadow v.$feedback-duration v.$feedback-easing,
+              filter v.$feedback-duration v.$feedback-easing;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      filter: brightness(1.08);
+      box-shadow: 0 2px 14px color-mix(in srgb, var(--color-warning-primary) 38%, transparent);
+    }
+  }
+
+  &:active:not(:disabled) {
+    filter: brightness(0.88);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+/// 最高级（行内轻主操作）：品牌浅底 + 品牌字；hover 反转成实底白字；按下整体压暗。
 @mixin btn-primary {
   border: none;
   border-radius: v.$radius-max;
   background-color: var(--color-brand-secondary);
   color: var(--color-brand-primary);
-  font-weight: bold;
+  font-weight: 600;
   cursor: pointer;
   transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, filter v.$feedback-duration v.$feedback-easing;
 
@@ -37,7 +98,7 @@
   }
 
   &:disabled {
-    opacity: .5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 }
@@ -73,8 +134,49 @@
   }
 
   &:disabled {
-    opacity: .5;
+    opacity: 0.45;
     cursor: not-allowed;
+  }
+}
+
+/// 隐形触控热区：视觉维持精致尺寸（32–36px），用伪元素将可点热区外扩至 ≥44×44px。
+@mixin hit-target-44($expand: -6px) {
+  position: relative;
+
+  &::after {
+    content: '';
+    position: absolute;
+    inset: $expand;
+  }
+}
+
+/// 共享细胶囊滚动条（支持自定义容器局部收窄尺寸）。
+@mixin custom-scrollbar($size: 8px) {
+  --scrollbar-size: #{$size};
+
+  &::-webkit-scrollbar {
+    width: var(--scrollbar-size);
+    height: var(--scrollbar-size);
+  }
+
+  &::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    background: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
+    background-clip: padding-box;
+    border: 2px solid transparent;
+    border-radius: v.$radius-max;
+  }
+
+  &::-webkit-scrollbar-thumb:hover {
+    border-width: 0;
+  }
+
+  &::-webkit-scrollbar-thumb:active {
+    background: var(--color-brand-secondary);
+    border-width: 0;
   }
 }
 
@@ -107,12 +209,12 @@
 // ── 字段表面 / 展开面板 ─────────────────────────────────────────────────────
 //
 // 单行字段（`input.form-control` / `select.form-select` / 自定义下拉的触发钮）共用
-// 同一套表面：无边框 + 页面底色 + 聚焦光晕。**只统一表面，不统一尺寸与圆角** ——
-// 圆角按「内部元素是否只有一行文字」判（见 components/_form-controls.scss 文件头）。
+// 同一套表面：无边框 + L2 内容灰（--color-background-content）+ 聚焦光晕。
+// **只统一表面，不统一尺寸与圆角** —— 圆角按「内部元素是否只有一行文字」判。
 @mixin field-surface {
   border: none;
   color: var(--color-text-primary);
-  background-color: var(--color-background-page);
+  background-color: var(--color-background-content);
   transition: box-shadow v.$feedback-duration v.$feedback-easing;
 
   // 聚焦反馈只用 box-shadow：border 会参与布局，字段随焦点长高、下方内容位移。
@@ -123,6 +225,11 @@
 
   &::placeholder {
     color: var(--color-text-secondary);
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
   }
 }
 
@@ -162,7 +269,7 @@
 // 背景 / 阴影 / 宽度的过渡由调用方声明，两边的宽度时间线不同，不能写死在这里。
 @mixin expand-shell($radius) {
   overflow: hidden;
-  background-color: var(--color-background-page);
+  background-color: var(--color-background-content);
   border-radius: $radius;
 }
 

@@ -14,13 +14,28 @@
    6px 圆角 —— 与全站胶囊 + 无边框的语言不一致。 */
 .page-link {
     @include m.btn-tab;
-    padding: 0.4rem 0.7rem;
+    @include m.hit-target-44(-4px);
+    padding: 4px 10px;
     font-size: 0.85rem;
+    font-variant-numeric: tabular-nums;
     text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-height: 34px;
+    min-width: 36px;
+    min-height: 36px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .page-link {
+        min-width: 44px;
+        min-height: 44px;
+    }
+
+    .page-input {
+        min-height: 44px;
+        font-size: 1rem;
+    }
 }
 .page-ellipsis {
     padding: 0.4rem 0.3rem;

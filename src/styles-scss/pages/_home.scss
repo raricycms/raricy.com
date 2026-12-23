@@ -17,7 +17,7 @@
    .blog-likes / .blog-comments / .blog-fish 三个统计胶囊同一套观感 ——
    原先它们是「透明底 + 1px 描边 + Bootstrap 原始色」，既不在主题体系内，
    暗色下也不跟着变。 */
-.home-btn { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 500; text-decoration: none; cursor: pointer; border: none; transition: all v.$feedback-duration v.$feedback-easing; }
+.home-btn { display: inline-block; padding: 6px 14px; border-radius: 999px; font-weight: 500; text-decoration: none; cursor: pointer; border: none; transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing; }
 .home-btn--sm { padding: 6px 12px; font-size: 0.9rem; }
 .home-btn--outline-primary { color: var(--color-brand-primary); background: var(--color-brand-secondary); }
 .home-btn--outline-secondary { color: var(--color-text-secondary); background: var(--color-background-subtle); }

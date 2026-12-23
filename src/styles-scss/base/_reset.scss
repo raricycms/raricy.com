@@ -24,3 +24,15 @@ img { max-width: 100%; height: auto; }
   -webkit-tap-highlight-color: transparent;
 }
 
+/* 减少动态效果下停用全局颜色过渡；View Transitions 瞬间换色帧也走此类防闪烁。 */
+@media (prefers-reduced-motion: reduce) {
+  * {
+    transition: none;
+  }
+}
+
+.theme-instant-swap,
+.theme-instant-swap * {
+  transition: none !important;
+}
+

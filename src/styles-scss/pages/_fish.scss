@@ -735,7 +735,7 @@
   font-size: 1.1rem;
   font-weight: 700;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
 
   &:hover:not(:disabled) {
     border-color: var(--color-brand-primary);
@@ -777,7 +777,7 @@
   color: var(--color-text-secondary);
   font-size: 0.9rem;
   cursor: pointer;
-  transition: all $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
 
   &:hover {
     background: var(--color-text-tertiary);

@@ -77,8 +77,8 @@
   // 位移量就是「目标左上角 − 起点左上角」。
   transform-origin: 0 0;
   transition: transform v.$motion-duration v.$motion-easing;
-  // 与讨论区灯箱、图床预览同一档圆角（三个查看器取同一个 8px）。
-  border-radius: 8px;
+  // 与讨论区灯箱、图床预览同一档圆角（三个查看器统一为 $radius-large 10px）。
+  border-radius: v.$radius-large;
   background: var(--color-background-card);
   cursor: zoom-out;
   will-change: transform;

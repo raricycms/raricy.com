@@ -126,17 +126,33 @@ function showToast(message, type = 'info') {
 
     // 正文用 textContent 写入（不走 innerHTML）：message 可能掺入服务端/用户可控内容时，
     // innerHTML 会变成同源 XSS 汇点；toast 语义只是纯文本提示，无任何需要解析的 HTML。
-    toast.querySelector('.toast__body').textContent = message;
+    const bodyEl = toast.querySelector('.toast__body');
+    bodyEl.textContent = message;
 
     const closeBtn = toast.querySelector('.toast__close');
     closeBtn.addEventListener('click', () => hideAndRemoveToast(toast));
 
-    const existing = Array.from(toastContainer.querySelectorAll('.toast:not(.leaving)')).map((el) => ({
+    const activeToasts = Array.from(toastContainer.querySelectorAll('.toast:not(.leaving)'));
+    const existing = activeToasts.map((el) => ({
         el,
         top: el.getBoundingClientRect().top,
     }));
 
     toastContainer.prepend(toast);
+
+    // 同屏最多堆叠 3 条：超出上限时优雅退场最旧的提示。
+    const MAX_TOASTS = 3;
+    if (activeToasts.length >= MAX_TOASTS) {
+        for (let i = MAX_TOASTS - 1; i < activeToasts.length; i++) {
+            hideAndRemoveToast(activeToasts[i]);
+        }
+    }
+
+    // 多行文本自动退让为 20px 圆角，避免长胶囊两端半圆挤压文字。
+    if (bodyEl.scrollHeight > 30 || String(message).length > 26) {
+        toast.classList.add('toast--multiline');
+    }
+
     flipToastPositions(existing);
 
     // 强制提交新 toast 的初始 off-screen 样式，确保下一帧必播入场过渡。
@@ -351,100 +367,405 @@ const themeConfig = {
     }
 };
 
-function applyTheme(themeName) {
-    const root = document.documentElement;
-    const config = themeConfig[themeName];
-    root.setAttribute('data-theme', config['data-theme']);
-    const tc = document.querySelector('meta[name="theme-color"]');
-    // 这两支是 --color-background-page 的明暗两值，手抄在此（JS 读不到 CSS 变量）。
-    // 浅色那支曾写成 #FBFBFD，与令牌的 #F8FAFC 已经漂了 —— 改了令牌不会带动这里，
-    // 改令牌时记得回来对一眼。深色 #131517 与令牌一致。
-    if (tc) tc.setAttribute('content', config['data-theme'] === 'dark' ? '#131517' : '#F8FAFC');
+function syncThemeToggleAttr(themeName) {
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.setAttribute('data-btn-theme', themeName);
 }
 
-// 颜色使用同一条时间线；局部 hover 配方、SVG 着色、没有声明颜色过渡的卡片也同步。
-// 只接管颜色，不取消导航形变、日月旋转或其它正在进行的位置动画。
-const themeColorAnimations = new Set();
-function transitionTheme(themeName) {
-    if (!document.body || !document.body.animate || !window.CSSTransition ||
-        document.documentElement.dataset.theme === themeName) {
-        applyTheme(themeName);
+function applyTheme(themeName) {
+    const resolved = themeName === 'dark' ? 'dark' : 'light';
+    const root = document.documentElement;
+    const config = themeConfig[resolved];
+    root.setAttribute('data-theme', config['data-theme']);
+    syncThemeToggleAttr(resolved);
+    const tc = document.querySelector('meta[name="theme-color"]');
+    // 这两支是 --color-background-page 的明暗两值（#F8FAFC / #131517）。
+    if (tc) tc.setAttribute('content', resolved === 'dark' ? '#131517' : '#F8FAFC');
+}
+
+// ── 多波追击大雾化深浅切换（前快后舒展 900ms / 440px）+ 无缝 Apple 同心反向旋流（动画 1）──
+// 曲线对齐全站 $motion-easing 基因（0.16, 0.88, 0.30, 1）+ 80px 起手预推：
+// 点击 2 帧内即可在按钮周边泛开柔和雾波，兼顾瞬时跟手响应与大雾舒展收尾。
+const THEME_WAVE_SPEC = {
+    duration: 900,
+    p1x: 0.16,
+    p1y: 0.88,
+    p2x: 0.30,
+    p2y: 1,
+    feather: 440,
+    startR: 80,
+};
+
+const THEME_VT_STATE_KEY = '__raricyThemeVt';
+function getThemeVtState() {
+    if (!window[THEME_VT_STATE_KEY]) {
+        const initialTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        window[THEME_VT_STATE_KEY] = {
+            logicalTheme: initialTheme,
+            domTheme: initialTheme,
+            sessionSeq: 0,
+            activeTransition: null,
+            holdAnim: null,
+            rafId: 0,
+            activeWaves: [],
+            sessionOrigin: null,
+            sessionMaxR: 0,
+            finishing: false,
+            iconBaseTurns: initialTheme === 'dark' ? 1 : 0,
+            iconPulses: [],
+        };
+    }
+    return window[THEME_VT_STATE_KEY];
+}
+
+function solveThemeCubicBezier(x, x1, y1, x2, y2) {
+    if (x <= 0) return 0;
+    if (x >= 1) return 1;
+    let t = x;
+    for (let i = 0; i < 6; i++) {
+        const mt = 1 - t;
+        const cx = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t;
+        const dx = 3 * mt * mt * x1 + 6 * mt * t * (x2 - x1) + 3 * t * t * (1 - x2);
+        if (Math.abs(dx) < 1e-6) break;
+        t = Math.max(0, Math.min(1, t - (cx - x) / dx));
+    }
+    const mt = 1 - t;
+    return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t;
+}
+
+function renderThemeIcon(now) {
+    const st = getThemeVtState();
+    const ts = typeof now === 'number' ? now : (typeof performance !== 'undefined' ? performance.now() : Date.now());
+    let angle = st.iconBaseTurns * 180;
+    const remaining = [];
+    for (let i = 0; i < st.iconPulses.length; i++) {
+        const w = st.iconPulses[i];
+        const rawT = w.duration <= 0 ? 1 : (ts - w.start) / w.duration;
+        if (rawT >= 1) {
+            st.iconBaseTurns += 1;
+            angle += 180;
+            continue;
+        }
+        remaining.push(w);
+        const p = solveThemeCubicBezier(Math.max(0, rawT), w.p1x, w.p1y, w.p2x, w.p2y);
+        angle += 180 * p;
+    }
+    st.iconPulses = remaining;
+    const btn = document.getElementById('themeToggle');
+    if (!btn) return remaining.length > 0;
+    const outer = btn.querySelector('.ap-outer');
+    const inner = btn.querySelector('.ap-inner');
+    if (outer) outer.setAttribute('transform', `rotate(${angle.toFixed(2)} 12 12)`);
+    if (inner) inner.setAttribute('transform', `rotate(${(-angle).toFixed(2)} 12 12)`);
+    return remaining.length > 0;
+}
+
+function flushThemeIcon() {
+    const st = getThemeVtState();
+    if (st.iconPulses.length > 0) {
+        st.iconBaseTurns += st.iconPulses.length;
+        st.iconPulses = [];
+    }
+    renderThemeIcon();
+}
+
+function evalThemeWave(r, innerR, outerR) {
+    if (r <= innerR) return 1;
+    if (r >= outerR) return 0;
+    const u = (r - innerR) / (outerR - innerR);
+    return Math.pow(1 - u, 1.85);
+}
+
+function buildMultiWaveGradient(ox, oy, maxR, waves, now) {
+    const radiiSet = [0, maxR];
+    const waveBounds = [];
+    let allDone = true;
+
+    for (let i = 0; i < waves.length; i++) {
+        const w = waves[i];
+        const rawT = (now - w.start) / w.duration;
+        if (rawT < 1) allDone = false;
+        const p = rawT >= 1 ? 1 : solveThemeCubicBezier(Math.max(0, rawT), w.p1x, w.p1y, w.p2x, w.p2y);
+        const startR = w.startR || 0;
+        const travel = maxR + 20 + w.feather - startR;
+        const outerR = startR + p * travel;
+        const innerR = outerR - w.feather;
+        waveBounds.push({ innerR, outerR, sign: i % 2 === 0 ? 1 : -1 });
+
+        const lo = Math.max(0, Math.min(maxR, innerR));
+        const hi = Math.max(0, Math.min(maxR, outerR));
+        if (hi > lo + 0.5) {
+            const steps = 8;
+            for (let s = 0; s <= steps; s++) {
+                radiiSet.push(lo + ((hi - lo) * s) / steps);
+            }
+        }
+    }
+
+    radiiSet.sort((a, b) => a - b);
+    const sortedR = [radiiSet[0]];
+    for (let i = 1; i < radiiSet.length; i++) {
+        if (radiiSet[i] - sortedR[sortedR.length - 1] >= 0.5) {
+            sortedR.push(radiiSet[i]);
+        }
+    }
+
+    const stops = [];
+    for (let i = 0; i < sortedR.length; i++) {
+        const r = sortedR[i];
+        let a = 0;
+        for (let k = 0; k < waveBounds.length; k++) {
+            const wb = waveBounds[k];
+            a += wb.sign * evalThemeWave(r, wb.innerR, wb.outerR);
+        }
+        a = Math.max(0, Math.min(1, a));
+        stops.push(`rgba(0,0,0,${a.toFixed(3)}) ${r.toFixed(1)}px`);
+    }
+
+    return {
+        gradient: `radial-gradient(circle at ${ox.toFixed(1)}px ${oy.toFixed(1)}px, ${stops.join(', ')})`,
+        allDone,
+    };
+}
+
+function applyThemeInstant(targetTheme) {
+    const st = getThemeVtState();
+    const resolved = targetTheme === 'dark' ? 'dark' : 'light';
+    const root = document.documentElement;
+    if (st.domTheme !== resolved || root.getAttribute('data-theme') !== resolved) {
+        root.classList.add('theme-instant-swap');
+        st.domTheme = resolved;
+        applyTheme(resolved);
+        void root.offsetWidth;
+        root.classList.remove('theme-instant-swap');
+    } else {
+        syncThemeToggleAttr(resolved);
+    }
+}
+
+function cleanupThemeSession(seq, syncTarget) {
+    const st = getThemeVtState();
+    if (seq !== st.sessionSeq) return;
+    if (st.rafId) {
+        cancelAnimationFrame(st.rafId);
+        st.rafId = 0;
+    }
+    applyThemeInstant(syncTarget || st.logicalTheme);
+    flushThemeIcon();
+    try {
+        if (st.holdAnim) st.holdAnim.cancel();
+    } catch (e) { /* noop */ }
+    document.documentElement.classList.remove('vt-active', 'vt-pointer');
+    document.documentElement.style.setProperty('--vt-mask', 'none');
+    st.activeTransition = null;
+    st.holdAnim = null;
+    st.activeWaves = [];
+    st.sessionOrigin = null;
+    st.finishing = false;
+    const btn = document.getElementById('themeToggle');
+    if (btn) btn.classList.remove('is-hovered', 'is-pressed');
+}
+
+function abortActiveThemeSession() {
+    const st = getThemeVtState();
+    if (!st.activeTransition) return;
+    const prevSeq = st.sessionSeq;
+    const vt = st.activeTransition;
+    applyThemeInstant(st.logicalTheme);
+    flushThemeIcon();
+    try {
+        vt.skipTransition();
+    } catch (e) { /* noop */ }
+    cleanupThemeSession(prevSeq, st.logicalTheme);
+}
+
+function startThemeWaveLoop(seq) {
+    const st = getThemeVtState();
+    const tick = (now) => {
+        if (seq !== st.sessionSeq || !st.activeTransition || st.finishing) return;
+
+        renderThemeIcon(now);
+
+        const { gradient, allDone } = buildMultiWaveGradient(
+            st.sessionOrigin.x,
+            st.sessionOrigin.y,
+            st.sessionMaxR,
+            st.activeWaves,
+            now
+        );
+
+        if (!allDone) {
+            document.documentElement.style.setProperty('--vt-mask', gradient);
+            st.rafId = requestAnimationFrame(tick);
+            return;
+        }
+
+        st.finishing = true;
+        flushThemeIcon();
+        const endOnNew = st.activeWaves.length % 2 === 1;
+        document.documentElement.style.setProperty(
+            '--vt-mask',
+            endOnNew ? 'none' : 'linear-gradient(transparent, transparent)'
+        );
+        if (!endOnNew) {
+            applyThemeInstant(st.logicalTheme);
+        }
+
+        st.rafId = requestAnimationFrame(() => {
+            if (seq !== st.sessionSeq) return;
+            st.rafId = requestAnimationFrame(() => {
+                if (seq !== st.sessionSeq) return;
+                try {
+                    if (st.holdAnim) st.holdAnim.cancel();
+                } catch (e) { /* noop */ }
+            });
+        });
+    };
+
+    st.rafId = requestAnimationFrame(tick);
+}
+
+function hitThemeToggle(x, y) {
+    const btn = document.getElementById('themeToggle');
+    if (!btn) return null;
+    const rect = btn.getBoundingClientRect();
+    if (!rect.width && !rect.height) return null;
+    const pad = 4;
+    if (x >= rect.left - pad && x <= rect.right + pad && y >= rect.top - pad && y <= rect.bottom + pad) {
+        return btn;
+    }
+    return null;
+}
+
+function transitionTheme(themeName, triggerEl) {
+    const st = getThemeVtState();
+    const resolved = themeName === 'dark' ? 'dark' : 'light';
+    const prevTheme = st.logicalTheme;
+    if (!st.activeTransition && document.documentElement.getAttribute('data-theme') === resolved) {
+        st.logicalTheme = resolved;
+        st.domTheme = resolved;
+        syncThemeToggleAttr(resolved);
         return;
     }
-    const properties = ['color', 'backgroundColor', 'borderTopColor', 'borderRightColor',
-        'borderBottomColor', 'borderLeftColor', 'outlineColor', 'boxShadow', 'fill', 'stroke', 'stopColor'];
-    const cssProperties = new Set(properties.map(name => name.replace(/[A-Z]/g, letter => '-' + letter.toLowerCase())));
-    // 只给**视口里看得见**的元素建动画。
-    //
-    // 每个目标都会拿到一条独立的 WAAPI 动画，代价落在**每一帧**上：这一帧要把这些
-    // 元素的颜色重新算一遍再重绘。博客目录一页 50 篇，实测 810 个目标，其中 630 多个
-    // 在视口外（屏幕里只放得下 4 张卡）—— 白算。帧间隔被拖到 100ms 以上时，240ms 的
-    // 时间线只画得出 2~4 帧，观感就是「整页直接跳色、没有过渡」；同一时刻打开轻页面
-    // （通讯录、设置）却是平滑的，差别只在目标数量。
-    //
-    // 视口外的元素本来就看不见，让它们的颜色**直接落到终态**即可。判据用绘制盒与
-    // 视口的相交；零尺寸的盒子（SVG 渐变的 <stop>、display: contents 的壳）量不出
-    // 可见性，照旧动画 —— 它们都很少，留着不会把帧预算吃回去。
-    const viewportWidth = document.documentElement.clientWidth;
-    const viewportHeight = document.documentElement.clientHeight;
-    const snapshots = [];
-    for (const element of document.querySelectorAll('body, body *')) {
-        const box = element.getBoundingClientRect();
-        if ((box.width || box.height) &&
-            (box.right <= 0 || box.bottom <= 0 || box.left >= viewportWidth || box.top >= viewportHeight)) continue;
-        for (const pseudo of [null, '::before', '::after']) {
-            const style = getComputedStyle(element, pseudo);
-            if (style.display === 'none' || (pseudo && (style.content === 'none' || style.content === 'normal'))) continue;
-            snapshots.push({ element, pseudo, before: Object.fromEntries(properties.map(name => [name, style[name]])) });
+
+    if (st.activeTransition && st.finishing) {
+        const oldSeq = st.sessionSeq;
+        const oldVt = st.activeTransition;
+        cleanupThemeSession(oldSeq, prevTheme);
+        try {
+            oldVt.skipTransition();
+        } catch (e) { /* noop */ }
+    }
+
+    st.logicalTheme = resolved;
+    syncThemeToggleAttr(resolved);
+
+    const now = typeof performance !== 'undefined' ? performance.now() : Date.now();
+    const waveSpec = {
+        start: now,
+        duration: THEME_WAVE_SPEC.duration,
+        p1x: THEME_WAVE_SPEC.p1x,
+        p1y: THEME_WAVE_SPEC.p1y,
+        p2x: THEME_WAVE_SPEC.p2x,
+        p2y: THEME_WAVE_SPEC.p2y,
+        feather: THEME_WAVE_SPEC.feather,
+        startR: THEME_WAVE_SPEC.startR,
+    };
+
+    // 已有波在扩散：直接顺着同一中心放出新同心波向前追击，绝不倒流回收。
+    if (st.activeTransition) {
+        const pulse = { ...waveSpec };
+        waveSpec.iconPulse = pulse;
+        st.iconPulses.push(pulse);
+        st.activeWaves.push(waveSpec);
+        return;
+    }
+
+    const supportsVT = typeof document.startViewTransition === 'function';
+    if (!supportsVT || isReducedMotion()) {
+        applyThemeInstant(resolved);
+        st.iconPulses = [];
+        st.iconBaseTurns += 1;
+        renderThemeIcon();
+        return;
+    }
+
+    const vw = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
+    const vh = Math.max(window.innerHeight || 0, document.documentElement.clientHeight || 0);
+    const anchor = triggerEl || document.getElementById('themeToggle');
+    let x = vw - 48;
+    let y = 31;
+    if (anchor && typeof anchor.getBoundingClientRect === 'function') {
+        const rect = anchor.getBoundingClientRect();
+        if (rect.width > 0 || rect.height > 0) {
+            x = rect.left + rect.width / 2;
+            y = rect.top + rect.height / 2;
         }
     }
-    // 快速连续切换时从当前帧续接；先截图样式，再释放上一轮颜色动画。
-    themeColorAnimations.forEach(animation => animation.cancel());
-    themeColorAnimations.clear();
-    applyTheme(themeName);
-    for (const animation of document.getAnimations()) {
-        if (animation instanceof CSSTransition && cssProperties.has(animation.transitionProperty)) animation.cancel();
-    }
-    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    const animations = [];
-    for (const { element, pseudo, before } of snapshots) {
-        const style = getComputedStyle(element, pseudo);
-        const from = {}, to = {};
-        for (const name of properties) {
-            if (before[name] !== style[name]) { from[name] = before[name]; to[name] = style[name]; }
+
+    const maxR = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 48;
+    const seq = ++st.sessionSeq;
+    st.sessionOrigin = { x, y };
+    st.sessionMaxR = maxR;
+    st.finishing = false;
+
+    const pulse = { ...waveSpec };
+    waveSpec.iconPulse = pulse;
+    st.iconPulses.push(pulse);
+    st.activeWaves = [waveSpec];
+
+    const root = document.documentElement;
+    root.classList.add('vt-active');
+    if (window.matchMedia && window.matchMedia('(hover: hover)').matches) {
+        root.classList.add('vt-pointer');
+        if (anchor && anchor.id === 'themeToggle') {
+            anchor.classList.add('is-hovered');
         }
-        if (!Object.keys(to).length) continue;
-        // 240ms / ease-out：整页换色属于反馈档（颜色、底色、描边、阴影、透明度），
-        // 见 _variables.scss 的 $feedback-duration / $feedback-easing 与
-        // docs/frontend-styles.md §6.2/§6.4。日月旋转变形走 720ms 那条曲线，
-        // 两者时长不同，改一处要看清另一处。
-        const effect = new KeyframeEffect(element, [from, to], { duration: 240, easing: 'ease-out', pseudoElement: pseudo });
-        const animation = new Animation(effect, document.timeline);
-        animation.id = 'theme-colors';
-        animations.push(animation);
-        themeColorAnimations.add(animation);
-        animation.finished.then(() => themeColorAnimations.delete(animation), () => themeColorAnimations.delete(animation));
     }
-    // 起跑时刻是**下一帧**，不是现在。
-    // 上面两圈同步循环（采样 + 建动画）在重页面上要几百毫秒，而
-    // `document.timeline.currentTime` 读到的是**最近一次绘制**的时间戳：把它当
-    // startTime，等于让这段阻塞先消耗掉一段 240ms 的时间线。放到 rAF 里读，拿到的
-    // 就是即将绘制的那一帧自己的时刻，进度从 0 开始 —— 阻塞再久也不吃掉渐变。
-    for (const animation of animations) animation.play();
-    requestAnimationFrame(function () {
-        const start = document.timeline.currentTime;
-        for (const animation of animations) {
-            // 这一轮可能已被下一次切换取消（playState 回到 idle）：别再碰它的时间轴。
-            if (animation.playState === 'idle') continue;
-            animation.startTime = start;
-        }
+
+    root.style.setProperty('--vt-mask', 'linear-gradient(transparent, transparent)');
+
+    const transition = document.startViewTransition(() => {
+        applyThemeInstant(resolved);
+    });
+    st.activeTransition = transition;
+
+    transition.ready
+        .then(() => {
+            if (seq !== st.sessionSeq) return;
+            st.holdAnim = document.documentElement.animate(
+                { opacity: [1, 1] },
+                {
+                    duration: 60000,
+                    iterations: Infinity,
+                    pseudoElement: '::view-transition-new(root)',
+                }
+            );
+            if (st.activeWaves.length > 0) {
+                const readyNow = performance.now();
+                // 只做轻微首帧对齐（上限 24ms），避免截图耗时把起手动画整体延后。
+                const delta = Math.min(Math.max(0, readyNow - st.activeWaves[0].start), 24);
+                for (let i = 0; i < st.activeWaves.length; i++) {
+                    st.activeWaves[i].start += delta;
+                    if (st.activeWaves[i].iconPulse) st.activeWaves[i].iconPulse.start += delta;
+                }
+            }
+            startThemeWaveLoop(seq);
+        })
+        .catch(() => {
+            cleanupThemeSession(seq, st.logicalTheme);
+        });
+
+    transition.finished.finally(() => {
+        cleanupThemeSession(seq, st.logicalTheme);
     });
 }
 
-function switchTheme(themeName) {
-    transitionTheme(themeName);
-    localStorage.setItem('theme', themeName);
-    console.log('切换主题:', themeName);
+function switchTheme(themeName, triggerEl) {
+    transitionTheme(themeName, triggerEl);
+    try {
+        localStorage.setItem('theme', themeName === 'dark' ? 'dark' : 'light');
+    } catch (e) { /* noop */ }
 }
 
 window.switchTheme = switchTheme;
@@ -817,18 +1138,107 @@ function initSiteChrome() {
     }
 
     // 主题：有手动偏好则用之，否则跟随系统（不落盘，OS 变化实时跟随）
+    const st = getThemeVtState();
     const savedThemeName = localStorage.getItem('theme');
+    let initialTheme = 'light';
     if (savedThemeName === 'light' || savedThemeName === 'dark') {
+        initialTheme = savedThemeName;
         applyTheme(savedThemeName);
     } else if (window.matchMedia) {
         const mq = window.matchMedia('(prefers-color-scheme: dark)');
-        applyTheme(mq.matches ? 'dark' : 'light');
+        initialTheme = mq.matches ? 'dark' : 'light';
+        applyTheme(initialTheme);
         mq.addEventListener('change', function (e) {
             if (!localStorage.getItem('theme')) {
-                applyTheme(e.matches ? 'dark' : 'light');
+                const next = e.matches ? 'dark' : 'light';
+                st.logicalTheme = next;
+                st.domTheme = next;
+                applyTheme(next);
             }
-        });
+        }, { signal });
+    } else {
+        initialTheme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+        syncThemeToggleAttr(initialTheme);
     }
+    st.logicalTheme = initialTheme;
+    st.domTheme = initialTheme;
+    st.iconBaseTurns = initialTheme === 'dark' ? 1 : 0;
+    st.iconPulses = [];
+    renderThemeIcon();
+
+    // 主题切换按钮与 View Transitions 期间的指针路由（全部挂在 signal 上防重入叠加）
+    document.addEventListener('mousedown', function (e) {
+        if (st.activeTransition) {
+            if (e.detail >= 2 || hitThemeToggle(e.clientX, e.clientY)) {
+                e.preventDefault();
+            }
+            return;
+        }
+        if (e.detail >= 2 && e.target && e.target.closest && e.target.closest('#themeToggle')) {
+            e.preventDefault();
+        }
+    }, { capture: true, signal });
+
+    document.addEventListener('pointermove', function (e) {
+        if (!st.activeTransition) return;
+        const hit = hitThemeToggle(e.clientX, e.clientY);
+        const btn = document.getElementById('themeToggle');
+        if (btn) btn.classList.toggle('is-hovered', Boolean(hit));
+        document.documentElement.classList.toggle('vt-pointer', Boolean(hit));
+    }, { passive: true, signal });
+
+    document.addEventListener('pointerdown', function (e) {
+        if (!st.activeTransition) return;
+        const hit = hitThemeToggle(e.clientX, e.clientY);
+        if (hit) {
+            hit.classList.add('is-pressed', 'is-hovered');
+            document.documentElement.classList.add('vt-pointer');
+        }
+    }, { capture: true, signal });
+
+    const clearThemeBtnPressed = function () {
+        const btn = document.getElementById('themeToggle');
+        if (btn) btn.classList.remove('is-pressed');
+    };
+    window.addEventListener('pointerup', clearThemeBtnPressed, { capture: true, signal });
+    window.addEventListener('pointercancel', clearThemeBtnPressed, { capture: true, signal });
+
+    document.addEventListener('click', function (e) {
+        // 1) 正常点击 #themeToggle（或雾波期间捕获阶段命中其几何区域）
+        const directBtn = e.target && e.target.closest && e.target.closest('#themeToggle');
+        if (directBtn) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nextTheme = st.logicalTheme === 'dark' ? 'light' : 'dark';
+            switchTheme(nextTheme, directBtn);
+            return;
+        }
+        if (!st.activeTransition) return;
+        if (e.target !== document.documentElement && e.target !== document.body) return;
+
+        const hit = hitThemeToggle(e.clientX, e.clientY);
+        if (hit) {
+            e.preventDefault();
+            e.stopPropagation();
+            const nextTheme = st.logicalTheme === 'dark' ? 'light' : 'dark';
+            switchTheme(nextTheme, hit);
+            return;
+        }
+
+        // 雾波期间点击页面其它控件：瞬间落定当前主题并将点击透传给下方元素
+        abortActiveThemeSession();
+        const underlying = document.elementFromPoint && document.elementFromPoint(e.clientX, e.clientY);
+        if (underlying && underlying !== document.documentElement && underlying !== document.body) {
+            const interactive = underlying.closest && underlying.closest('button, a, input, select, textarea, label, [role="button"]');
+            if (interactive && interactive.id !== 'themeToggle') {
+                if (interactive.focus) interactive.focus();
+                if (interactive.click) interactive.click();
+            }
+        }
+    }, { capture: true, signal });
+
+    window.addEventListener('scroll', abortActiveThemeSession, { passive: true, signal });
+    window.addEventListener('resize', abortActiveThemeSession, { passive: true, signal });
 }
 
 // DOM 还在解析 → 等事件；已就绪（Next 的 afterInteractive 即属此列）→ 立即执行。
@@ -836,21 +1246,4 @@ if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', initSiteChrome);
 } else {
     initSiteChrome();
-}
-
-// 主题切换按钮
-const themeToggleButton = document.getElementById('themeToggle');
-if (themeToggleButton) {
-    themeToggleButton.addEventListener('click', function() {
-        const currentTheme = document.documentElement.getAttribute('data-theme');
-        const newTheme = currentTheme === 'light' ? 'dark' : 'light';
-        switchTheme(newTheme);
-    });
-
-    let rotationAngle = 0;
-    themeToggleButton.addEventListener('click', function() {
-        rotationAngle += 180;
-        const themeIcon = themeToggleButton.querySelector('.icon');
-        (themeIcon || themeToggleButton).style.transform = `rotate(${rotationAngle}deg)`;
-    });
 }

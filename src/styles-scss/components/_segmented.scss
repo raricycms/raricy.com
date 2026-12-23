@@ -54,28 +54,34 @@
   position: relative; // 压住滑块（滑块是 absolute，按钮必须有定位 + z-index）
   z-index: 1;
   flex: 1 1 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
   border: none;
   background: transparent;
   border-radius: v.$radius-max;
   color: var(--color-text-secondary);
   font: inherit;
+  line-height: 1.2;
   cursor: pointer;
   white-space: nowrap;
   transition: color v.$feedback-duration v.$feedback-easing;
 
-  // 当前项 = 「最高级按钮的空闲态」的文字色（底色由滑块承担）。
-  //
-  // ⚠️ 未选中项**任何状态下都是灰字**（--color-text-secondary），**没有 hover 换色**。
-  // 这不是漏写：① 触屏上浏览器会把最后一次点按的 :hover 留在元素上，hover 改色
-  // 就会让「刚点过的那一项」一直亮着品牌蓝，看着像同时选中了两个；
-  // ② 滑块本身已经在回答「选中哪个」，再让指针划过就变蓝，等于把「选中」这层
-  // 意思分给了两个状态。递进关系（次级 → 最高级空闲态）留给按钮档，滑块不参与。
+  // 当前项 = 品牌蓝（唯一持有品牌蓝的选项）。
+  // 桌面精确指针下，未选中项悬停由次级灰提亮为主墨色（--color-text-primary），
+  // 既提供指针反馈、防触屏粘滞，又把品牌蓝 100% 专属留给滑块选中项。
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.is-active):not(:disabled):hover {
+      color: var(--color-text-primary);
+    }
+  }
+
   &.is-active {
     color: var(--color-brand-primary);
   }
 
   &:disabled {
-    opacity: 0.5;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 }

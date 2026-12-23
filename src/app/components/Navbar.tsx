@@ -97,17 +97,44 @@ export default function Navbar({
             </ul>
 
             <div className="site-actions">
-              <button className="theme-toggle-button" id="themeToggle" type="button" aria-label="切换明暗主题">
-                <span className="icon icon-theme-toggle"></span>
+              <button
+                className="theme-toggle-button"
+                id="themeToggle"
+                type="button"
+                aria-label="切换明暗主题"
+                data-tooltip="切换明暗主题"
+                data-tooltip-pos="bottom"
+              >
+                <svg className="theme-toggle-svg" viewBox="0 0 24 24" aria-hidden="true">
+                  <g className="ap-outer" transform="rotate(0 12 12)">
+                    <path d="M 12 2.55 A 9.45 9.45 0 0 0 12 21.45 L 12 16.78 A 4.78 4.78 0 0 1 12 7.22 Z" fill="currentColor" />
+                  </g>
+                  <g className="ap-inner" transform="rotate(0 12 12)">
+                    <path d="M 12 7.02 A 4.98 4.98 0 0 1 12 16.98 Z" fill="currentColor" />
+                  </g>
+                  <circle cx="12" cy="12" r="9.45" fill="none" stroke="currentColor" strokeWidth="1.7" />
+                </svg>
               </button>
 
               {user ? (
                 <>
-                  <Link className="notification-btn" href="/notifications" title="我的通知">
+                  <Link
+                    className="notification-btn"
+                    href="/notifications"
+                    aria-label="我的通知"
+                    data-tooltip="我的通知"
+                    data-tooltip-pos="bottom"
+                  >
                     <span className="icon icon-bell-fill" aria-hidden="true"></span>
                     <span className="notification-badge numeric" id="notificationBadge" style={{ display: 'none' }}>0</span>
                   </Link>
-                  <Link className="checkin-indicator" href="/checkin" title="每日签到">
+                  <Link
+                    className="checkin-indicator"
+                    href="/checkin"
+                    aria-label="每日签到"
+                    data-tooltip="每日签到"
+                    data-tooltip-pos="bottom"
+                  >
                     <span className="icon icon-calendar-check" aria-hidden="true"></span>
                     <span className="checkin-badge" id="checkinBadge" style={{ display: 'none' }}></span>
                   </Link>

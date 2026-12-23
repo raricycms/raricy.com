@@ -98,14 +98,172 @@ select.form-control {
 
 .is-invalid:focus,
 .was-validated .form-control:invalid:focus {
-  box-shadow: 0 0 0 3px var(--color-warning-secondary);
+  box-shadow: 0 0 22px color-mix(in srgb, var(--color-warning-primary) 34%, transparent);
 }
 
-.form-check { display: block; min-height: 1.5rem; padding-left: 1.5rem; margin-bottom: .5rem; }
-.form-check-input { width: 1rem; height: 1rem; margin-left: -1.5rem; margin-top: 0.25rem; vertical-align: top; background-color: var(--color-text-tertiary); border: none; appearance: none; border-radius: 999px; cursor: pointer; }
-.form-check-input:checked { background-color: var(--color-brand-primary); }
-.form-check-input:focus { outline: 0; box-shadow: 0 0 0 3px var(--color-brand-secondary); }
-.form-check-label { color: var(--color-text-primary);cursor: pointer; a { color: var(--color-brand-primary); text-decoration: none; }}
+// ── 样式 2 单选框（50% 圆形）与复选框（5px 圆角矩形）─────────────────────────
+// 尺寸（桌面 20px / 触屏 24px）、无边框表面、三阶色梯、选中态居中白 ✓ 与开启蓝光
+// 完全一致，唯一区别只有外框形状。
+.form-check {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+  min-height: 1.5rem;
+  padding-left: 0;
+  margin-bottom: 0.5rem;
+}
+
+span.form-check {
+  display: inline-flex;
+  align-items: center;
+}
+
+.form-check-input {
+  position: relative;
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 2px 0 0;
+  padding: 0;
+  border: none;
+  border-radius: v.$radius-small;
+  appearance: none;
+  -webkit-appearance: none;
+  background-color: var(--color-control-idle);
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: 13px 13px;
+  cursor: pointer;
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              box-shadow v.$feedback-duration v.$feedback-easing;
+
+  &[type='radio'] {
+    border-radius: 50%;
+  }
+
+  &[type='checkbox'] {
+    border-radius: v.$radius-small;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled):not(:checked) {
+      background-color: var(--color-brand-secondary);
+    }
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-brand-primary);
+  }
+
+  &:checked {
+    background-color: var(--color-brand-primary);
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.4L6.6 11.6L12.8 4.8' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+    box-shadow: var(--shadow-glow-brand);
+  }
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
+
+span.form-check > .form-check-input {
+  margin-top: 0;
+}
+
+.form-check-label {
+  color: var(--color-text-primary);
+  line-height: 1.5;
+  cursor: pointer;
+  user-select: none;
+
+  a {
+    color: var(--color-brand-primary);
+    text-decoration: none;
+  }
+}
+
+// ── 无边框范围滑杆（input[type="range"]）───────────────────────────────────────
+input[type='range'] {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 24px;
+  background: transparent;
+  cursor: pointer;
+
+  &:focus {
+    outline: none;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+    border-radius: v.$radius-max;
+  }
+
+  &::-webkit-slider-runnable-track {
+    height: 6px;
+    border: none;
+    border-radius: v.$radius-max;
+    background: var(--color-background-content);
+  }
+
+  &::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    appearance: none;
+    width: 18px;
+    height: 18px;
+    margin-top: -6px;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-brand-primary);
+    box-shadow: var(--shadow-glow-brand);
+    transition: box-shadow v.$feedback-duration v.$feedback-easing,
+                filter v.$feedback-duration v.$feedback-easing;
+  }
+
+  &::-moz-range-track {
+    height: 6px;
+    border: none;
+    border-radius: v.$radius-max;
+    background: var(--color-background-content);
+  }
+
+  &::-moz-range-thumb {
+    width: 18px;
+    height: 18px;
+    border: none;
+    border-radius: 50%;
+    background: var(--color-brand-primary);
+    box-shadow: var(--shadow-glow-brand);
+    transition: box-shadow v.$feedback-duration v.$feedback-easing,
+                filter v.$feedback-duration v.$feedback-easing;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled)::-webkit-slider-thumb {
+      filter: brightness(1.08);
+    }
+
+    &:hover:not(:disabled)::-moz-range-thumb {
+      filter: brightness(1.08);
+    }
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+}
 
 // Dark mode tweaks
 // body.dark-mode {
@@ -141,5 +299,12 @@ select.form-control {
   .form-control-sm,
   .form-select {
     font-size: 1rem;
+  }
+
+  .form-check-input {
+    width: 24px;
+    height: 24px;
+    margin-top: 0;
+    background-size: 15px 15px;
   }
 }
