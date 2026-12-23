@@ -1,0 +1,84 @@
+@use '../abstracts/variables' as v;
+
+// ── 全站通用空状态（EmptyState）──────────────────────────────────────────────
+// 两档尺寸：整页空态（page，默认）与卡内紧凑空态（compact）。
+// 仅承载必要功能文案与可选主行动，不添加装饰性副标题。
+
+.empty-state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  padding: 56px v.$space-6;
+  gap: v.$space-3;
+  color: var(--color-text-secondary);
+}
+
+.empty-state__icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: var(--color-background-content);
+  color: var(--color-text-secondary);
+  flex: none;
+
+  svg {
+    width: 24px;
+    height: 24px;
+  }
+}
+
+.empty-state__title {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  line-height: 1.45;
+}
+
+.empty-state__desc {
+  margin: 0;
+  max-width: 36ch;
+  font-size: 0.875rem;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.empty-state__action {
+  margin-top: v.$space-2;
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-2;
+}
+
+// 卡内 / 表格 / 侧栏紧凑档
+.empty-state--compact {
+  padding: v.$space-6 v.$space-4;
+  gap: v.$space-2;
+
+  .empty-state__icon {
+    width: 40px;
+    height: 40px;
+
+    svg {
+      width: 18px;
+      height: 18px;
+    }
+  }
+
+  .empty-state__title {
+    font-size: 0.9rem;
+    font-weight: 500;
+    color: var(--color-text-secondary);
+  }
+
+  .empty-state__desc {
+    font-size: 0.82rem;
+  }
+}

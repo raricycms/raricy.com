@@ -12,3 +12,46 @@ export function showToast(msg: string, type: string) {
   const w = window as unknown as { showToast?: (m: string, t: string) => void };
   if (w.showToast) w.showToast(msg, type);
 }
+
+/**
+ * 聚焦并定位到出错字段，叠加柔和警示红聚焦光晕（.is-invalid-pulse），
+ * 在用户输入/修改/失焦或 2.4s 后自动消退，保持零边框、零错误 div 的纯 Toast 口径。
+ */
+export function focusInvalidField(
+  el: HTMLElement | null | undefined,
+  message?: string,
+  toastType: 'error' | 'warning' = 'warning'
+) {
+  if (message) showToast(message, toastType);
+  if (!el) return;
+  const reduced =
+    typeof window !== 'undefined' &&
+    typeof window.matchMedia === 'function' &&
+    window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  el.scrollIntoView({ behavior: reduced ? 'auto' : 'smooth', block: 'center' });
+  el.focus({ preventScroll: true });
+  el.classList.add('is-invalid-pulse');
+  const clear = () => {
+    el.classList.remove('is-invalid-pulse');
+    el.removeEventListener('input', clear);
+    el.removeEventListener('change', clear);
+    el.removeEventListener('blur', clear);
+    clearTimeout(timer);
+  };
+  const timer = window.setTimeout(clear, 2400);
+  el.addEventListener('input', clear, { once: true });
+  el.addEventListener('change', clear, { once: true });
+  el.addEventListener('blur', clear, { once: true });
+}
+
+/** 校验表单并将焦点自动滚动定位到第一个未通过校验的字段，通过 Toast 播报原生校验提示。 */
+export function validateFormWithToast(form: HTMLFormElement | null): boolean {
+  if (!form || form.checkValidity()) return true;
+  const firstInvalid = form.querySelector<HTMLElement>(':invalid');
+  const msg =
+    firstInvalid && 'validationMessage' in firstInvalid
+      ? String((firstInvalid as HTMLInputElement).validationMessage || '请检查填写内容')
+      : '请检查填写内容';
+  focusInvalidField(firstInvalid, msg, 'warning');
+  return false;
+}

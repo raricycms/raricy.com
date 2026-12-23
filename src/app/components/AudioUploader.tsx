@@ -5,6 +5,7 @@ import { useRouter } from 'next/navigation';
 import MediaDropZone from '@/app/components/MediaDropZone';
 import UploadProgress from '@/app/components/UploadProgress';
 import { showToast } from '@/app/components/toast';
+import { confirmDialog } from '@/app/components/confirm';
 import { maxBytesLabel, useMediaUpload } from '@/app/components/useMediaUpload';
 
 // 与服务端 ALLOWED_AUDIO_MIMETYPES 对应（那里还有 audio/x-m4a 等别名，
@@ -98,7 +99,13 @@ export function AudioGallery({ items }: { items: GalleryAudio[] }) {
   }
 
   async function deleteAudio(audioId: string) {
-    if (!confirm('确定删除这段音频吗？')) return;
+    const ok = await confirmDialog({
+      title: '删除音频',
+      message: '确定删除这段音频吗？',
+      confirmText: '删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const resp = await fetch(`/api/audio/${audioId}`, {
         method: 'DELETE',

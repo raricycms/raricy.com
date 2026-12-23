@@ -21,6 +21,7 @@ import BlogCategorySelect, { type BlogCategoryOption } from '@/app/blog/BlogCate
 import SearchForm from '@/app/blog/SearchForm';
 import SitePager from '@/app/components/SitePager';
 import ScrollSnap from '@/app/components/ScrollSnap';
+import RaricyLoader from '@/app/components/RaricyLoader';
 
 // 根 layout 读 cookie 取登录态，整棵树本来就是动态的 —— 这里写 revalidate/静态化
 // 都是自欺（它不会生效，只会让下一个人以为这页有缓存）。见「已知风险」。
@@ -241,7 +242,7 @@ export default async function ExplorePage({
             {result === null ? (
               <SearchRateLimited />
             ) : (
-              <Suspense fallback={<ExploreListSkeleton />}>
+              <Suspense fallback={<RaricyLoader size={56} variant="block" />}>
                 <ExploreListSection result={result} qs={qs} searching={!!search} query={search || ''} />
               </Suspense>
             )}
@@ -295,7 +296,7 @@ async function ExploreListSection({
   return (
     <>
       {notice && <p role="status">{notice}</p>}
-      <div className="blog-list">
+      <div className="blog-list stagger-enter">
         {result.blogs.map((b) => (
           <article key={b.id} className="blog-item" id={`id${b.id}`}>
             {/* 整卡可点击的拉伸链接（与站内列表同一套：z-index 由 .blog-item-cover 给） */}
@@ -348,26 +349,6 @@ function SearchRateLimited() {
   return (
     <div className="no-blogs">
       <p>搜索太频繁了，请稍候一分钟再试。</p>
-    </div>
-  );
-}
-
-/**
- * 列表区的等待态。类名一律走 blog-skeleton-*（与站内列表共用），不碰 .blog-item
- * 等真实内容类名 —— 骨架顶着同名类出现会污染按类名计数的用例。
- */
-function ExploreListSkeleton() {
-  return (
-    <div aria-hidden="true">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="blog-skeleton-card">
-          <div className="blog-skeleton-head">
-            <div className="blog-skeleton-line blog-skeleton-line--heading" />
-          </div>
-          <div className="blog-skeleton-line blog-skeleton-line--desc" />
-          <div className="blog-skeleton-line blog-skeleton-line--meta" />
-        </div>
-      ))}
     </div>
   );
 }

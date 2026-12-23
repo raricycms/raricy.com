@@ -97,8 +97,132 @@ select.form-control {
 }
 
 .is-invalid:focus,
-.was-validated .form-control:invalid:focus {
+.was-validated .form-control:invalid:focus,
+.is-invalid-pulse,
+.is-invalid-pulse:focus {
   box-shadow: 0 0 22px color-mix(in srgb, var(--color-warning-primary) 34%, transparent);
+}
+
+// ── 密码显隐输入包装（PasswordInput）────────────────────────────────────────
+.password-field {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+}
+
+.password-field__input {
+  width: 100%;
+  padding-right: 44px;
+}
+
+.password-field__toggle {
+  @include m.btn-secondary;
+  @include m.hit-target-44(-6px);
+  position: absolute;
+  right: 6px;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border-radius: 50%;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+
+  &.is-visible {
+    color: var(--color-brand-primary);
+  }
+}
+
+// ── 就地复制按钮（CopyButton，Copy → ✓ 1.5s）──────────────────────────────────
+.copy-btn {
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  white-space: nowrap;
+
+  &.is-copied,
+  &.is-copied:hover {
+    background-color: var(--color-success-secondary);
+    color: var(--color-success-primary);
+  }
+}
+
+.copy-btn--icon {
+  @include m.hit-target-44(-6px);
+  width: 32px;
+  height: 32px;
+  min-height: 32px;
+  padding: 0;
+  border-radius: 50%;
+}
+
+// ── 全站 <details>/<summary> 统一样式（隐藏原生黑三角，改为左侧旋转箭头）──────
+// 用 :where() 保持 0 特异性，确保 .blog-timestamps__details、.obj-id 等自定义折叠不被误盖。
+:where(details:not(.blog-timestamps__details)) {
+  > summary {
+    list-style: none;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px 4px 6px;
+    border-radius: v.$radius-max;
+    user-select: none;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+                color v.$feedback-duration v.$feedback-easing;
+
+    &::-webkit-details-marker,
+    &::marker {
+      display: none;
+      content: '';
+    }
+
+    &::before {
+      content: '';
+      flex: none;
+      width: 14px;
+      height: 14px;
+      background-color: currentColor;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+      transition: transform v.$feedback-duration v.$feedback-easing,
+                  background-color v.$feedback-duration v.$feedback-easing;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        background-color: var(--color-brand-secondary);
+        color: var(--color-brand-primary);
+      }
+    }
+
+    &:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
+    }
+  }
+
+  &[open] > summary::before {
+    transform: rotate(90deg);
+    background-color: var(--color-brand-primary);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :where(details:not(.blog-timestamps__details)) > summary,
+  :where(details:not(.blog-timestamps__details)) > summary::before {
+    transition: none;
+  }
 }
 
 // ── 样式 2 单选框（50% 圆形）与复选框（5px 圆角矩形）─────────────────────────

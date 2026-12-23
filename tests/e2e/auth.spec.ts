@@ -57,11 +57,9 @@ test.describe('认证主链路', () => {
     // 曾经这里 `goto('/logout')` —— 那条 GET 路由已连根删除：GET 登出会被别人发起
     // （Next 预取视口内的 <Link>、第三方页面上的 <img src="/logout">），用户只看到
     // 自己莫名其妙掉了线。别再把它加回来。
-    // base.js 的 window.logout() 先弹 confirm()，Playwright 默认**取消**对话框，
-    // 不挂这个 handler 的话点击等于什么都没发生。
-    page.on('dialog', (d) => d.accept());
     await page.click('#userDropdownToggle');
     await page.click('#userDropdownMenu a:has-text("退出登录")');
+    await page.locator('.confirm-modal.is-open .confirm-modal__confirm').click();
     // 顶栏切回未登录态，即证明那次整页跳转（window.location.href='/'）已经跑完。
     // 【为什么不用 waitForURL('/')】上面那个循环已经停在 '/' 了，URL 现在就是 '/' ——
     // waitForURL 会立刻返回，等于什么都没等，断言跑在旧页面上。toHaveCount 会自动重试，

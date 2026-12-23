@@ -47,7 +47,17 @@ export default function MediaDropZone({
     <div
       className={`image-hosting-upload${drag ? ' image-hosting-upload--drag' : ''}`}
       id={id}
+      role="button"
+      tabIndex={0}
+      aria-label={title}
       onClick={() => fileInputRef.current?.click()}
+      onKeyDown={(e) => {
+        if (e.target !== e.currentTarget) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          fileInputRef.current?.click();
+        }
+      }}
       onDragOver={(e) => {
         e.preventDefault();
         onDragChange(true);

@@ -551,9 +551,9 @@ test.describe('会话偏好（静音 / 删除会话）', () => {
     const row = dmRow(page, SEED_USERS.owner.username);
     await expect(row).toBeVisible();
 
-    page.on('dialog', (d) => void d.accept()); // 删除前有 confirm
     await row.locator('.chat-chan__more').click();
     await page.locator('.chat-menu__item', { hasText: '删除会话' }).click();
+    await page.locator('.confirm-modal.is-open .confirm-modal__confirm').click();
 
     await expect(row).toHaveCount(0, { timeout: 5000 });
   });

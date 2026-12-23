@@ -26,6 +26,7 @@ import AdminBlogActions, { type CategoryGroup } from './AdminBlogActions';
 import AdminEmpty from './AdminEmpty';
 import AdminPager from './AdminPager';
 import AdminPick from './AdminPick';
+import { confirmDialog } from './confirm';
 import BlogCategorySelect, { type BlogCategoryExtraOption, type BlogCategoryOption } from '@/app/blog/BlogCategorySelect';
 import SearchForm from '@/app/blog/SearchForm';
 
@@ -168,9 +169,13 @@ export default function AdminArticlesManager({
     // 文案写清影响条数——用户是在底部浮层里误触下拉时就该被拦住。
     if (batchCategory === 'none') {
       const n = selectedOnPage.length;
-      if (!window.confirm(
-        `确认把选中的 ${n} 篇文章设为未分类？\n它们会从当前栏目移出；文章本身不会被删除。`
-      )) return;
+      const ok = await confirmDialog({
+        title: '设为未分类',
+        message: `确认把选中的 ${n} 篇文章设为未分类？\n它们会从当前栏目移出；文章本身不会被删除。`,
+        confirmText: '确认移出',
+        tone: 'danger',
+      });
+      if (!ok) return;
     }
     setBusy(true);
     try {

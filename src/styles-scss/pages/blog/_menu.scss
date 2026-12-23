@@ -105,6 +105,43 @@ a {
     padding-right: 80px;
 }
 
+.search-field--has-clear .search-input {
+    padding-right: 112px;
+}
+
+.search-clear-wrap {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+
+    .search-input {
+        width: 100%;
+        padding-right: 44px;
+    }
+}
+
+.search-clear-icon {
+    @include m.btn-secondary;
+    @include m.hit-target-44(-6px);
+    position: absolute;
+    right: 74px;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 28px;
+    height: 28px;
+    padding: 0;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex: none;
+}
+
+.search-clear-icon--solo {
+    right: 8px;
+}
+
 /* 输入框 + 内嵌搜索按钮的定位上下文。
    高度不写死：由里面的 input 撑出来，按钮再用 top/bottom 贴边（见 .search-btn），
    这样改字号或内距时按钮自动跟着变高，不必猜行高。 */
@@ -141,6 +178,11 @@ a {
 
     &::placeholder {
         color: var(--color-text-secondary);
+    }
+
+    &::-webkit-search-cancel-button {
+        -webkit-appearance: none;
+        appearance: none;
     }
 }
 
@@ -229,6 +271,7 @@ a {
 }
 
 .blog-item {
+    @include m.clickable-card-cue;
     position: relative; /* 承载整卡拉伸链接（.blog-item-cover） */
     background: var(--color-background-card);
     border-radius: v.$radius-card;

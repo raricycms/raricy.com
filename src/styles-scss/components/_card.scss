@@ -1,5 +1,6 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/breakpoints' as bp;
+@use '../abstracts/mixins' as m;
 
 // ── 通用卡片（Bootstrap 风格的 .card）────────────────────────────────────────
 //
@@ -11,5 +12,23 @@
 
   @include bp.down(bp.$bp-md) {
     border-radius: v.$radius-field;
+  }
+}
+
+.is-clickable-card {
+  @include m.clickable-card-cue;
+  position: relative;
+  cursor: pointer;
+  transition: box-shadow v.$feedback-duration v.$feedback-easing;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      box-shadow: var(--shadow-card-brand);
+    }
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-brand);
   }
 }

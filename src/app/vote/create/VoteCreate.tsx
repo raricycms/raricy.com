@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { focusInvalidField, showToast } from '@/app/components/toast';
 
 const MAX_OPTIONS = 10;
 const MIN_OPTIONS = 2;
@@ -12,6 +13,7 @@ export default function VoteCreate() {
   const [title, setTitle] = useState('');
   const [options, setOptions] = useState<string[]>(['', '']);
   const [loading, setLoading] = useState(false);
+  const titleInputRef = useRef<HTMLInputElement>(null);
   const optionInputsRef = useRef<(HTMLInputElement | null)[]>([]);
 
   function setOption(i: number, value: string) {
@@ -43,15 +45,20 @@ export default function VoteCreate() {
     const opts = options.map((o) => o.trim()).filter((v) => v !== '');
 
     if (!t) {
-      alert('请输入投票标题');
+      focusInvalidField(titleInputRef.current, '请输入投票标题', 'warning');
       return;
     }
     if (opts.length < MIN_OPTIONS) {
-      alert(`至少需要${MIN_OPTIONS}个选项`);
+      const firstEmptyIdx = options.findIndex((o) => o.trim() === '');
+      focusInvalidField(
+        optionInputsRef.current[firstEmptyIdx >= 0 ? firstEmptyIdx : 0],
+        `至少需要${MIN_OPTIONS}个选项`,
+        'warning'
+      );
       return;
     }
     if (opts.length > MAX_OPTIONS) {
-      alert(`最多只能有${MAX_OPTIONS}个选项`);
+      showToast(`最多只能有${MAX_OPTIONS}个选项`, 'warning');
       return;
     }
 
@@ -68,11 +75,11 @@ export default function VoteCreate() {
         router.push('/vote/' + result.data.id);
         router.refresh();
       } else {
-        alert('创建失败：' + (result.message || '未知错误'));
+        showToast('创建失败：' + (result.message || '未知错误'), 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('出错了，请稍后再试');
+      showToast('出错了，请稍后再试', 'error');
     } finally {
       setLoading(false);
     }
@@ -83,12 +90,13 @@ export default function VoteCreate() {
       <h1 className="vote-title">创建投票</h1>
 
       <div className="vote-form">
-        <form onSubmit={submit}>
+        <form onSubmit={submit} noValidate>
           <div className="vote-form__group">
             <label htmlFor="title">
               投票标题
             </label>
             <input
+              ref={titleInputRef}
               type="text"
               id="title"
               name="title"

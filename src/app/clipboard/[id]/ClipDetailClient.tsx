@@ -5,6 +5,8 @@
 //   - 底部操作栏（编辑 / 删除 / 复制正文 / 返回主页 / 返回上页）
 import Link from 'next/link';
 import { useState } from 'react';
+import { confirmDialog } from '@/app/components/confirm';
+import { showToast } from '@/app/components/toast';
 
 // 通用文本复制 + 按钮反馈（navigator.clipboard，不可用时落到 execCommand）
 async function copyText(text: string): Promise<boolean> {
@@ -45,9 +47,9 @@ export function ClipIdCopyButton({ text }: { text: string }) {
       onClick={async () => {
         if (await copyText(text)) {
           setCopied(true);
-          setTimeout(() => setCopied(false), 2000);
+          setTimeout(() => setCopied(false), 1500);
         } else {
-          alert('复制失败，请手动复制');
+          showToast('复制失败，请手动复制', 'error');
         }
       }}
     >
@@ -72,17 +74,23 @@ export function ClipActions({
 
   // 删除（确认 → DELETE /api/clipboard/:id → 成功回主页）
   const handleDelete = async () => {
-    if (!confirm('确认要删除吗？')) return;
+    const ok = await confirmDialog({
+      title: '删除剪贴板',
+      message: '确认要删除吗？',
+      confirmText: '确认删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const res = await fetch(`/api/clipboard/${clipId}`, { method: 'DELETE' });
       if (res.ok) {
-        alert('删除成功！');
+        showToast('删除成功！', 'success');
         window.location.href = '/clipboard';
       } else {
-        alert('删除失败qaq');
+        showToast('删除失败qaq', 'error');
       }
     } catch (err) {
-      alert('删除失败qaq');
+      showToast('删除失败qaq', 'error');
       console.error('删除失败:', err);
     }
   };
@@ -90,9 +98,9 @@ export function ClipActions({
   const handleCopyContent = async () => {
     if (await copyText(content)) {
       setCopied(true);
-      setTimeout(() => setCopied(false), 2000);
+      setTimeout(() => setCopied(false), 1500);
     } else {
-      alert('内容读取失败');
+      showToast('内容读取失败', 'error');
     }
   };
 

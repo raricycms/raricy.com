@@ -1,6 +1,8 @@
 'use client';
 
 import { useState } from 'react';
+import CopyButton from '@/app/components/CopyButton';
+import PasswordInput from '@/app/components/PasswordInput';
 import { FISH_TOKEN_PAGE_SIZE } from '@/lib/fish-token-limits';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -118,16 +120,6 @@ export default function FishApiClient({ initialTokens, canCreate = true }: { ini
     }
   }
 
-  async function copySecret() {
-    if (!secret) return;
-    try {
-      await navigator.clipboard.writeText(secret);
-      window.showToast?.('已复制到剪贴板', 'success');
-    } catch {
-      window.showToast?.('复制失败，请手动选中复制', 'error');
-    }
-  }
-
   return (
     <>
       {secret && (
@@ -135,9 +127,7 @@ export default function FishApiClient({ initialTokens, canCreate = true }: { ini
           <p className="fish-api-secret__warn">⚠️ 只显示这一次 —— 离开本页后无法再取回</p>
           <code className="fish-api-secret__value">{secret}</code>
           <div className="fish-api-secret__actions">
-            <button type="button" className="fish-api-copy" onClick={copySecret}>
-              复制
-            </button>
+            <CopyButton text={secret} label="复制" copiedLabel="已复制" className="fish-api-copy" />
             <button
               type="button"
               className="fish-api-secret__dismiss"
@@ -171,10 +161,9 @@ export default function FishApiClient({ initialTokens, canCreate = true }: { ini
           <label className="market-field__label" htmlFor="token-password">
             输入你的登录密码以确认
           </label>
-          <input
+          <PasswordInput
             id="token-password"
             className="form-control"
-            type="password"
             autoComplete="current-password"
             placeholder="密码"
             value={password}

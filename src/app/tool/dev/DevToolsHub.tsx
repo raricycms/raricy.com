@@ -48,6 +48,7 @@ import {
   Server,
   SlidersHorizontal,
   Type,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -163,14 +164,26 @@ export default function DevToolsHub({ total }: { total: number }) {
             项工具。数据在浏览器本地处理；需要联网的工具会在页面上说明。
           </p>
           <div className="tool-new-hero__search">
-            <input
-              type="text"
-              className="search-input"
-              placeholder="搜索工具，例如：JSON、正则、二维码、DNS…"
-              aria-label="搜索开发者工具"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
+            <div className="search-clear-wrap">
+              <input
+                type="text"
+                className="search-input"
+                placeholder="搜索工具，例如：JSON、正则、二维码、DNS…"
+                aria-label="搜索开发者工具"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              {q ? (
+                <button
+                  type="button"
+                  className="search-clear-icon search-clear-icon--solo"
+                  aria-label="清空搜索"
+                  onClick={() => setQ('')}
+                >
+                  <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="tool-new-hero__filters">
             {filters.map(([key, label]) => (

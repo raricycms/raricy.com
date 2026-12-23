@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import Avatar from '@/app/components/Avatar';
+import PasswordInput from '@/app/components/PasswordInput';
 import { AMOUNT_ERROR, fmtFish, parseFishAmount, roundFish } from '@/lib/fish-amount';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -327,10 +328,9 @@ export default function PayForm({
         <label className="market-field__label" htmlFor="pay-password">
           输入你的登录密码以确认
         </label>
-        <input
+        <PasswordInput
           id="pay-password"
           className="form-control"
-          type="password"
           autoComplete="current-password"
           placeholder="密码"
           value={password}

@@ -12,6 +12,7 @@ import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
+import { confirmDialog } from '@/app/components/confirm';
 import { ArrowDown, ArrowRight, Menu } from 'lucide-react';
 import type { ChatChannelDTO, ChatMessageDTO, ChatStreamEvent } from '@/lib/chat-shared';
 import {
@@ -1935,7 +1936,7 @@ export default function ChatApp({
       const mine = m.author.id === currentUserId;
       let reason: string | undefined;
       if (mine) {
-        if (!confirm('确定删除这条消息吗？')) return;
+        if (!(await confirmDialog({ title: '删除消息', message: '确定删除这条消息吗？', confirmText: '删除', tone: 'danger' }))) return;
       } else if (isAdmin) {
         const r = prompt('删除他人消息需要填写原因（1-500字）：');
         if (r === null) return;
@@ -2000,7 +2001,16 @@ export default function ChatApp({
 
   const handleHide = useCallback(
     async (ch: ChatChannelDTO) => {
-      if (!confirm(`删除与「${ch.title}」的会话？对方之后再发消息时它会重新出现。`)) return;
+      if (
+        !(await confirmDialog({
+          title: '删除会话',
+          message: `删除与「${ch.title}」的会话？对方之后再发消息时它会重新出现。`,
+          confirmText: '删除会话',
+          tone: 'danger',
+        }))
+      ) {
+        return;
+      }
       try {
         const data = await api(`/api/chat/channels/${ch.id}/hide`, { method: 'POST' });
         if (data.code !== 200) {

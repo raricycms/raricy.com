@@ -1,15 +1,11 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { safeNextPath } from '@/lib/safe-url';
-
-function toast(msg: string, type: string) {
-  if (typeof window === 'undefined') return;
-  const w = window as unknown as { showToast?: (m: string, t: string) => void };
-  if (w.showToast) w.showToast(msg, type);
-}
+import PasswordInput from '@/app/components/PasswordInput';
+import { focusInvalidField, showToast } from '@/app/components/toast';
 
 // 登录页 — 样式结构：auth-page > .container > register-container > register-header
 export default function LoginPage() {
@@ -18,6 +14,8 @@ export default function LoginPage() {
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
   const [loading, setLoading] = useState(false);
+  const usernameRef = useRef<HTMLInputElement>(null);
+  const passwordRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setNext(new URLSearchParams(window.location.search).get('next') || '');
@@ -25,6 +23,14 @@ export default function LoginPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    if (!username.trim()) {
+      focusInvalidField(usernameRef.current, '请输入用户名', 'warning');
+      return;
+    }
+    if (!password) {
+      focusInvalidField(passwordRef.current, '请输入密码', 'warning');
+      return;
+    }
     setLoading(true);
     try {
       const res = await fetch('/api/auth/login', {
@@ -35,14 +41,14 @@ export default function LoginPage() {
       });
       const data = await res.json();
       if (data.code === 200) {
-        toast(data.message || '登录成功！正在跳转...', 'success');
+        showToast(data.message || '登录成功！正在跳转...', 'success');
         router.push(safeNextPath(next));
         router.refresh();
       } else {
-        toast(data.message || '登录失败，请检查用户名和密码', 'error');
+        focusInvalidField(passwordRef.current, data.message || '登录失败，请检查用户名和密码', 'error');
       }
     } catch {
-      toast('网络错误，请稍后重试', 'error');
+      showToast('网络错误，请稍后重试', 'error');
     } finally {
       setLoading(false);
     }
@@ -61,6 +67,7 @@ export default function LoginPage() {
             <div className="form-group">
               <label htmlFor="username" className="form-label">用户名</label>
               <input
+                ref={usernameRef}
                 type="text"
                 className="form-control"
                 id="username"
@@ -75,8 +82,8 @@ export default function LoginPage() {
 
             <div className="form-group">
               <label htmlFor="password" className="form-label">密码</label>
-              <input
-                type="password"
+              <PasswordInput
+                ref={passwordRef}
                 className="form-control"
                 id="password"
                 name="password"
@@ -91,7 +98,7 @@ export default function LoginPage() {
 
             <button
               type="submit"
-              className="button button-primary"
+              className="button button-primary-solid"
               style={{ width: '100%', marginTop: 20 }}
               disabled={loading}
               id="submitBtn"

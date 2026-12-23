@@ -8,6 +8,7 @@
 
 import { useRef, useState } from 'react';
 import { Lock, Globe, Download, Trash2, Upload } from 'lucide-react';
+import { confirmDialog } from '@/app/components/confirm';
 import { showToast } from '@/app/components/toast';
 import { FAVORITE_TITLE_MAX } from '@/lib/favorite-refs';
 
@@ -125,7 +126,13 @@ export default function FavoriteMenu({ favorites }: { favorites: Row[] }) {
   }
 
   async function remove(row: Row) {
-    if (!window.confirm(`确定删除收藏夹「${row.title}」吗？其中的文章不会被删除。`)) return;
+    const ok = await confirmDialog({
+      title: '删除收藏夹',
+      message: `确定删除收藏夹「${row.title}」吗？其中的文章不会被删除。`,
+      confirmText: '删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/favorites/${row.id}`, {

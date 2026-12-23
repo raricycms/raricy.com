@@ -4,6 +4,8 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 
 import type { appDetails } from '@/lib/oauth';
+import { confirmDialog } from '@/app/components/confirm';
+import CopyButton from '@/app/components/CopyButton';
 import ApplicationCreateForm from './ApplicationCreateForm';
 
 interface Props {
@@ -23,20 +25,16 @@ export default function ApplicationRow({ app, creator, mode }: Props) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const copy = async (text: string) => {
-    try {
-      await navigator.clipboard.writeText(text);
-      setError(null);
-    } catch {
-      // 剪贴板被拒不是「无事发生」：要明确告诉用户去手动选中（client_id 可选中）。
-      setError('无法自动复制：浏览器拒绝了剪贴板权限，请手动选中 client_id 复制。');
-    }
-  };
-
   const toggle = async (will: boolean) => {
-    if (!window.confirm(`${will ? '禁用' : '启用'}「${app.name}」？${
-      will ? '\n禁用后该应用的所有现有 token 也会被拒绝。' : ''
-    }`)) return;
+    const ok = await confirmDialog({
+      title: will ? '禁用应用' : '启用应用',
+      message: `${will ? '禁用' : '启用'}「${app.name}」？${
+        will ? '\n禁用后该应用的所有现有 token 也会被拒绝。' : ''
+      }`,
+      confirmText: will ? '确认禁用' : '确认启用',
+      tone: will ? 'danger' : 'primary',
+    });
+    if (!ok) return;
     setBusy(true);
     setError(null);
     try {
@@ -104,13 +102,12 @@ export default function ApplicationRow({ app, creator, mode }: Props) {
         <div className="admin-app-row__field">
           <span className="admin-app-row__label">client_id</span>
           <code className="admin-app-row__code">{app.clientId}</code>
-          <button
-            type="button"
-            className="btn btn-secondary admin-oauth-copy"
-            onClick={() => copy(app.clientId)}
-          >
-            复制
-          </button>
+          <CopyButton
+            text={app.clientId}
+            label="复制"
+            copiedLabel="已复制"
+            className="admin-oauth-copy"
+          />
         </div>
 
         <div className="admin-app-row__field admin-app-row__field--top">

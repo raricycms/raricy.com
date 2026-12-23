@@ -150,6 +150,26 @@
   }
 }
 
+/// 移动端触屏专属卡片可点信号：桌面端保持纯净纸面，仅在 (hover: none) 且 (pointer: coarse)
+/// 下于卡片右下角呈现轻量右箭头引导，弥补无悬停反馈时的可点认知。
+@mixin clickable-card-cue($right: 16px, $bottom: 14px) {
+  @media (hover: none) and (pointer: coarse) {
+    &::after {
+      content: '';
+      position: absolute;
+      right: $right;
+      bottom: $bottom;
+      width: 15px;
+      height: 15px;
+      pointer-events: none;
+      background-color: var(--color-text-secondary);
+      opacity: 0.55;
+      -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+      mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m9 18 6-6-6-6'/%3E%3C/svg%3E") center / contain no-repeat;
+    }
+  }
+}
+
 /// 共享细胶囊滚动条（支持自定义容器局部收窄尺寸）。
 @mixin custom-scrollbar($size: 8px) {
   --scrollbar-size: #{$size};

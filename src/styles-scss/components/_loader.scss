@@ -1,0 +1,131 @@
+@use '../abstracts/variables' as v;
+
+// ── Raricy 原彩零位移 Logo 加载动画与内容错峰入场 ───────────────────────────
+// 定稿来源：docs/logo-loader-demo.html + DESIGN.md §6.1。
+// 全站不做骨架屏：区块加载、页面加载与路由切换统一用原彩四色空隙互补 Logo 动画，
+// 带 ~200ms 延迟防闪烁，内容就绪后走轻柔错峰入场（零 scale）。
+
+:root,
+[data-theme='light'] {
+  --logo-blue: #61bcfc;
+  --logo-coral: #f9787b;
+  --logo-teal: #35cdbd;
+  --logo-yellow: #fdd970;
+}
+
+[data-theme='dark'] {
+  --logo-blue: #61bcfc;
+  --logo-coral: #fb7f83;
+  --logo-teal: #3bd4c4;
+  --logo-yellow: #fede78;
+}
+
+@keyframes raricy-loader-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.raricy-loader-wrap {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: v.$space-3;
+  color: var(--color-text-secondary);
+  opacity: 0;
+  animation: raricy-loader-reveal v.$feedback-duration v.$feedback-easing var(--loader-delay, 200ms) forwards;
+}
+
+.raricy-loader-wrap--immediate {
+  opacity: 1;
+  animation: none;
+}
+
+.raricy-loader-wrap--block {
+  display: flex;
+  width: 100%;
+  min-height: 220px;
+  padding: v.$space-8 v.$space-4;
+}
+
+.raricy-loader-wrap--page {
+  display: flex;
+  width: 100%;
+  min-height: calc(100vh - var(--navbar-height, 64px) - 120px);
+  padding: v.$space-8 v.$space-4;
+}
+
+.raricy-loader {
+  display: block;
+  overflow: visible;
+  flex: none;
+}
+
+.raricy-loader__blue {
+  fill: var(--logo-blue);
+}
+
+.raricy-loader__coral {
+  fill: var(--logo-coral);
+}
+
+.raricy-loader__teal {
+  fill: var(--logo-teal);
+}
+
+.raricy-loader__yellow {
+  fill: var(--logo-yellow);
+}
+
+.raricy-loader__label {
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  color: var(--color-text-secondary);
+}
+
+// ── 内容就绪后的平顺入场（零 scale）──────────────────────────────────────────
+@keyframes content-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.fade-enter {
+  animation: content-fade-in 360ms v.$motion-easing both;
+}
+
+.stagger-enter > * {
+  animation: content-fade-in 420ms v.$motion-easing both;
+}
+
+@for $i from 1 through 8 {
+  .stagger-enter > *:nth-child(#{$i}) {
+    animation-delay: #{($i - 1) * 32}ms;
+  }
+}
+
+.stagger-enter > *:nth-child(n + 9) {
+  animation-delay: 256ms;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .raricy-loader-wrap {
+    opacity: 1;
+    animation: none;
+  }
+
+  .fade-enter,
+  .stagger-enter > * {
+    animation: none;
+  }
+}

@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { showToast } from '@/app/components/toast';
+import { confirmDialog } from '@/app/components/confirm';
 
 export interface AdminAudioRow {
   id: string;
@@ -28,7 +29,13 @@ export default function AudioAdminTable({ items }: { items: AdminAudioRow[] }) {
   }, [items]);
 
   async function hardDelete(audioId: string, filename: string) {
-    if (!confirm(`确定永久删除 "${filename}" 吗？\n此操作不可撤销，将删除文件及记录。`)) return;
+    const ok = await confirmDialog({
+      title: '永久删除音频',
+      message: `确定永久删除 "${filename}" 吗？\n此操作不可撤销，将删除文件及记录。`,
+      confirmText: '永久删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const resp = await fetch(`/api/audio/admin/${audioId}`, {
         method: 'DELETE',

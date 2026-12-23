@@ -265,8 +265,7 @@ export default function UploadForm({ clip }: { clip?: EditClip }) {
       editorRef.current?.focus();
       const count = prepared.blocked.diagnostics.length;
       const message = `${prepared.blocked.message}${count > 0 ? `（${count} 条诊断）` : ''}`;
-      if (stayOnPage) toast(message, 'error');
-      else alert(message);
+      toast(message, 'error');
       return;
     }
     if (prepared) {
@@ -391,20 +390,11 @@ export default function UploadForm({ clip }: { clip?: EditClip }) {
         }
       } else {
         const msg = result.message || '未知错误';
-        if (stayOnPage) {
-          toast(`保存失败：${msg}`, 'error');
-        } else {
-          alert(`上传失败，原因：${msg}`);
-        }
+        toast(stayOnPage ? `保存失败：${msg}` : `上传失败，原因：${msg}`, 'error');
       }
     } catch (error) {
       console.error(error);
-      const msg = '出错了qaq，快去找raricy';
-      if (stayOnPage) {
-        toast(msg, 'error');
-      } else {
-        alert(msg);
-      }
+      toast('出错了qaq，快去找raricy', 'error');
     }
   }
 

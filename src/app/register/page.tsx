@@ -4,7 +4,8 @@ import { useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { safeNextPath } from '@/lib/safe-url';
-import { showToast } from '@/app/components/toast';
+import PasswordInput from '@/app/components/PasswordInput';
+import { focusInvalidField, showToast, validateFormWithToast } from '@/app/components/toast';
 
 // 注册页 — 样式结构：auth-page > .container > register-container > register-header
 export default function RegisterPage() {
@@ -31,9 +32,9 @@ export default function RegisterPage() {
 
   async function submit(e: React.FormEvent) {
     e.preventDefault();
+    validatePassword();
     const form = formRef.current;
-    if (form && !form.checkValidity()) {
-      form.reportValidity();
+    if (!validateFormWithToast(form)) {
       return;
     }
     setLoading(true);
@@ -55,8 +56,11 @@ export default function RegisterPage() {
         router.push(safeNextPath(new URLSearchParams(window.location.search).get('next') || ''));
         router.refresh();
       } else {
-        showToast(data.message || '注册失败，请检查输入信息', 'error');
-        if (data.field === 'invite_code') inviteCodeRef.current?.focus();
+        if (data.field === 'invite_code') {
+          focusInvalidField(inviteCodeRef.current, data.message || '注册失败，请检查邀请码', 'error');
+        } else {
+          showToast(data.message || '注册失败，请检查输入信息', 'error');
+        }
       }
     } catch {
       showToast('网络错误', 'error');
@@ -75,7 +79,7 @@ export default function RegisterPage() {
             </h2>
           </div>
 
-          <form id="registerForm" ref={formRef} onSubmit={submit}>
+          <form id="registerForm" ref={formRef} onSubmit={submit} noValidate>
             <div className="form-group">
               <label htmlFor="inviteCode" className="form-label">
                 邀请码{' '}
@@ -139,9 +143,8 @@ export default function RegisterPage() {
                 密码{' '}
                 <span className="text-danger">*</span>
               </label>
-              <input
+              <PasswordInput
                 ref={passwordRef}
-                type="password"
                 className="form-control"
                 id="password"
                 name="password"
@@ -161,9 +164,8 @@ export default function RegisterPage() {
                 确认密码{' '}
                 <span className="text-danger">*</span>
               </label>
-              <input
+              <PasswordInput
                 ref={confirmPasswordRef}
-                type="password"
                 className="form-control"
                 id="confirmPassword"
                 name="confirm_password"
@@ -197,7 +199,7 @@ export default function RegisterPage() {
 
             <button
               type="submit"
-              className="button button-primary"
+              className="button button-primary-solid"
               style={{ width: '100%', marginTop: 20 }}
               id="submitBtn"
               disabled={loading}

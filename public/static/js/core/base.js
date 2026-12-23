@@ -49,7 +49,17 @@ document.querySelectorAll('a[href^="#"]').forEach(anchor => {
 
 // 登出功能
 function logout() {
-    if (confirm('确定要退出登录吗？')) {
+    const ask = typeof window.__raricyConfirm === 'function'
+        ? window.__raricyConfirm({
+            title: '退出登录',
+            message: '确定要退出登录吗？',
+            confirmText: '退出登录',
+            tone: 'danger',
+        })
+        : Promise.resolve(confirm('确定要退出登录吗？'));
+
+    ask.then(ok => {
+        if (!ok) return;
         const logoutUrl = logoutUrlMeta ? logoutUrlMeta.content : '/api/auth/logout';
         fetch(logoutUrl, {
             method: 'POST',
@@ -78,7 +88,7 @@ function logout() {
             console.error('退出登录请求失败:', error);
             showToast('网络错误，请稍后重试', 'error');
         });
-    }
+    });
 }
 
 window.logout = logout;

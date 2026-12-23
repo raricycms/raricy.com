@@ -22,6 +22,7 @@ import BlogFilters from './BlogFilters';
 import SearchForm from './SearchForm';
 import BlogSort from './BlogSort';
 import SitePager from '@/app/components/SitePager';
+import RaricyLoader from '@/app/components/RaricyLoader';
 
 export const dynamic = 'force-dynamic'; // 依赖查询参数，禁用静态化
 
@@ -221,7 +222,7 @@ export default async function BlogListPage({
             {result === null ? (
               <SearchRateLimited />
             ) : (
-              <Suspense fallback={<BlogListSkeleton />}>
+              <Suspense fallback={<RaricyLoader size={56} variant="block" />}>
                 <BlogListSection key={`${scope}:${sp.category}:${sp.featured}:${sp.search}:${effectiveSort}:${sp.page}`} result={result} qs={qs} sort={effectiveSort} scopeLabel={scopeLabel} resetFiltersHref={resetFiltersHref} />
               </Suspense>
             )}
@@ -257,7 +258,7 @@ async function BlogListSection({
   return (
     <>
       {result.blogs.length > 0 && (
-        <div className="blog-list">
+        <div className="blog-list stagger-enter">
           {result.blogs.map((b) => (
             <article key={b.id} className="blog-item" id={`id${b.id}`}>
               {/* 整卡可点击的拉伸链接（CSS 里 z-index:0，作者链接置顶优先） */}
@@ -358,31 +359,6 @@ function SearchRateLimited() {
   return (
     <div className="no-blogs">
       <p>搜索太频繁了，请稍候一分钟再试。</p>
-    </div>
-  );
-}
-
-/**
- * 列表区的等待态。高度按 .blog-item 的实测尺寸对齐，避免换入时列表跳动；
- * 类名一律走 blog-skeleton-* ，不碰 .blog-item / .blog-list 等真实内容类名。
- */
-function BlogListSkeleton() {
-  return (
-    <div aria-hidden="true">
-      {Array.from({ length: 4 }, (_, i) => (
-        <div key={i} className="blog-skeleton-card">
-          {/* 桌面：标题与统计同行两端对齐；≤768px：.blog-header 转纵向、间距 6px */}
-          <div className="blog-skeleton-head">
-            <div className="blog-skeleton-line blog-skeleton-line--heading" />
-            <div className="blog-skeleton-line blog-skeleton-line--stats" />
-          </div>
-          <div className="blog-skeleton-line blog-skeleton-line--desc" />
-          <div className="blog-skeleton-meta">
-            <div className="blog-skeleton-line blog-skeleton-line--meta" />
-            <div className="blog-skeleton-line blog-skeleton-line--time" />
-          </div>
-        </div>
-      ))}
     </div>
   );
 }

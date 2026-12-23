@@ -16,6 +16,7 @@ import {
   Ruler,
   Sigma,
   Triangle,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 
@@ -192,14 +193,26 @@ export default function GeometryMenu() {
           平面与空间几何、圆锥曲线、求导与拉格朗日乘数法。全部在浏览器本地计算，结果精确输出。
         </p>
         <div className="tool-new-hero__search">
-          <input
-            type="text"
-            className="search-input"
-            placeholder="搜索工具或功能，例如：距离、求导、椭圆…"
-            aria-label="搜索几何计算器"
-            value={q}
-            onChange={(e) => setQ(e.target.value)}
-          />
+          <div className="search-clear-wrap">
+            <input
+              type="text"
+              className="search-input"
+              placeholder="搜索工具或功能，例如：距离、求导、椭圆…"
+              aria-label="搜索几何计算器"
+              value={q}
+              onChange={(e) => setQ(e.target.value)}
+            />
+            {q ? (
+              <button
+                type="button"
+                className="search-clear-icon search-clear-icon--solo"
+                aria-label="清空搜索"
+                onClick={() => setQ('')}
+              >
+                <X size={15} strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            ) : null}
+          </div>
         </div>
         <div className="tool-new-hero__filters">
           {CATS.map(([c, label]) => (

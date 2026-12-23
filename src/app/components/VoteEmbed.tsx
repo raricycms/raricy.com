@@ -11,6 +11,8 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { confirmDialog } from './confirm';
+import { showToast } from './toast';
 
 interface OptionData {
   id: number;
@@ -84,11 +86,11 @@ export default function VoteEmbed({
         // 刷新服务端组件，让顶部 meta"已投票"绿色徽章出现
         router.refresh();
       } else {
-        alert('投票失败：' + (data.message || '未知错误'));
+        showToast('投票失败：' + (data.message || '未知错误'), 'error');
       }
     } catch (err) {
       console.error(err);
-      alert('出错了，请稍后再试');
+      showToast('出错了，请稍后再试', 'error');
     } finally {
       setLoading(false);
     }
@@ -170,10 +172,10 @@ export function VoteIdCopy({ voteId }: { voteId: string }) {
         setCopied(true);
         setTimeout(() => setCopied(false), 1500);
       } else {
-        alert('投票ID：' + voteId);
+        showToast('投票ID：' + voteId, 'info');
       }
     } catch {
-      alert('复制失败，请手动复制：' + voteId);
+      showToast('复制失败，请手动复制：' + voteId, 'error');
     }
   }
 
@@ -244,14 +246,19 @@ export function VoteDetailControls({
     router.push('/vote');
   }
 
-  async function run(fn: () => Promise<void>, confirmMsg: string, errPrefix = '') {
-    if (!confirm(confirmMsg)) return;
+  async function run(
+    fn: () => Promise<void>,
+    confirmOpts: { title: string; message: string; confirmText: string; tone?: 'primary' | 'danger' },
+    errPrefix = ''
+  ) {
+    const ok = await confirmDialog(confirmOpts);
+    if (!ok) return;
     setBusy(true);
     try {
       await fn();
     } catch (e) {
       // 失败原因是接口回的那句 message（403 无权 / 404 不存在），原文呈现
-      alert(errPrefix + (e instanceof Error ? e.message : '未知错误'));
+      showToast(errPrefix + (e instanceof Error ? e.message : '未知错误'), 'error');
     } finally {
       setBusy(false);
     }
@@ -275,7 +282,14 @@ export function VoteDetailControls({
               type="button"
               className="btn btn--ghost"
               disabled={busy}
-              onClick={() => run(() => setLocked(false), '确定要解锁此投票吗？')}
+              onClick={() =>
+                run(() => setLocked(false), {
+                  title: '解锁投票',
+                  message: '确定要解锁此投票吗？',
+                  confirmText: '解锁',
+                  tone: 'primary',
+                })
+              }
             >
               解锁投票
             </button>
@@ -285,7 +299,12 @@ export function VoteDetailControls({
               className="btn btn--ghost"
               disabled={busy}
               onClick={() =>
-                run(() => setLocked(true), '确定要锁定此投票吗？锁定后所有人都不能投票，但可以看到结果。')
+                run(() => setLocked(true), {
+                  title: '锁定投票',
+                  message: '确定要锁定此投票吗？锁定后所有人都不能投票，但可以看到结果。',
+                  confirmText: '锁定',
+                  tone: 'primary',
+                })
               }
             >
               锁定投票
@@ -297,7 +316,18 @@ export function VoteDetailControls({
             type="button"
             className="btn btn--danger-soft"
             disabled={busy}
-            onClick={() => run(remove, '确定要删除此投票吗？此操作不可恢复。', '删除失败：')}
+            onClick={() =>
+              run(
+                remove,
+                {
+                  title: '删除投票',
+                  message: '确定要删除此投票吗？此操作不可恢复。',
+                  confirmText: '删除',
+                  tone: 'danger',
+                },
+                '删除失败：'
+              )
+            }
           >
             删除投票
           </button>

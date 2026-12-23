@@ -5,7 +5,8 @@
 // 空搜索时拦截提交，去掉 search 参数并保留其他筛选。
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import type { FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { X } from 'lucide-react';
 
 export default function SearchForm({
   category,
@@ -40,10 +41,15 @@ export default function SearchForm({
   placeholder?: string;
 }) {
   const router = useRouter();
+  const [query, setQuery] = useState(search);
+  const inputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    setQuery(search);
+  }, [search]);
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
-    const input = e.currentTarget.querySelector<HTMLInputElement>('.search-input');
-    if (input && input.value.trim() === '') {
+    if (query.trim() === '') {
       e.preventDefault();
       const params = new URLSearchParams();
       if (category) params.set('category', category);
@@ -68,15 +74,30 @@ export default function SearchForm({
       {scope && scope !== 'all' && <input type="hidden" name="scope" value={scope} />}
       {sort && <input type="hidden" name="sort" value={sort} />}
       {/* 输入框与按钮同一个定位上下文：按钮绝对定位嵌在胶囊内部最右侧 */}
-      <div className="search-field">
+      <div className={`search-field${query ? ' search-field--has-clear' : ''}`}>
         <input
+          ref={inputRef}
           type="search"
           aria-label="搜索文章"
           name="search"
-          defaultValue={search}
+          value={query}
+          onChange={(e) => setQuery(e.target.value)}
           placeholder={placeholder}
           className="search-input"
         />
+        {query ? (
+          <button
+            type="button"
+            className="search-clear-icon"
+            aria-label="清空搜索"
+            onClick={() => {
+              setQuery('');
+              inputRef.current?.focus();
+            }}
+          >
+            <X size={15} strokeWidth={1.75} aria-hidden="true" />
+          </button>
+        ) : null}
         <button type="submit" className="search-btn">
           搜索
         </button>

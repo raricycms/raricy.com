@@ -9,6 +9,7 @@ import BubblePanel from './BubblePanel';
 import FocusPanel from './FocusPanel';
 import AddToHomeScreenGuide from '../components/AddToHomeScreenGuide';
 import PageHeader from '../components/PageHeader';
+import PasswordInput from '../components/PasswordInput';
 
 interface ProfileState {
   /** 自己的 id：装备面板要拿它把框预览叠在**本人头像**上。 */
@@ -398,8 +399,7 @@ export default function SettingsPage() {
           <div className="settings-form-row">
             <div className="settings-field">
               <label htmlFor="currentPassword">原密码</label>
-              <input
-                type="password"
+              <PasswordInput
                 id="currentPassword"
                 className="settings-input"
                 required
@@ -412,8 +412,7 @@ export default function SettingsPage() {
           <div className="settings-form-row">
             <div className="settings-field">
               <label htmlFor="newPassword">新密码</label>
-              <input
-                type="password"
+              <PasswordInput
                 id="newPassword"
                 className="settings-input"
                 required
@@ -425,8 +424,7 @@ export default function SettingsPage() {
             </div>
             <div className="settings-field">
               <label htmlFor="confirmPassword">确认新密码</label>
-              <input
-                type="password"
+              <PasswordInput
                 id="confirmPassword"
                 className="settings-input"
                 required

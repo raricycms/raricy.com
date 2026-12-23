@@ -20,6 +20,7 @@ import {
 import type { NotificationDTO } from '@/lib/notification-service';
 import { CHAT_NOTIFY_OBJECT_TYPE } from '@/lib/chat-shared';
 import Avatar from './Avatar';
+import { confirmDialog } from './confirm';
 import { showToast } from './toast';
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -239,7 +240,13 @@ export default function NotificationItems({
 
   async function markAll() {
     if (busy) return;
-    if (!confirm('确定要标记所有通知为已读吗？')) return;
+    const ok = await confirmDialog({
+      title: '全部标为已读',
+      message: '确定要标记所有通知为已读吗？',
+      confirmText: '全部已读',
+      tone: 'primary',
+    });
+    if (!ok) return;
     setBusy('all');
     try {
       const res = await fetch('/api/notifications/read-all', {
@@ -264,7 +271,13 @@ export default function NotificationItems({
 
   async function deleteOne(id: string) {
     if (busy) return;
-    if (!confirm('确定要删除这个通知吗？此操作不可恢复！')) return;
+    const ok = await confirmDialog({
+      title: '删除通知',
+      message: '确定要删除这个通知吗？此操作不可恢复！',
+      confirmText: '删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     const target = items.find((n) => n.id === id);
     setBusy(id);
     try {
@@ -290,7 +303,13 @@ export default function NotificationItems({
 
   async function deleteRead() {
     if (busy) return;
-    if (!confirm('确定要删除所有已读通知吗？此操作不可恢复！')) return;
+    const ok = await confirmDialog({
+      title: '清空已读通知',
+      message: '确定要删除所有已读通知吗？此操作不可恢复！',
+      confirmText: '清空已读',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusy('read');
     try {
       const res = await fetch('/api/notifications/delete-read', {

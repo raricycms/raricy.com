@@ -7,6 +7,7 @@
 //     两者的 hover 不再是 `translateY(-2px)` —— 全站按钮不做垂直位移。
 
 @use '../abstracts/variables' as v;
+@use '../abstracts/breakpoints' as bp;
 @use '../abstracts/mixins' as m;
 
 .nf {
@@ -37,11 +38,16 @@
   max-width: 480px;
   width: 100%;
   padding: 52px 44px;
-  border-radius: 30px;
+  border-radius: v.$radius-card;
   /* 无边框 + 常态不托阴影：靠卡片色与页面底的明度差分界。 */
   background: var(--color-background-card);
   border: none;
   text-align: center;
+
+  @include bp.down(bp.$bp-md) {
+    padding: 36px 24px;
+    border-radius: v.$radius-field;
+  }
 }
 
 .nf__code {
@@ -106,6 +112,15 @@
 
 .nf__btn--solid {
   @include m.btn-primary;
+}
+
+.nf__btn-cta {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  padding: 11px 24px;
+  font-size: 0.95rem;
 }
 
 .nf__btn--ghost {

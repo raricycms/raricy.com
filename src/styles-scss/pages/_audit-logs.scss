@@ -272,7 +272,9 @@
     cursor: pointer;
     color: var(--color-text-secondary);
     display: inline-block;
+    padding: 0;
 
+    &::before { display: none; }
     &::marker { display: none; }
     &::-webkit-details-marker { display: none; }
   }

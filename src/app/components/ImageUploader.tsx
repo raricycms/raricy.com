@@ -6,6 +6,7 @@ import { IMAGE_ACCEPT, MAX_IMAGE_BYTES, prepareImageFile } from '@/lib/image-cli
 import MediaDropZone from '@/app/components/MediaDropZone';
 import UploadProgress from '@/app/components/UploadProgress';
 import { showToast } from '@/app/components/toast';
+import { confirmDialog } from '@/app/components/confirm';
 import { maxBytesLabel, useMediaUpload, type UploadPayload } from '@/app/components/useMediaUpload';
 
 const ACCEPT = `${IMAGE_ACCEPT},image/svg+xml`;
@@ -144,7 +145,13 @@ export function ImageGallery({ images, isOwner = false }: { images: GalleryImage
   }
 
   async function deleteImage(imageId: string) {
-    if (!confirm('确定删除这张图片吗？')) return;
+    const ok = await confirmDialog({
+      title: '删除图片',
+      message: '确定删除这张图片吗？',
+      confirmText: '删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     try {
       const resp = await fetch(`/api/images/${imageId}`, {
         method: 'DELETE',

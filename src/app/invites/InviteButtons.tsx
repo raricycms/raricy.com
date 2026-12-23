@@ -2,6 +2,7 @@
 
 import { useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
+import CopyButton from '@/app/components/CopyButton';
 import { showToast } from '@/app/components/toast';
 
 export function InviteActionButton({ endpoint, mode, disabled }: {
@@ -52,14 +53,5 @@ export function InviteActionButton({ endpoint, mode, disabled }: {
 }
 
 export function CopyInviteButton({ code }: { code: string }) {
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(code);
-      showToast('已复制邀请码', 'success');
-    } catch {
-      showToast('无法自动复制，请选中邀请码手动复制', 'error');
-    }
-  }
-
-  return <button type="button" className="btn btn-secondary" onClick={copy}>复制</button>;
+  return <CopyButton text={code} label="复制" copiedLabel="已复制" className="btn btn-secondary" />;
 }

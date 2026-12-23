@@ -26,6 +26,7 @@ import {
   Star,
   Vote,
   Wrench,
+  X,
   type LucideIcon,
 } from 'lucide-react';
 import {
@@ -244,14 +245,26 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
             编码、转换、计算、开发者工具与站内服务。
           </p>
           <div className="tool-new-hero__search">
-            <input
-              type="text"
-              className="search-input"
-              placeholder="搜索工具或类别，例如：Base64、JSON、二维码…"
-              aria-label="搜索工具"
-              value={q}
-              onChange={(e) => setQ(e.target.value)}
-            />
+            <div className="search-clear-wrap">
+              <input
+                type="text"
+                className="search-input"
+                placeholder="搜索工具或类别，例如：Base64、JSON、二维码…"
+                aria-label="搜索工具"
+                value={q}
+                onChange={(e) => setQ(e.target.value)}
+              />
+              {q ? (
+                <button
+                  type="button"
+                  className="search-clear-icon search-clear-icon--solo"
+                  aria-label="清空搜索"
+                  onClick={() => setQ('')}
+                >
+                  <X size={15} strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              ) : null}
+            </div>
           </div>
           <div className="tool-new-hero__filters">
             {(

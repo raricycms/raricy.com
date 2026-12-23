@@ -13,6 +13,7 @@ import SiteScrollbar from './components/SiteScrollbar';
 import Scrollbars from './components/Scrollbars';
 import SmoothWheelScroll from './components/SmoothWheelScroll';
 import FrameBuster from './components/FrameBuster';
+import ConfirmDialogHost from './components/ConfirmDialogHost';
 import { getCurrentUser, isCoreUser } from '@/lib/auth';
 import { frameUrlFor } from '@/lib/frame-service';
 import { siteBaseUrl } from '@/lib/site-url';
@@ -105,6 +106,8 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         </FooterGate>
         {/* 被跨站 iframe 嵌入时弹出居中提示框（同站嵌入 / 正常访问不渲染） */}
         <FrameBuster />
+        {/* 全站统一确认弹窗宿主（替代原生 confirm） */}
+        <ConfirmDialogHost />
         {/* 顶栏交互脚本：主题旋转切换 / 用户下拉 / 移动端折叠 / toast */}
         <Script src="/static/js/core/base.js" strategy="afterInteractive" />
       </body>

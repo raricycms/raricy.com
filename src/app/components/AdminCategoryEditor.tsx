@@ -22,6 +22,7 @@ import { FolderOpen } from 'lucide-react';
 import AdminEmpty from './AdminEmpty';
 import AdminPageHeader from './AdminPageHeader';
 import AdminPick from './AdminPick';
+import { confirmDialog } from './confirm';
 
 export interface CategoryNode {
   id: number;
@@ -212,7 +213,13 @@ export default function AdminCategoryEditor({ initialCategories, initialParents 
       toast(`无法删除，该栏目下还有 ${c.child_count} 个子栏目`, 'error');
       return;
     }
-    if (!window.confirm(`确定删除栏目「${c.name}」？此操作不可撤销。`)) return;
+    const ok = await confirmDialog({
+      title: '删除栏目',
+      message: `确定删除栏目「${c.name}」？此操作不可撤销。`,
+      confirmText: '确认删除',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusy(true);
     try {
       const res = await fetch(`/api/admin/categories/${c.id}`, {

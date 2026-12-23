@@ -1,6 +1,10 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { Link2 } from 'lucide-react';
+import { confirmDialog } from '@/app/components/confirm';
+import EmptyState from '@/app/components/EmptyState';
+import RaricyLoader from '@/app/components/RaricyLoader';
 
 // 一条 = 一个应用（不是一条 token）。外部应用每次重新授权都会新签一条 90 天 token，
 // 按 token 展开会让同一个网站重复出现 N 行 —— 聚合口径见 src/lib/oauth.ts。
@@ -54,7 +58,13 @@ export default function OAuthConnectionsList({ onAlert }: Props) {
   // 免得重复授权过的用户以为只撤掉一条。
   const revoke = async (applicationId: string, name: string, tokenCount: number) => {
     const extra = tokenCount > 1 ? `（该应用名下有 ${tokenCount} 个有效令牌，将一并撤销）` : '';
-    if (!window.confirm(`确定解除与「${name}」的绑定吗？${extra}`)) return;
+    const ok = await confirmDialog({
+      title: '解除应用绑定',
+      message: `确定解除与「${name}」的绑定吗？${extra}`,
+      confirmText: '解除绑定',
+      tone: 'danger',
+    });
+    if (!ok) return;
     setBusyId(applicationId);
     try {
       const res = await fetch(`/api/oauth/connections/${encodeURIComponent(applicationId)}`, {
@@ -80,13 +90,16 @@ export default function OAuthConnectionsList({ onAlert }: Props) {
     );
   }
   if (conns === null) {
-    return <div style={{ color: 'var(--color-text-secondary)', padding: '12px 0' }}>加载中…</div>;
+    return <RaricyLoader size={36} variant="block" />;
   }
   if (conns.length === 0) {
     return (
-      <div style={{ color: 'var(--color-text-secondary)', padding: '12px 0' }}>
-        暂无已绑定的应用。当你在外部应用点击「绑定 raricy 账号」时会出现在此。
-      </div>
+      <EmptyState
+        variant="compact"
+        icon={Link2}
+        title="暂无已绑定的应用"
+        description="当你在外部应用点击「绑定 raricy 账号」时会出现在此。"
+      />
     );
   }
   return (
