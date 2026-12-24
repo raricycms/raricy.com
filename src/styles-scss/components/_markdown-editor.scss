@@ -12,8 +12,8 @@
 .md-editor {
   display: flex;
   flex-direction: column;
-  border-radius: 20px;
-  background: var(--color-background-page);
+  border-radius: v.$radius-field;
+  background: var(--color-background-content);
   // 圆角要真的裁掉里面那三层（工具条 / 编辑区 / 页脚）的直角。
   // ⚠️ 用 clip 而不是 hidden：hidden 仍是**可滚动容器** —— 打开 Components
   // 菜单时浏览器会把聚焦元素滚动进视野，把整个外壳横向滚 20px，左侧「格式」
@@ -48,7 +48,7 @@
   align-items: center;
   gap: 4px;
   padding: 8px;
-  background: var(--color-background-content);
+  background: var(--color-surface-tint);
   // 这条工具条是浮层宽度的**查询容器**：表情面板的宽度按它的内容盒收窄
   //（见 `.md-toolbar__menu--emoji` 的 `100cqw`）。窄屏上编辑区可能只有 ~190px
   // 内容宽，而面板挂在编辑区**外**会撑出去、被 `.md-editor` 的 `overflow: hidden`
@@ -246,8 +246,8 @@
   gap: 2px;
   min-width: 0;
   padding: 8px;
-  border-radius: 16px;
-  background: var(--color-background-page);
+  border-radius: v.$radius-large;
+  background: var(--color-background-content);
 }
 
 .md-toolbar__section--headings,
@@ -289,17 +289,17 @@
 }
 
 .md-toolbar__emoji-toggle {
-  padding: 2px 8px;
+  padding: 2px 10px;
   border: none;
-  border-radius: 6px;
+  border-radius: v.$radius-max;
   background: transparent;
   color: var(--color-brand-primary);
   font: inherit;
-  font-size: .72rem;
+  font-size: .75rem;
   cursor: pointer;
 
   &:hover {
-    background: var(--color-background-content);
+    background: var(--color-brand-secondary);
   }
 }
 
@@ -315,14 +315,14 @@
 .md-toolbar__emoji {
   padding: 4px 0;
   border: none;
-  border-radius: 6px;
+  border-radius: v.$radius-small;
   background: transparent;
   font-size: 18px;
   line-height: 1.2;
   cursor: pointer;
 
   &:hover {
-    background: var(--color-background-content);
+    background: var(--color-surface-tint);
   }
 }
 
@@ -514,7 +514,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 4px 8px;
-  background: var(--color-background-content);
+  background: var(--color-surface-tint);
 }
 
 .md-editor__preview-label {
@@ -555,7 +555,7 @@
   justify-content: space-between;
   gap: 8px;
   padding: 6px 10px;
-  background: var(--color-background-content);
+  background: var(--color-surface-tint);
 }
 
 .md-editor__count {
@@ -634,10 +634,10 @@
   align-items: center;
   gap: 4px;
   margin: 0 4px;
-  padding: 1px 6px;
-  border: 1px solid var(--color-border);
+  padding: 1px 8px;
+  border: none;
   border-radius: v.$radius-max;
-  background: var(--color-background-content);
+  background: var(--color-surface-tint);
   color: var(--color-text-secondary);
   font-size: .75rem;
   line-height: 1.6;
@@ -721,7 +721,7 @@
   display: flex;
   align-items: center;
   gap: 6px;
-  margin-top: var(--fd-space-3, 12px);
+  margin-top: v.$space-3;
 
   // 搜索框本身走 .form-control（站内唯一的输入框口径），这里只让它吃掉剩余宽度
   .form-control {
@@ -731,6 +731,8 @@
 }
 
 .md-res-refresh {
+  @include m.btn-secondary;
+  @include m.hit-target-44(-6px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -738,23 +740,14 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-
-  &:hover {
-    background: var(--color-background-content);
-    color: var(--color-brand-primary);
-  }
+  border-radius: 50%;
 }
 
 // 列表可滚，弹窗整体仍可滚（与 image-picker-scroll 同口径）
 .md-res-body {
   max-height: 46vh;
   overflow-y: auto;
-  margin-top: var(--fd-space-3, 12px);
+  margin-top: v.$space-3;
 }
 
 .md-res-list {
@@ -772,26 +765,27 @@
   gap: 10px;
   width: 100%;
   padding: 8px 10px;
-  border: 1px solid transparent;
-  border-radius: 10px;
-  background: var(--color-background-subtle);
+  border: none;
+  border-radius: v.$radius-large;
+  background: var(--color-background-content);
   color: var(--color-text-primary);
   font: inherit;
   text-align: left;
   cursor: pointer;
+  transition: background-color v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing;
 
   // 键盘高亮（↑ / ↓）与鼠标划过给**同一套外观**：「高亮 = 按 Enter 插那条」，
   // 两种指法结果一致，别让它们看起来像两回事。`.is-active` 由面板维护。
   &:hover:not(:disabled),
   &.is-active:not(:disabled) {
-    border-color: var(--color-brand-primary);
-    background: var(--color-background-content);
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
   }
 
   // 不可插入的那几条（私有收藏夹）：**留在列表里但点不动** —— 藏掉的话用户会
   // 以为自己的收藏夹丢了。灰掉 + 行内写清原因。
   &:disabled {
-    opacity: .55;
+    opacity: .45;
     cursor: not-allowed;
   }
 }
@@ -800,9 +794,9 @@
   flex: none;
   width: 40px;
   height: 40px;
-  border-radius: 6px;
+  border-radius: v.$radius-small;
   object-fit: contain;
-  background: var(--color-background-page);
+  background: var(--color-background-card);
 }
 
 .md-res-item__main {
@@ -881,7 +875,7 @@
 }
 
 .md-res-hint {
-  margin: var(--fd-space-3, 12px) 0 0;
+  margin: v.$space-3 0 0;
   color: var(--color-text-secondary);
   font-size: .78rem;
 }
@@ -952,8 +946,7 @@
     flex-direction: column;
     gap: 6px;
     padding: 6px 10px;
-    background: var(--color-background-subtle);
-    border-bottom: 1px solid var(--color-border);
+    background: var(--color-surface-tint);
   }
 
   .md-authoring__summary {
@@ -985,23 +978,14 @@
   }
 
   .md-authoring__toggle {
+    @include m.btn-tab;
     display: inline-flex;
     align-items: center;
     gap: 3px;
     margin-left: auto;
-    padding: 2px 6px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--color-text-secondary);
+    padding: 2px 10px;
     font: inherit;
     font-size: .75rem;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-background-content);
-      color: var(--color-brand-primary);
-    }
 
     svg {
       transition: transform v.$motion-duration v.$motion-easing;
@@ -1028,9 +1012,9 @@
     align-items: baseline;
     gap: 8px;
     width: 100%;
-    padding: 4px 6px;
+    padding: 5px 8px;
     border: none;
-    border-radius: 6px;
+    border-radius: v.$radius-large;
     background: transparent;
     color: var(--color-text-primary);
     font: inherit;
@@ -1040,7 +1024,7 @@
     cursor: pointer;
 
     &:hover {
-      background: var(--color-background-content);
+      background: var(--color-surface-tint);
     }
   }
 
@@ -1070,10 +1054,11 @@
   }
 
   .md-authoring__completions {
-    padding: 6px;
-    border: 1px solid var(--color-border);
-    border-radius: 10px;
-    background: var(--color-background-page);
+    padding: 8px;
+    border: none;
+    border-radius: v.$radius-field;
+    background: var(--color-background-card);
+    box-shadow: var(--shadow-card-brand);
   }
 
   .md-authoring__completions-head {
@@ -1096,6 +1081,7 @@
   }
 
   .md-authoring__close {
+    @include m.btn-secondary;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -1103,16 +1089,7 @@
     width: 28px;
     height: 28px;
     padding: 0;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-background-content);
-      color: var(--color-brand-primary);
-    }
+    border-radius: 50%;
   }
 
   .md-authoring__completion-list {
@@ -1124,24 +1101,15 @@
   }
 
   .md-authoring__completion {
+    @include m.btn-tab;
     display: flex;
     align-items: center;
     gap: 8px;
     width: 100%;
-    padding: 6px 8px;
-    border: none;
-    border-radius: 6px;
-    background: transparent;
-    color: var(--color-text-primary);
+    padding: 6px 10px;
     font: inherit;
     font-size: .8rem;
     text-align: left;
-    cursor: pointer;
-
-    &:hover {
-      background: var(--color-background-content);
-      color: var(--color-brand-primary);
-    }
   }
 
   .md-authoring__kind {
@@ -1223,7 +1191,7 @@
     min-height: 44px;
     padding: 8px 12px;
     border-radius: v.$radius-max;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
     color: var(--color-text-secondary);
     transition: box-shadow v.$feedback-duration v.$feedback-easing;
 
@@ -1259,8 +1227,8 @@
 
   .md-component-picker__group {
     padding: 8px;
-    border-radius: 16px;
-    background: var(--color-background-page);
+    border-radius: v.$radius-large;
+    background: var(--color-background-content);
 
     & + & {
       margin-top: 8px;
@@ -1283,7 +1251,7 @@
     width: 100%;
     min-height: 52px;
     padding: 10px;
-    border-radius: 12px;
+    border-radius: v.$radius-large;
     color: var(--color-text-primary);
     font: inherit;
     text-align: left;

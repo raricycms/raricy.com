@@ -126,6 +126,7 @@ a {
         margin: 2em 0 1em;
         font-weight: 600;
         color: var(--color-text-primary);
+        scroll-margin-top: 96px;
     }
     h1 {
         font-size: 1.8rem;
@@ -140,8 +141,8 @@ a {
     }
     pre {
         background: var(--color-background-content);
-        border-radius: 6px;
-        padding: 15px;
+        border-radius: v.$radius-field;
+        padding: 16px;
         overflow-x: auto;
         margin: 1.5em 0;
         code {
@@ -150,20 +151,19 @@ a {
         }
     }
     code {
-        background: var(--color-background-content);
+        background: var(--color-surface-tint);
         padding: 2px 6px;
-        border-radius: 3px;
+        border-radius: v.$radius-small;
         font-size: 0.9em;
     }
     a {
         color: var(--color-brand-primary);
         text-decoration: none;
-        border-bottom: 1px solid transparent;
-        transition: border-bottom v.$feedback-duration v.$feedback-easing;
+        text-underline-offset: 0.18em;
+        text-decoration-thickness: 1px;
         &:hover {
             color: var(--color-brand-primary);
-            border-bottom: 1px solid var(--color-brand-primary);
-            text-decoration: none;
+            text-decoration: underline;
         }
     }
     blockquote {
@@ -227,7 +227,7 @@ a {
 .blog-content-container img {
     max-width: 100%;
     height: auto;
-    border-radius: 6px;
+    border-radius: v.$radius-large;
     margin: 1.5em 0;
     /* 原先这里有一条写死的黑阴影（0 2px 8px rgba(0,0,0,.1)）给图片压出「浮起感」——
        全站已无任何黑色阴影，去掉。图片靠圆角与上下外边距与正文分开。 */
@@ -296,8 +296,8 @@ a {
 .blog-content-container .highlight {
     background: var(--color-background-content);
     /* border: 1px solid #e9ecef; */
-    border-radius: 15px;
-    padding: 15px;
+    border-radius: v.$radius-field;
+    padding: 16px;
     overflow-x: auto;
     margin: 1.5em 0;
     position: relative;
@@ -322,9 +322,9 @@ a {
 
 /* 行内代码样式 */
 .blog-content-container code:not(.highlight code) {
-    background: var(--color-background-content);
+    background: var(--color-surface-tint);
     padding: 2px 6px;
-    border-radius: 5px;
+    border-radius: v.$radius-small;
     font-size: 0.9em;
     font-family: var(--font-mono);
     color: var(--color-text-primary);
@@ -332,30 +332,23 @@ a {
 
 
 
-/* 代码复制按钮样式优化 */
+/* 代码复制按钮样式（遵循 btn-secondary 三态，28px 高 + 距边 6px 与 20px 代码块精确同心） */
 .copy-btn {
+    @include m.btn-secondary($pointer-hover-only: true);
+    @include m.hit-target-44(-8px);
     position: absolute;
-    top: 10px;
-    right: 10px;
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-    border: none;
-    padding: 5px 10px;
-    border-radius: 999px;
-    font-size: 0.9rem;
-    font-weight: bold;
-    cursor: pointer;
-    /* opacity: 0.8; */
-    transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing, opacity v.$feedback-duration v.$feedback-easing;
+    top: 6px;
+    right: 6px;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 28px;
+    padding: 0 11px;
+    font-size: 0.78rem;
+    font-weight: 500;
     font-family: var(--font-body);
     z-index: 10;
     user-select: none;
-    backdrop-filter: blur(10px);
-    &:hover {
-        opacity: 1;
-        background: var(--color-brand-primary);
-        color: #fff;
-    }
     &:disabled {
         cursor: not-allowed;
     }
@@ -474,8 +467,8 @@ a {
     height: 48px;
     border-radius: 24px;
     background: var(--color-background-content);
-    // 收起方向用收起节奏；展开方向在 .is-open 里换成展开节奏。
-    transition: grid-template-columns v.$motion-duration v.$motion-easing;
+    // 收起方向用收起节奏；展开方向在 .is-open 里换成展开节奏，同步浮起为 L1 + 品牌蓝光晕。
+    transition: grid-template-columns v.$motion-duration v.$motion-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
 
     &__toggle {
         @include m.btn-secondary;
@@ -506,7 +499,9 @@ a {
 
     &.is-open {
         grid-template-columns: 48px 1fr;
-        transition: grid-template-columns v.$motion-duration v.$motion-easing;
+        background: var(--color-background-card);
+        box-shadow: var(--shadow-card-brand);
+        transition: grid-template-columns v.$motion-duration v.$motion-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
 
         .manage-control__panel {
             visibility: visible;
@@ -720,6 +715,7 @@ a {
     .read-card {
         margin-bottom: 32px;
         padding: 28px 20px;
+        border-radius: v.$radius-field;
     }
 
     .read-hero {
@@ -737,6 +733,7 @@ a {
     .blog-content-container {
         padding: 25px 20px;
         margin: 20px auto 40px;
+        border-radius: v.$radius-field;
         font-size: 1.1rem;
         line-height: 1.8;
     }

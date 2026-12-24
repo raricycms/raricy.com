@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { renderDocMarkdown } from '@/lib/docs-service';
 import { ArrowLeft } from 'lucide-react';
+import { ProseHtml } from './ProseCodeCopy';
 
 // Markdown 指南页面的共享外壳：从 docs/guide/ 读取仓库内可信文档，服务端渲染为
 // HTML（fenced code + tables），并统一排版样式。六个页面（cattca / 云剪贴板 /
@@ -49,28 +50,15 @@ export function GuideShell({
       <Link href={backHref} className="guide__back">
         <ArrowLeft aria-hidden="true" /> {backLabel}
       </Link>
-      <div className="guide__content" dangerouslySetInnerHTML={{ __html: children }} />
+      <ProseHtml as="div" className="guide__content" html={children} />
     </div>
   );
 }
 
-// 工具页导航区里的「使用指南」入口小胶囊（样式对齐 cattca 编辑器的语法指南入口）。
+// 工具页导航区里的「使用指南」入口小胶囊（无边框 btn-tab 胶囊）
 export function GuidePill({ href, label = '使用指南' }: { href: string; label?: string }) {
   return (
-    <Link
-      href={href}
-      style={{
-        fontSize: '0.8125rem',
-        color: 'var(--color-brand-primary)',
-        textDecoration: 'none',
-        whiteSpace: 'nowrap',
-        padding: '0.25rem 0.5rem',
-        border: '1px solid var(--color-border)',
-        borderRadius: '0.25rem',
-        transition: 'all 0.2s ease',
-        alignSelf: 'center',
-      }}
-    >
+    <Link href={href} className="guide-pill">
       {label}
     </Link>
   );

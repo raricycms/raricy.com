@@ -42,6 +42,7 @@
     margin: 0.7em 0 0.35em;
     font-weight: 700;
     line-height: 1.35;
+    scroll-margin-top: 96px;
   }
   .#{$cls} h1 {
     font-size: 1.35em;
@@ -80,20 +81,33 @@
     border-left: 3px solid var(--color-border);
     color: var(--color-text-secondary);
   }
+  .#{$cls} a:not(.rich-user-ref) {
+    color: var(--color-brand-primary);
+    text-decoration: none;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+
+    &:hover {
+      text-decoration: underline;
+    }
+  }
   .#{$cls} code {
-    padding: 1px 4px;
-    border-radius: 4px;
-    background: var(--color-background-subtle);
+    padding: 1px 5px;
+    border-radius: v.$radius-small;
+    background: var(--color-surface-tint);
     font-family: var(--font-mono);
     font-size: 0.86em;
     word-break: break-all;
   }
   .#{$cls} pre {
     margin: 0 0 0.5em;
-    padding: 8px 10px;
-    border-radius: 8px;
-    background: var(--color-background-subtle);
+    padding: 12px 16px;
+    border-radius: v.$radius-field;
+    background: var(--color-background-content);
     overflow-x: auto;
+  }
+  .#{$cls} .prose-code-wrap {
+    margin: 0 0 0.5em;
   }
   .#{$cls} pre code {
     padding: 0;
@@ -127,8 +141,8 @@
     max-width: min(260px, 100%);
     max-height: 320px;
     margin: 0.4em 0;
-    border: 1px solid var(--color-text-primary);
-    border-radius: 8px;
+    border: none;
+    border-radius: v.$radius-large;
     cursor: zoom-in;
     background: var(--color-background-content);
   }
@@ -206,8 +220,7 @@
     // 讨论气泡与楼中楼都窄，480px 是「够放控件、又不至于在宽正文里拉成一条」的折中
     max-width: 480px;
     margin: 0.4em 0;
-    // 与图床图一致的圆角语言（8px 是正文内嵌块那一档）
-    border-radius: 8px;
+    border-radius: v.$radius-large;
   }
 
   // 用户名片（正文里的 `[@用户/<用户名>]`，见 src/lib/user-refs.ts）。
@@ -227,10 +240,10 @@
     // 只有左右外边距，**上下为 0**：内联块的上下外边距会撑开行盒（行高 1.55em 只有
     // 22.8px，而名片算上内边距与描边已略高于它），加了只会把行距顶开。
     margin: 0 0.15em;
-    padding: 0.05em 0.4em 0.05em 0.2em;
-    border: 1px solid var(--color-border);
+    padding: 0.05em 0.45em 0.05em 0.2em;
+    border: none;
     border-radius: v.$radius-max;
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
     // 链接加固会给所有 <a> 补上 .chat-msg__link / .comment-link —— 那套是给正文里的
     // 文字链接用的（下划线 + 品牌色）。名片是枚胶囊，把这三点按回自己的口径。
     color: var(--color-text-primary);

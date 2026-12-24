@@ -30,8 +30,9 @@
        6% 用于四层嵌套回复框、跨层行内 <code>、表格行悬停；10% 用于单复选未选中静默底。 */
     --color-surface-tint: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
     --color-control-idle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-    /* 未读通知卡底色：废除旧泛黄 #fffdf0，浅色回到纯净 L1（未读信号由发光品牌蓝点承担）。 */
-    --color-background-card-unread: #FFFFFF;
+    /* 未读通知卡底色：废除旧泛黄 #fffdf0，深浅统一为「标准 L1 + 清透品牌蓝微染」，
+       使工具条与已读卡保持标准 L1、未读卡在 L1 之上统一带一缕清透品牌蓝，深浅相对关系 100% 同构。 */
+    --color-background-card-unread: color-mix(in srgb, var(--color-background-card) 94%, var(--color-brand-primary) 6%);
     --color-background-highlight: #eef2ff;
     --color-border: #E2E8F0;
     --color-text-primary: #0f172a;
@@ -139,7 +140,7 @@
     --color-background-subtle: var(--color-background-content);
     --color-surface-tint: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
     --color-control-idle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
-    --color-background-card-unread: #1B222C;
+    --color-background-card-unread: color-mix(in srgb, var(--color-background-card) 91%, var(--color-brand-primary) 9%);
     --color-background-highlight: #1a2040;
     --color-border: #334155;
     --color-text-primary: #f1f5f9;

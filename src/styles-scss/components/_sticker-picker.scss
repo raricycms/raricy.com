@@ -10,13 +10,15 @@
 // 所以这里既不遮罩、也不居中，就是输入区下面的一块。
 // ─────────────────────────────────────────────────────────────────────────────
 
+@use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
+
 .sticker-picker {
-  margin-top: 6px;
-  border-radius: 10px;
-  background: var(--color-background-content);
+  margin-top: 8px;
+  border-radius: v.$radius-field;
+  background: var(--color-background-card);
   overflow: hidden;
-  // 贴边浮层：去掉描边后它与下方的输入区就没有任何边界了，会糊成一片，
-  // 故补一层品牌蓝光晕把它从底上「抬起来」——这是全站浮层的统一手法。
+  // 贴边浮层统一语言：20px 圆角 + L1 卡底 + 品牌蓝抬起光 + 零分割线 + btn-tab 胶囊选项。
   box-shadow: var(--shadow-card-brand);
 }
 
@@ -31,16 +33,17 @@
   // 与图床选择器同款：auto-fill 让窄屏自动降列数，不写媒体查询
   grid-template-columns: repeat(auto-fill, minmax(52px, 1fr));
   gap: 4px;
-  padding: 8px;
+  padding: 6px 8px 8px;
 }
 
 .sticker-picker__item {
   padding: 4px;
   border: none;
-  border-radius: 8px;
+  border-radius: v.$radius-large;
   background: transparent;
   cursor: pointer;
   aspect-ratio: 1 / 1;
+  transition: background-color v.$feedback-duration v.$feedback-easing;
 
   img {
     width: 100%;
@@ -51,43 +54,27 @@
   }
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 }
 
-// 合集条在**网格上面**（先选合集、再挑表情）—— 所以分隔线是 border-bottom，
-// 不是早期那版贴在面板底部的 border-top。DOM 里的次序由 StickerPicker 决定，
-// 这里只管线画在哪一侧。
+// 合集条在**网格上面**（先选合集、再挑表情）—— 零分割线，靠内距留白与胶囊区分层级。
 .sticker-picker__tabs {
   display: flex;
-  gap: 2px;
-  padding: 4px 6px;
-  border-bottom: 1px solid var(--color-border);
+  gap: 4px;
+  padding: 8px 8px 4px;
   overflow-x: auto;
 }
 
 .sticker-picker__tab {
+  @include m.btn-tab;
   flex: none;
   max-width: 120px;
-  padding: 4px 10px;
-  border: none;
-  border-radius: 6px;
-  background: transparent;
-  color: var(--color-text-secondary);
+  padding: 5px 12px;
   font-size: 0.8rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
-  cursor: pointer;
-
-  &:hover {
-    color: var(--color-text-primary);
-  }
-
-  &.is-active {
-    background: var(--color-background-subtle);
-    color: var(--color-text-primary);
-  }
 }
 
 .sticker-picker__state {

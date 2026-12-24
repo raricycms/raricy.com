@@ -25,7 +25,7 @@ export const editorTheme = EditorView.theme({
   '&': {
     fontSize: '0.95rem',
     color: 'var(--color-text-primary)',
-    backgroundColor: 'var(--color-background-page)',
+    backgroundColor: 'var(--color-background-content)',
   },
   '&.cm-focused': { outline: 'none' },
   '.cm-scroller': {
@@ -46,18 +46,18 @@ export const editorTheme = EditorView.theme({
   // `.cm-activeLine*`、`.cm-matchingBracket` 几条选择器**当前不会命中**，留着是给以后接上
   // 这些扩展时不用再翻一遍主题 —— 不是「已经生效的样式」，别拿它们当现状依据（R3-121）。
   '.cm-gutters': {
-    backgroundColor: 'var(--color-background-subtle)',
+    backgroundColor: 'var(--color-surface-tint)',
     color: 'var(--color-text-secondary)',
     border: 'none',
   },
-  '.cm-activeLine': { backgroundColor: 'var(--color-background-subtle)' },
-  '.cm-activeLineGutter': { backgroundColor: 'var(--color-background-subtle)' },
+  '.cm-activeLine': { backgroundColor: 'var(--color-surface-tint)' },
+  '.cm-activeLineGutter': { backgroundColor: 'var(--color-surface-tint)' },
   '&.cm-focused .cm-cursor': { borderLeftColor: 'var(--color-brand-primary)' },
   '&.cm-focused .cm-selectionBackground, .cm-selectionBackground': {
-    backgroundColor: 'color-mix(in srgb, var(--color-brand-primary) 40%, var(--color-background-page))',
+    backgroundColor: 'color-mix(in srgb, var(--color-brand-primary) 24%, transparent)',
   },
   '.cm-content ::selection, .cm-content::selection': {
-    backgroundColor: 'color-mix(in srgb, var(--color-brand-primary) 40%, var(--color-background-page))',
+    backgroundColor: 'color-mix(in srgb, var(--color-brand-primary) 24%, transparent)',
     // 选中时统一文字色，避免标题 / 链接的蓝字融进蓝色选区。
     color: 'var(--color-text-primary)',
   },

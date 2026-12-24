@@ -2,6 +2,7 @@
 // 正文外壳保留共有宽度，站点配色、排版和组件表面只作用于默认主题。
 
 @use '../../abstracts/variables' as v;
+@use '../../abstracts/mixins' as m;
 @use 'reactive-md-controls' as controls;
 @use 'reactive-md-presentation' as presentation;
 
@@ -90,6 +91,7 @@
     line-height: 1.4;
     letter-spacing: normal;
     color: var(--color-text-primary);
+    scroll-margin-top: 96px;
   }
 
   h1 {
@@ -124,12 +126,12 @@
   a {
     color: var(--color-brand-primary);
     text-decoration: none;
-    border-bottom: 1px solid transparent;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
 
     &:hover {
       color: var(--color-brand-primary);
-      border-bottom-color: currentColor;
-      text-decoration: none;
+      text-decoration: underline;
     }
   }
 
@@ -184,7 +186,7 @@
     max-width: 100%;
     height: auto;
     margin: 1.5em 0;
-    border-radius: 6px;
+    border-radius: v.$radius-large;
   }
 
   // 音频控件不随容器收缩：只加 max-width，别写成 width: 100%（会拉成一整条）。
@@ -196,8 +198,8 @@
 
   .md-inline-code {
     padding: 2px 6px;
-    border-radius: 3px;
-    background: var(--color-background-content);
+    border-radius: v.$radius-small;
+    background: var(--color-surface-tint);
     color: var(--color-text-primary);
     font-size: 0.9em;
   }
@@ -217,33 +219,49 @@
     border-radius: v.$radius-field;
   }
 
-  // 语言栏和代码共享一块底色，单行也保持紧凑。
+  // 语言栏和代码共享一块纯净 L2 纸面，外圆角 20px ($radius-field)；
+  // 右上角复制钮遵循标准 btn-secondary（常态透明零补丁），28px 高 + 顶/右 6px = 20px 精确同心。
   .md-code-block {
     min-inline-size: 0;
     max-inline-size: 100%;
     border: 0;
     border-radius: v.$radius-field;
     background: var(--code-bg);
+    overflow: hidden;
   }
 
   .md-code-block-toolbar {
-    min-block-size: 36px;
-    padding-inline: v.$space-4 v.$space-2;
+    display: flex;
+    align-items: center;
+    min-block-size: 40px;
+    padding: 6px 6px 6px 16px;
     border: 0;
-    background: var(--code-bg-deep);
+    background: transparent;
   }
 
   .md-code-block-copy {
-    min-block-size: 32px;
+    @include m.btn-secondary($pointer-hover-only: true);
+    @include m.hit-target-44(-8px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    height: 28px;
+    min-block-size: 28px;
+    padding: 0 11px;
     border-radius: v.$radius-max;
+    font-size: 0.78rem;
+    font-weight: 500;
+    line-height: 1;
+
+    &[data-copy-state='success'] {
+      background-color: var(--color-success-secondary);
+      color: var(--color-success-primary);
+    }
 
     &:focus-visible {
       outline: 2px solid var(--focus);
       outline-offset: -2px;
-    }
-
-    @media (pointer: coarse) {
-      min-block-size: 44px;
     }
   }
 
@@ -267,7 +285,7 @@
   // 博客正文的 pre 外边距不能重复计入围栏代码块内部。
   .md-code-block > pre.md-code {
     margin: 0;
-    padding: v.$space-3 v.$space-4;
+    padding: 4px v.$space-4 v.$space-4;
     border: 0;
     border-radius: 0;
     background: transparent;
@@ -322,9 +340,9 @@
 // 暗色下让原生控件（复选框 / 滚动条）也跟随站点主题。
 [data-theme='dark'] .reactive-document .md-document[data-rmd-theme='default'] {
   color-scheme: dark;
-  --code-bg: #0f172a;
-  --code-bg-deep: #0b1220;
-  --code-ink: #dce6ff;
+  --code-bg: var(--color-background-content);
+  --code-bg-deep: var(--color-surface-tint);
+  --code-ink: var(--color-text-primary);
 
   .md-code-block {
     --md-code-token-comment: #93a4bd;
@@ -360,7 +378,7 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  border-radius: 6px;
+  border-radius: v.$radius-large;
 }
 
 // 历史 data 位图：真实字节由宿主组件渲染（上游图片闸门不接受 data:）。
@@ -369,7 +387,7 @@
   width: auto;
   height: auto;
   max-width: 100%;
-  border-radius: 12px;
+  border-radius: v.$radius-large;
 }
 
 .site-embed__status {

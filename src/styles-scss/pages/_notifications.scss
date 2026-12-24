@@ -2,529 +2,982 @@
 @use '../abstracts/mixins' as m;
 
 body {
-    background: var(--color-background-page);
-    color: var(--color-text-primary);
+  background: var(--color-background-page);
+  color: var(--color-text-primary);
 }
 
 /* 9 个页面（通知 / 条款 / 隐私 / 联系 / 注册资格 / fish 五页）在用的外层包裹。
    ⚠️ **不要把它换成 .container**：本文件里的 .legal-card 等卡片都写成
    `.content-wrapper .xxx`（0-2-0）的后代选择器，JSX 一换类名，那些卡片
-   会静默变成无样式的裸 div —— 而 e2e 断言的是类名与条目数，不会报错。
-   所以做法是**把宽度定义改成和 .container 一样**，类名留在原处。 */
+   会静默变成无样式的裸 div。 */
 .content-wrapper {
-    width: 100%;
-    margin-left: auto;
-    margin-right: auto;
-    @include m.container-padding;
-    @include m.site-width-ladder;
-    /* 页面最后一块内容与页脚之间的留白。内容长短都会把页脚顶到文档末尾，
-       没有这层下内距时，末块（分页 / 「最近结清」/ 返回按钮）会直接贴住页脚。
-       与 .fish-page 的下内距同档（docs/frontend-styles.md §4.2：分页与页脚之间保留足够空间）。 */
-    padding-bottom: $space-8;
+  width: 100%;
+  margin-left: auto;
+  margin-right: auto;
+  @include m.container-padding;
+  @include m.site-width-ladder;
+  padding-bottom: $space-8;
 }
 
 .page-title {
-    font-size: 1.8rem;
-    font-weight: 600;
-    margin-bottom: 1rem;
-    text-align: center;
+  font-size: 1.8rem;
+  font-weight: 700;
+  margin-bottom: 1rem;
+  text-align: center;
 }
 
 // 法律 / 协议页正文卡片（terms / privacy 页用，对齐博客详情卡片观感）
 .content-wrapper .legal-card {
-    background: var(--color-background-card);
-    border-radius: 20px;
-    padding: 2rem 2.5rem;
-    /* 常态不投影：全站卡片改用卡片色深浅划分层级（本卡不可点，不加 hover 光晕） */
-    font-size: 1.05rem;
-    line-height: 1.9;
-    color: var(--color-text-primary);
+  background: var(--color-background-card);
+  border-radius: $radius-card;
+  padding: 2rem 2.5rem;
+  font-size: 1.05rem;
+  line-height: 1.9;
+  color: var(--color-text-primary);
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+    padding: 1.5rem;
+  }
 }
 .content-wrapper .legal-card p {
-    margin-bottom: 1.2em;
-    text-align: justify;
+  margin-bottom: 1.2em;
+  text-align: justify;
 }
 .content-wrapper .legal-card h2 {
-    font-size: 1.35rem;
-    font-weight: 600;
-    margin: 2em 0 1em;
-    padding-top: 1.2em;
-    border-top: 1px solid var(--color-border);
+  font-size: 1.35rem;
+  font-weight: 600;
+  margin: 2em 0 1em;
+  padding-top: 1.2em;
+  border-top: 1px solid var(--color-border);
+  scroll-margin-top: 96px;
 }
 .content-wrapper .legal-card h2:first-of-type {
-    margin-top: 0;
-    padding-top: 0;
-    border-top: none;
+  margin-top: 0;
+  padding-top: 0;
+  border-top: none;
 }
 .content-wrapper .legal-card h3 {
-    font-size: 1.15rem;
-    font-weight: 600;
-    margin: 1.5em 0 0.6em;
-    color: var(--color-text-primary);
+  font-size: 1.15rem;
+  font-weight: 600;
+  margin: 1.5em 0 0.6em;
+  color: var(--color-text-primary);
+  scroll-margin-top: 96px;
 }
 .content-wrapper .legal-card ul {
-    margin: 0 0 1.2em 1.4em;
-    padding: 0;
+  margin: 0 0 1.2em 1.4em;
+  padding: 0;
 }
 .content-wrapper .legal-card li {
-    margin-bottom: 0.5em;
+  margin-bottom: 0.5em;
 }
 .content-wrapper .legal-card a {
-    color: var(--color-brand-primary);
+  color: var(--color-brand-primary);
+  text-decoration: none;
+  text-underline-offset: 0.18em;
+  text-decoration-thickness: 1px;
 }
 .content-wrapper .legal-card a:hover {
-    text-decoration: underline;
+  text-decoration: underline;
 }
 
-/* ── 通知列表 ────────────────────────────────────────────────────────────────
-   2026-10 重做。旧版把「action / 未读徽标 / 时间 / 用户名 / 两个彩色胶囊按钮」
-   全塞进同一行、同一个字号，时间与身份没有层级；「查看博客 →」是一条裸文字链，
-   与站内三档按钮体系无关；两条批量操作也只是两段并排的裸文字。现在：
+/* ═══════════════════════════════════════════════════════════════════════════
+   通知中心（DESIGN.md §6.6 · 对齐博客主页视觉锚点 & docs/notifications-redesign-demo.html）
+   ═══════════════════════════════════════════════════════════════════════════ */
 
-   1. **层级**：类型（小号、次要色）→ 正文（主字号、主色）→ 身份与时间（更小、
-      次要色）。时间只露时分，日期交给「今天 / 昨天 / 10月18日」分组标题。
-   2. **按钮**：去程入口走 btn-primary 档（品牌淡底胶囊），标记已读 / 删除走
-      站内既有的「无底色图标钮」；批量操作走 btn-secondary 档。
-   3. **分组**：同一天的通知收在同一个 .notification-day 下，滚动时始终看得到
-      「这是哪一天」。
+// 840px 正文列宽（加上左右各 16px container-padding = 872px）
+// 深浅 100% 同构的相对关系：
+//   页底 L0  →  工具条 & 已读卡（标准 L1）  →  未读卡（L1 混清透品牌蓝）
+//   3 层叠纸统一沿 L1 → L2 方向逐层递进（严守 0 常态阴影）。
+.content-wrapper.notifications-page {
+  --nsheet-2-bg: #EDF1F7;
+  --nsheet-3-bg: #E0E7F1;
+  max-width: 872px;
+  padding-top: 24px;
+  padding-bottom: 64px;
 
-   卡片本身不可点（内部有链接与按钮），所以按全站口径**不做 hover 光晕**。 */
+  .page-header {
+    margin-bottom: 14px;
+    padding-inline: 4px;
+  }
 
-.notifications-page .page-title {
-    /* 副标题（共 N 条 · M 条未读）紧跟标题，标题的下距收一点 */
-    margin-bottom: 0.4rem;
-}
-
-/* 计数摘要。数字单独包 .numeric（等宽 + 主色），文字保持次要色 —— 这一行回答
-   「有多少」，不抢列表的视线。 */
-.notifications-summary {
-    margin: 0 0 1.1rem;
-    text-align: center;
-    font-size: 0.88rem;
-    color: var(--color-text-secondary);
-
-    .numeric {
-        color: var(--color-text-primary);
-        font-weight: 600;
-    }
-}
-
-/* 筛选 + 批量操作。筛选在左（切页档），批量在右（次级档）；窄屏整行换行。 */
-.notifications-toolbar {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.75rem;
-    margin-bottom: 1.25rem;
-}
-
-.notifications-filters {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.35rem;
-}
-
-.notifications-filter {
-    @include m.btn-tab;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    padding: 0.45rem 0.9rem;
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-
-.notifications-filter__count {
-    font-size: 0.75rem;
-    opacity: 0.75;
-}
-
-.notifications-bulk {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.3rem;
-    margin-left: auto;
-}
-
-/* 批量操作只用次级档的表面（见 docs/frontend-styles.md §5.1），只收尺寸。
-   「删除已读」空闲就带警示色 —— 破坏性操作不能等 hover 才说。 */
-.notifications-bulk__btn {
-    @include m.btn-secondary;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    padding: 0.45rem 0.8rem;
-    font-size: 0.82rem;
-    font-family: inherit;
-}
-
-.notifications-bulk__btn--danger {
-    color: var(--color-warning-primary);
-
-    &:hover:not(:disabled) {
-        background-color: var(--color-warning-secondary);
-        color: var(--color-warning-primary);
-    }
-
-    &:active:not(:disabled) {
-        background-color: var(--color-warning-primary);
-        color: #fff;
-    }
-}
-
-/* ── 按天分组 ───────────────────────────────────────────────────────────────
-   日期标题是小号次要色文字 + 字重，**没有贯通分隔线**（§3.6：容器不加装饰轮廓，
-   层级由字号 / 字重 / 留白建立）。不用吸顶：本页没有固定工具条，吸顶会让分组标题
-   在翻页后停在半空，反而像列表没滚完。 */
-
-.notifications-list {
-    display: block;
-}
-
-.notification-day {
-    margin-bottom: 1.4rem;
-}
-
-.notification-day:last-child {
+  .page-header__title {
+    font-size: 1.75rem;
+    font-weight: 700;
+    line-height: 1.25;
+    text-align: left;
     margin-bottom: 0;
+  }
 }
 
-.notification-day__label {
-    margin: 0 0 0.6rem;
-    padding: 0 0.25rem;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--color-text-secondary);
+[data-theme='dark'] .content-wrapper.notifications-page {
+  --nsheet-2-bg: #20252C;
+  --nsheet-3-bg: #282F38;
 }
 
-.notification-day__list {
-    display: block;
+.notifications-sticky-sentinel {
+  height: 1px;
+  margin-top: -1px;
+  pointer-events: none;
 }
 
-/* ── 通知卡 ──────────────────────────────────────────────────────────────────
-   结构：类型图标 | 正文列（眉标 / 正文 / 页脚）。
-   0-2-0 的作用域锚定在 .notifications-page 上 —— 页面根节点上有它，
-   别把它从 page.tsx 里去掉，否则整组规则会静默失效。 */
-.notifications-page .notification-card {
-    display: grid;
-    grid-template-columns: 38px minmax(0, 1fr);
-    gap: 0.85rem;
-    background: var(--color-background-card);
-    border-radius: $radius-card;
-    padding: 1rem 1.25rem;
-    margin-bottom: 12px;
-    border: none;
-    box-shadow: none;
-    transition: background-color $feedback-duration $feedback-easing;
-}
+/* 吸顶外壳：本身无背景色，专职承担 sticky 定位与底部渐隐蒙版（::before, z:0）；
+   真正的 L1 白胶囊 .notifications-toolbar 位于 z:1，稳居蒙版之上不被遮挡。 */
+.notifications-toolbar-wrap {
+  position: sticky;
+  top: calc(var(--navbar-height) + 12px);
+  z-index: $z-sticky;
+  margin-bottom: 34px;
 
-.notifications-page .notification-card:last-child {
-    margin-bottom: 0;
-}
+  &::before {
+    content: '';
+    position: absolute;
+    z-index: 0;
+    pointer-events: none;
+    top: -14px;
+    bottom: -36px;
+    left: -16px;
+    right: -16px;
+    background: var(--color-background-page);
+    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.96) 56%, transparent 100%);
+    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.96) 56%, transparent 100%);
+    opacity: 0;
+    transition: opacity $feedback-duration $feedback-easing;
+  }
 
-/* 未读：整卡淡底（不用左侧竖条 —— 它与 30px 圆角是两种形状语言，而且卡里
-   本来就有一个「未读」徽标，竖条是把同一句话说第二遍）。 */
-.notifications-page .notification-card.unread {
-    background: var(--color-background-card-unread);
-}
-
-/* 类型图标：36–38px 的圆形淡色底座（docs/frontend-styles.md §3.3；头像才是 8% 方角），
-   色相按通知类别分开。底色一律走同色系 -soft，
-   明暗主题跟着令牌切换。认不出的 action 落到 --default（中性色）。 */
-.notification-type {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 38px;
-    height: 38px;
-    border-radius: 50%;
-}
-
-.notification-type--like {
-    background: var(--color-warning-secondary);
-    color: var(--color-warning-primary);
-}
-
-.notification-type--comment {
-    background: var(--color-accent-blue-soft);
-    color: var(--color-accent-blue);
-}
-
-.notification-type--mention {
-    background: var(--color-accent-violet-soft);
-    color: var(--color-accent-violet);
-}
-
-.notification-type--feed {
-    background: var(--color-accent-amber-soft);
-    color: var(--color-accent-amber);
-}
-
-.notification-type--appeal {
-    background: var(--color-accent-cyan-soft);
-    color: var(--color-accent-cyan);
-}
-
-.notification-type--warning {
-    background: var(--color-warning-secondary);
-    color: var(--color-warning-primary);
-}
-
-.notification-type--system {
-    background: var(--color-background-content);
-    color: var(--color-text-secondary);
-}
-
-.notification-type--default {
-    background: var(--color-background-subtle);
-    color: var(--color-text-secondary);
-}
-
-.notification-body {
-    display: flex;
-    flex-direction: column;
-    gap: 0.3rem;
-    min-width: 0;
-}
-
-/* 眉标行：类型 + 未读徽标（左） / 时间（右）。 */
-.notification-head {
-    display: flex;
-    align-items: center;
-    gap: 0.5rem;
-    min-width: 0;
-}
-
-.notification-action {
-    overflow: hidden;
-    font-size: 0.78rem;
-    font-weight: 600;
-    color: var(--color-text-secondary);
-    text-overflow: ellipsis;
-    white-space: nowrap;
-    letter-spacing: 0.01em;
-}
-
-.notification-unread-badge {
-    flex: none;
-    padding: 1px 7px;
-    border-radius: 999px;
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-    font-size: 0.68rem;
-    font-weight: 600;
-}
-
-.notification-time {
-    flex: none;
-    margin-left: auto;
-    color: var(--color-text-secondary);
-    font-size: 0.75rem;
-}
-
-/* 正文：这张卡最该被读到的一行。 */
-.notification-content {
-    margin: 0;
-    color: var(--color-text-primary);
-    font-size: 0.95rem;
-    line-height: 1.6;
-    overflow-wrap: break-word;
-}
-
-/* 页脚：谁（头像 + 用户名） / 能做什么（去程 + 两个图标钮）。 */
-.notification-foot {
-    display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.6rem;
-    margin-top: 0.15rem;
-}
-
-.notification-actor {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.35rem;
-    min-width: 0;
-    color: var(--color-text-secondary);
-    font-size: 0.8rem;
-    text-decoration: none;
-}
-
-/* 头像尺寸由这里给（.avatar 盒子刻意不设宽高，见 Avatar.tsx / §4.1）。 */
-.notification-actor__avatar {
-    flex: none;
-    width: 20px;
-    height: 20px;
-}
-
-.notification-actor__name {
-    max-width: 20ch;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-a.notification-actor:hover {
-    color: var(--color-brand-primary);
-}
-
-/* 系统通知没有真实用户，用一枚同尺寸的铃铛占位，页脚不会因此左右跳动。 */
-.notification-actor__glyph {
-    display: grid;
-    place-items: center;
-    flex: none;
-    width: 20px;
-    height: 20px;
-    border-radius: 50%;
-    background: var(--color-background-content);
-    color: var(--color-text-secondary);
-}
-
-.notification-actions {
-    display: flex;
-    align-items: center;
-    gap: 0.35rem;
-    margin-left: auto;
-}
-
-/* 去程入口 = 站内最高级按钮档（品牌淡底胶囊），尺寸收小以配合列表密度。 */
-.notification-open {
-    @include m.btn-primary;
-    display: inline-flex;
-    align-items: center;
-    gap: 0.25rem;
-    padding: 0.3rem 0.7rem;
-    font-size: 0.78rem;
-    text-decoration: none;
-    white-space: nowrap;
-}
-
-/* 标记已读 / 删除 = 站内既有的「无底色图标钮」那一款（30px 见方、8px 圆角，
-   见 docs/frontend-styles.md §5.1）。 */
-.notification-action-btn {
-    display: grid;
-    place-items: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border: none;
-    border-radius: 8px;
-    background: transparent;
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
-
-    &:hover:not(:disabled) {
-        background: var(--color-brand-secondary);
-        color: var(--color-brand-primary);
-    }
-
-    &:focus-visible {
-        outline: 2px solid var(--color-brand-primary);
-        outline-offset: 2px;
-    }
-
-    &:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-    }
-}
-
-.notification-action-btn--danger:hover:not(:disabled) {
-    background: var(--color-warning-secondary);
-    color: var(--color-warning-primary);
-}
-
-.notifications-empty-link {
-    @include m.btn-secondary;
-    display: inline-block;
-    margin-top: 0.75rem;
-    padding: 0.45rem 1rem;
-    font-size: 0.85rem;
-    text-decoration: none;
-}
-
-/* ── 手机端（≤768px）：与博客目录同一套密度 ────────────────────────────────────
-   旧版在这一档的主要毛病是「头部一行塞四样」被挤成竖排；新版把类型图标固定在
-   左列、时间固定在右上角，天然不会有这个问题。这里只收内距、圆角与图标尺寸。
-
-   批量按钮在窄屏拉满一行、两颗等分 —— 它们是一组对等操作，不该挤在右边
-   （同收藏夹选择器弹窗的分行理由）。 */
-@media (max-width: 768px) {
-    .notifications-summary {
-        margin-bottom: 0.9rem;
+  &.is-stuck {
+    &::before {
+      opacity: 1;
     }
 
     .notifications-toolbar {
-        gap: 0.5rem;
-        margin-bottom: 1rem;
+      box-shadow: var(--shadow-card-brand);
     }
-
-    .notifications-bulk {
-        width: 100%;
-        margin-left: 0;
-    }
-
-    .notifications-bulk__btn {
-        flex: 1 1 0;
-        justify-content: center;
-    }
-
-    .notifications-page .notification-card {
-        grid-template-columns: 34px minmax(0, 1fr);
-        gap: 0.7rem;
-        padding: 0.875rem 1rem;
-        border-radius: 18px;
-        margin-bottom: 10px;
-    }
-
-    .notification-type {
-        width: 34px;
-        height: 34px;
-        border-radius: 50%;
-    }
-
-    .notification-foot {
-        gap: 0.4rem;
-    }
-
-    .notification-action-btn {
-        width: 34px;
-        height: 34px;
-    }
+  }
 }
 
-@media (max-width: 420px) {
-    .notifications-filter {
-        padding: 0.4rem 0.75rem;
-    }
-
-    .notification-open {
-        padding: 0.3rem 0.55rem;
-    }
-
-    .notification-time {
-        font-size: 0.72rem;
-    }
+/* 博客同款 L1 纯白大胶囊工具条：常态 0 投影平贴纸面，仅吸顶触发抬起光 */
+.notifications-toolbar {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 10px;
+  padding: 10px 12px;
+  border-radius: $radius-max;
+  background: var(--color-background-card);
+  transition: box-shadow $feedback-duration $feedback-easing;
 }
 
-.empty-state {
-    text-align: center;
-    padding: 3rem 1rem;
-    color: var(--color-text-secondary);
+.notifications-seg .segmented__btn {
+  gap: 6px;
+  min-height: 34px;
+  padding: 6px 16px;
+  font-size: 0.85rem;
+  font-weight: 500;
+  text-decoration: none;
 }
-.empty-state-icon {
-    font-size: 3rem;
-    margin-bottom: 0.5rem;
-    opacity: 0.5;
-}
-.empty-state h3 {
-    font-size: 1.1rem;
+
+.notifications-seg__count {
+  font-size: 0.78rem;
+  opacity: 0.85;
+
+  &--unread {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    min-width: 20px;
+    height: 18px;
+    padding: 0 6px;
+    border-radius: $radius-max;
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+    font-size: 0.72rem;
     font-weight: 600;
-    color: var(--color-text-primary);
-    margin-bottom: 0.4rem;
+    opacity: 1;
+  }
 }
-.empty-state p {
-    font-size: 0.9rem;
-    color: var(--color-text-secondary);
+
+.notifications-seg .segmented__btn.is-active .notifications-seg__count--unread {
+  background: var(--color-brand-primary);
+  color: #fff;
+}
+
+.notifications-bulk {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.notifications-bulk__btn {
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 36px;
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  white-space: nowrap;
+}
+
+.notifications-bulk__btn--danger {
+  color: var(--color-warning-primary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-warning-secondary);
+    color: var(--color-warning-primary);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-warning-primary);
+    color: #fff;
+  }
+}
+
+/* ── 格式塔接近律 5 档阶梯：6px < 8px < 12px < 24px < 40px ─────────────────
+   必须建立独立层叠上下文（z-index: 0; isolation: isolate）：卡片内部为叠层使用
+   z-index: 5..45，若不隔离会逃逸压住 z-index: $z-sticky (40) 的吸顶工具条。 */
+.notifications-list {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  display: block;
+}
+
+.nday-shell {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  grid-template-rows: 1fr;
+  margin-bottom: 40px;
+  transition: grid-template-rows $motion-duration $motion-easing, margin-bottom $motion-duration $motion-easing, opacity $feedback-duration $feedback-easing;
+
+  &:last-child {
+    margin-bottom: 0;
+  }
+
+  &.is-instant {
+    transition: none;
+  }
+
+  &.is-hidden {
+    grid-template-rows: 0fr;
+    margin-bottom: 0;
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* 留出呼吸区避免卡片悬停品牌蓝光晕被 overflow: hidden 裁切；
+   窄屏下对齐 container-padding 的 16px，绝不伸出视口导致横向溢出。 */
+.nday-shell__inner {
+  min-height: 0;
+  padding: 0 24px 16px;
+  margin: 0 -24px -16px;
+  overflow: hidden;
+
+  @media (max-width: 920px) {
+    padding: 0 16px 16px;
+    margin: 0 -16px -16px;
+  }
+}
+
+.nday__head {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0 0 8px;
+  padding: 0 4px;
+}
+
+/* 左置一体化分组触发器：标题 + 计数 + 折叠箭头（内部 6px 紧绑定） */
+.nday__trigger {
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 32px;
+  padding: 4px 10px;
+  border-radius: $radius-max;
+  font-size: 0.85rem;
+  font-weight: 600;
+  font-family: inherit;
+  color: var(--color-text-secondary);
+  transition: background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
+
+  &:not(:disabled):hover {
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+
+    .nday__count {
+      background: color-mix(in srgb, var(--color-brand-primary) 14%, transparent);
+    }
+  }
+
+  &:disabled {
+    cursor: default;
+    opacity: 1;
+  }
+}
+
+.nday__count {
+  font-size: 0.75rem;
+  font-weight: 600;
+  padding: 1px 7px;
+  border-radius: $radius-max;
+  background: var(--color-background-content);
+  color: inherit;
+  transition: background-color $feedback-duration $feedback-easing;
+}
+
+.nday__chev {
+  flex: none;
+  opacity: 0.75;
+  transition: transform $motion-duration $motion-easing, opacity $feedback-duration $feedback-easing;
+}
+
+.nday__trigger.is-stacked .nday__chev {
+  transform: rotate(180deg);
+}
+
+.nday__fold-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 30px;
+  padding: 3px 12px;
+  font-size: 0.78rem;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
+
+  &.is-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
+.nday__fold-count {
+  font-size: 0.72rem;
+  opacity: 0.8;
+}
+
+/* ── 真实卡片 3 层 iOS 纸面叠层舞台 ───────────────────────────────────────── */
+.ndeck {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  transition: height $motion-duration $motion-easing;
+
+  &.is-positioned {
+    display: block;
+  }
+
+  &.is-instant {
+    transition: none;
+
+    .ncard,
+    .nread-sep {
+      transition: none;
+    }
+  }
+}
+
+.nread-sep {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  padding: 0 4px;
+  height: 30px;
+  transition: transform $motion-duration $motion-easing, opacity $feedback-duration $feedback-easing;
+
+  &.is-hidden {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
+/* 持久卡片节点：严守常态 0 投影；已读卡走标准 L1，未读卡走 L1 + 清透品牌蓝微染 */
+.notifications-page .ncard {
+  --ncard-bg: var(--color-background-card);
+  --ty: 0px;
+  --sx: 1;
+  --hover-dy: 0px;
+  --stagger: 0ms;
+  position: relative;
+  display: grid;
+  grid-template-columns: 42px minmax(0, 1fr);
+  gap: 16px;
+  align-items: start;
+  background: var(--ncard-bg);
+  border-radius: $radius-card;
+  padding: 20px 24px;
+  border: none;
+  box-shadow: none;
+  overflow: hidden;
+  transform-origin: center top;
+  transition:
+    transform $motion-duration $motion-easing var(--stagger),
+    height $motion-duration $motion-easing var(--stagger),
+    opacity $feedback-duration $feedback-easing var(--stagger),
+    background-color $feedback-duration $feedback-easing,
+    box-shadow $feedback-duration $feedback-easing;
+}
+
+.ndeck.is-positioned .ncard {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  transform: translate3d(0, calc(var(--ty) + var(--hover-dy)), 0) scaleX(var(--sx));
+  will-change: transform, opacity;
+}
+
+.notifications-page .ncard--link,
+.notifications-page .ncard.is-stack-front {
+  cursor: pointer;
+}
+
+.notifications-page .ncard--unread {
+  --ncard-bg: var(--color-background-card-unread);
+}
+
+.notifications-page .ncard.is-stack-2 {
+  --ncard-bg: var(--nsheet-2-bg);
+  pointer-events: none;
+}
+
+.notifications-page .ncard.is-stack-3 {
+  --ncard-bg: var(--nsheet-3-bg);
+  pointer-events: none;
+}
+
+.notifications-page .ncard.is-stack-hidden,
+.notifications-page .ncard.is-gone {
+  pointer-events: none;
+}
+
+.notifications-page .ncard.is-gone .ncard__inner {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+/* 远距离跨区收敛时不做 1700px 穿模滑行，直接静默到位并柔和淡入 */
+.notifications-page .ncard.ncard--snap {
+  transition:
+    opacity $feedback-duration $feedback-easing,
+    background-color $feedback-duration $feedback-easing,
+    box-shadow $feedback-duration $feedback-easing;
+}
+
+/* 切筛选后服务端新补入卡片的柔和淡入（严守零位移/零缩放） */
+.notifications-page .ncard.ncard--fresh {
+  animation: ncard-fade-in 260ms ease-out both;
+}
+
+@keyframes ncard-fade-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+/* 悬停顶卡亮品牌蓝抬起光 + 纯 CSS 探头微移（0px 布局位移） */
+@media (hover: hover) and (pointer: fine) {
+  .notifications-page .ncard--link:not(.is-stack-2):not(.is-stack-3):not(.is-stack-hidden):hover,
+  .notifications-page .ncard.is-stack-front:hover {
+    box-shadow: var(--shadow-card-brand);
+  }
+
+  .ndeck.is-hover-day .ncard.is-stack-2[data-stack-group='day'],
+  .ndeck.is-hover-read .ncard.is-stack-2[data-stack-group='read'] {
+    --hover-dy: 3px;
+  }
+
+  .ndeck.is-hover-day .ncard.is-stack-3[data-stack-group='day'],
+  .ndeck.is-hover-read .ncard.is-stack-3[data-stack-group='read'] {
+    --hover-dy: 6px;
+  }
+}
+
+.ncard__inner {
+  transition: opacity 260ms ease-out 70ms;
+}
+
+.ncard.is-stack-2 .ncard__inner,
+.ncard.is-stack-3 .ncard__inner,
+.ncard.is-stack-hidden .ncard__inner {
+  opacity: 0;
+  transition: opacity 140ms ease-out 0ms;
+}
+
+/* ── 左侧：8% 头像 + 50% 镂空类型微标 ─────────────────────────────────────── */
+.ncard__av-wrap {
+  position: relative;
+  width: 42px;
+  height: 42px;
+  flex: none;
+  margin-top: 1px;
+  transition: opacity $feedback-duration $feedback-easing;
+}
+
+.ncard--read:not(.is-stack-front) .ncard__av-wrap {
+  opacity: 0.76;
+}
+
+.ncard__av-link {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 8%;
+}
+
+.ncard__avatar {
+  width: 100%;
+  height: 100%;
+}
+
+.ncard__av-anon {
+  width: 100%;
+  height: 100%;
+  border-radius: 8%;
+  display: grid;
+  place-items: center;
+  background: var(--color-background-content);
+  color: var(--color-text-secondary);
+}
+
+.ncard__av-sys {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-background-content);
+  color: var(--color-text-secondary);
+
+  &--warning {
+    background: var(--color-warning-secondary);
+    color: var(--color-warning-primary);
+  }
+
+  &--appeal {
+    background: var(--color-accent-cyan-soft);
+    color: var(--color-accent-cyan);
+  }
+}
+
+.ncard__badge {
+  position: absolute;
+  right: -4px;
+  bottom: -4px;
+  width: 21px;
+  height: 21px;
+  border-radius: 50%;
+  display: grid;
+  place-items: center;
+  background: var(--color-background-content);
+  color: var(--color-text-secondary);
+  box-shadow: 0 0 0 2.5px var(--ncard-bg);
+  transition: box-shadow $feedback-duration $feedback-easing;
+
+  &--comment {
+    background: color-mix(in srgb, var(--color-background-card) 82%, var(--color-brand-primary) 18%);
+    color: var(--color-brand-primary);
+  }
+
+  &--like,
+  &--warning {
+    background: color-mix(in srgb, var(--color-background-card) 82%, var(--color-warning-primary) 18%);
+    color: var(--color-warning-primary);
+  }
+
+  &--mention {
+    background: color-mix(in srgb, var(--color-background-card) 82%, var(--color-accent-violet) 18%);
+    color: var(--color-accent-violet);
+  }
+
+  &--feed {
+    background: color-mix(in srgb, var(--color-background-card) 82%, var(--color-accent-amber) 18%);
+    color: var(--color-accent-amber);
+  }
+
+  &--appeal {
+    background: color-mix(in srgb, var(--color-background-card) 82%, var(--color-accent-cyan) 18%);
+    color: var(--color-accent-cyan);
+  }
+}
+
+/* ── 右侧：2×2 卡片正文与操作 ────────────────────────────────────────────── */
+.ncard__col {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+.ncard__top {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 24px;
+  min-width: 0;
+  margin-bottom: 4px;
+}
+
+.ncard__actor {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 2px 8px;
+  min-width: 0;
+  flex: 1 1 auto;
+}
+
+.ncard__who-wrap {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex: none;
+  min-width: 0;
+}
+
+/* 未读发光品牌蓝点：紧贴用户名左侧，已读原地收合淡隐 */
+.ncard__dot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex: none;
+  background: var(--color-brand-primary);
+  box-shadow: var(--shadow-glow-brand);
+  transition: opacity $feedback-duration $feedback-easing, width $feedback-duration $feedback-easing, margin $feedback-duration $feedback-easing;
+}
+
+.ncard--read .ncard__dot {
+  opacity: 0;
+  width: 0;
+  margin-right: -6px;
+  box-shadow: none;
+}
+
+.ncard__who {
+  font-weight: 600;
+  font-size: 0.9rem;
+  color: var(--color-text-primary);
+  white-space: nowrap;
+  max-width: 24ch;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  transition: color $feedback-duration $feedback-easing;
+}
+
+.ncard--read:not(.is-stack-front) .ncard__who {
+  font-weight: 500;
+  color: color-mix(in srgb, var(--color-text-primary) 78%, var(--color-text-secondary) 22%);
+}
+
+.ncard__who--link {
+  text-decoration: none;
+  transition: color $feedback-duration $feedback-easing;
+
+  &:hover {
+    color: var(--color-brand-primary);
+  }
+}
+
+.ncard__verb {
+  font-size: 0.85rem;
+  color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.ncard__top-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  flex: none;
+  align-self: flex-start;
+}
+
+.ncard__time {
+  font-size: 0.78rem;
+  color: var(--color-text-secondary);
+  line-height: 24px;
+  transition: color $feedback-duration $feedback-easing;
+}
+
+.ncard--unread .ncard__time {
+  color: var(--color-brand-primary);
+  font-weight: 600;
+}
+
+.ncard__body {
+  margin: 0;
+  font-size: 0.95rem;
+  line-height: 1.6;
+  color: var(--color-text-primary);
+  font-weight: 600;
+  overflow-wrap: break-word;
+  transition: color $feedback-duration $feedback-easing;
+}
+
+.ncard--read .ncard__body {
+  font-weight: 400;
+  color: color-mix(in srgb, var(--color-text-primary) 72%, var(--color-text-secondary) 28%);
+}
+
+/* 底行：左来源胶囊 + 右固定 ✓/🗑 槽位或叠层计数胶囊 */
+.ncard__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 32px;
+  margin-top: 10px;
+}
+
+.ncard__ctx {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  max-width: 100%;
+  min-width: 0;
+  padding: 4px 12px;
+  border-radius: $radius-max;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  text-decoration: none;
+  transition: background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
+
+  span {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  svg {
+    flex: none;
+  }
+}
+
+.ncard--link:not(.is-stack-front):hover .ncard__ctx {
+  background: var(--color-brand-secondary);
+  color: var(--color-brand-primary);
+}
+
+.ncard__foot-right {
+  position: relative;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  flex: none;
+}
+
+.ncard__stack-pill {
+  position: absolute;
+  right: 0;
+  top: 50%;
+  transform: translateY(-50%);
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 12px;
+  border-radius: $radius-max;
+  background: var(--color-background-content);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 600;
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
+
+  &.has-unread {
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+  }
+}
+
+.ncard.is-stack-front .ncard__stack-pill {
+  opacity: 1;
+}
+
+.ncard.is-stack-front:hover .ncard__stack-pill {
+  background: var(--color-brand-secondary);
+  color: var(--color-brand-primary);
+}
+
+/* 固定操作槽位：未读卡常显明确动词「✓ 标为已读」轻胶囊；
+   已读后原地淡隐占位不塌陷宽度，保证右侧 🗑 删除钮水平位移严格 0px。 */
+.ncard__ops {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex: none;
+}
+
+.ncard.is-stack-front .ncard__ops {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ncard__mark-btn {
+  @include m.btn-secondary($pointer-hover-only: true);
+  @include m.hit-target-44(-8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  height: 28px;
+  padding: 0 11px;
+  border-radius: $radius-max;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  font-family: inherit;
+  white-space: nowrap;
+  transition: background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
+}
+
+.ncard--read .ncard__mark-btn {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.ncard__icon-btn {
+  @include m.btn-secondary($pointer-hover-only: true);
+  @include m.hit-target-44(-8px);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: none;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border-radius: 50%;
+
+  &--danger:hover:not(:disabled) {
+    background: var(--color-warning-secondary);
+    color: var(--color-warning-primary);
+  }
+
+  &--danger:active:not(:disabled) {
+    background: var(--color-warning-primary);
+    color: #fff;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .ncard__icon-btn--danger {
+    opacity: 0.42;
+    transition: opacity $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
+  }
+
+  .ncard:not(.is-stack-front):hover .ncard__icon-btn--danger,
+  .ncard:not(.is-stack-front):focus-within .ncard__icon-btn--danger {
+    opacity: 1;
+  }
+}
+
+.ncard__mobile-go {
+  display: none;
+  color: var(--color-text-secondary);
+  flex: none;
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .ncard--link:not(.is-stack-front) .ncard__mobile-go {
+    display: inline-flex;
+    align-items: center;
+  }
+}
+
+.notifications-empty-card {
+  background: var(--color-background-card);
+  border-radius: $radius-card;
+  padding: 16px;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+  }
+}
+
+/* ── 响应式适配 ──────────────────────────────────────────────────────────── */
+@media (max-width: 768px) {
+  .content-wrapper.notifications-page {
+    padding-top: 16px;
+
+    .page-header__title {
+      font-size: 1.5rem;
+    }
+  }
+
+  .notifications-page .ncard {
+    grid-template-columns: 38px minmax(0, 1fr);
+    gap: 12px;
+    padding: 16px 18px;
+    border-radius: $radius-field;
+  }
+
+  .ncard__av-wrap {
+    width: 38px;
+    height: 38px;
+  }
+}
+
+@media (max-width: 600px) {
+  .notifications-toolbar-wrap {
+    margin-bottom: 24px;
+  }
+
+  .notifications-toolbar {
+    border-radius: $radius-field;
+    gap: 8px;
+  }
+
+  .notifications-seg {
+    width: 100%;
+  }
+
+  .notifications-bulk {
+    width: 100%;
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 6px;
+  }
+
+  .notifications-bulk__btn {
+    background: var(--color-background-content);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nday-shell,
+  .ndeck,
+  .nread-sep,
+  .notifications-page .ncard,
+  .ncard__inner,
+  .nday__chev,
+  .notifications-toolbar-wrap::before,
+  .notifications-toolbar {
+    transition: none !important;
+    animation: none !important;
+  }
 }

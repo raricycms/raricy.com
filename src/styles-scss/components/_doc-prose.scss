@@ -17,6 +17,8 @@
 //    只在某个页面里补一条规则，另一个页面就会缺一块，而且不会有任何报错。
 // ─────────────────────────────────────────────────────────────────────────────
 
+@use '../abstracts/variables' as v;
+
 @mixin doc-prose($cls) {
   // 卡片容器：不描边（全站口径），靠 --color-background-card 的浅底与页面色拉开层级 ——
   // 底色是必须的：去掉边框后若没有它，正文就直接摊在页面底上、分不出卡片边界。
@@ -24,11 +26,20 @@
   // @include**，改这一条两处同时生效（这正是当初抽成 mixin 的理由）。
   .#{$cls} {
     background: var(--color-background-card);
-    border-radius: 0.5rem;
+    border-radius: v.$radius-card;
     padding: 2.5rem;
     color: var(--color-text-primary);
     line-height: 1.8;
     font-size: 0.95rem;
+  }
+
+  .#{$cls} h1,
+  .#{$cls} h2,
+  .#{$cls} h3,
+  .#{$cls} h4,
+  .#{$cls} h5,
+  .#{$cls} h6 {
+    scroll-margin-top: 96px;
   }
 
   .#{$cls} h1 {
@@ -58,19 +69,18 @@
   }
 
   .#{$cls} code {
-    background: var(--color-background-content);
+    background: var(--color-surface-tint);
     padding: 0.15rem 0.35rem;
-    border-radius: 6px;
+    border-radius: v.$radius-small;
     font-family: var(--font-mono);
     font-size: 0.875em;
-    /* 行内代码的琥珀色改走星色令牌（站内唯一的黄系令牌），明暗自动跟随 */
-    color: var(--color-star-primary);
+    color: var(--color-text-primary);
   }
 
   .#{$cls} pre {
     background: var(--color-background-content);
     padding: 1rem 1.25rem;
-    border-radius: 12px;
+    border-radius: v.$radius-field;
     overflow-x: auto;
     margin: 1rem 0;
     font-size: 0.875rem;
@@ -130,6 +140,13 @@
 
   .#{$cls} a {
     color: var(--color-brand-primary);
+    text-decoration: none;
+    text-underline-offset: 0.18em;
+    text-decoration-thickness: 1px;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
 
   /* 反引号文档路径被渲染层链上之后是 `<a><code>`（见 `docs-service.ts` 的
@@ -163,6 +180,7 @@
   @media (max-width: 768px) {
     .#{$cls} {
       padding: 1.5rem;
+      border-radius: v.$radius-field;
     }
 
     .#{$cls} h1 {

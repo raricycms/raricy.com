@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { notFound, permanentRedirect } from 'next/navigation';
 import type { Metadata } from 'next';
 import { ArrowLeft } from 'lucide-react';
+import { ProseHtml } from '@/app/components/ProseCodeCopy';
 import { GUIDE_CANONICAL_ROUTES, docEntriesOfGroup, docHref, findDocEntry, repoFileUrl } from '@/lib/docs-catalog';
 import { docRepoPath, renderDocHtml } from '@/lib/docs-service';
 
@@ -43,7 +44,7 @@ export default async function DocPage({ params }: PageProps) {
 
       {/* 文档正文。来源是仓库里的 Markdown（可信内容，非用户输入），
           与 MarkdownGuide 渲染指南页是同一条前提。 */}
-      <article className="docs-content" dangerouslySetInnerHTML={{ __html: html }} />
+      <ProseHtml as="article" className="docs-content" html={html} />
 
       <p className="docs-source">
         本页内容来自仓库 <code>{repoPath}</code>

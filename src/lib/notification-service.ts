@@ -222,6 +222,11 @@ export async function getUnreadCount(userId: string) {
   return prisma.notification.count({ where: { recipientId: userId, read: false } });
 }
 
+/** 全部通知数量（用于「未读」筛选视图下仍精确展示「全部」计数）。 */
+export async function getTotalNotificationCount(userId: string) {
+  return prisma.notification.count({ where: { recipientId: userId } });
+}
+
 /**
  * 把该用户的**最新未读数**推给顶栏（SSE）。所有会让未读数变化的写路径末尾都调它。
  *

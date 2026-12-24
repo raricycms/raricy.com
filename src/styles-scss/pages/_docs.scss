@@ -102,14 +102,15 @@
 }
 
 .docs-item {
+  @include m.clickable-card-cue;
   display: flex;
   flex-direction: column;
   gap: 0.25rem;
   width: 100%;
   /* 无边框总则：轮廓交给卡片色与页面底的明度差。 */
   background: var(--color-background-card);
-  border-radius: 10px;
-  padding: 0.85rem 1rem;
+  border-radius: v.$radius-card;
+  padding: 1rem 1.25rem;
   text-decoration: none;
   transition: box-shadow v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing;
 
@@ -117,6 +118,10 @@
      —— 与 .blog-item / .vote-item 一致。 */
   &:hover {
     box-shadow: var(--shadow-card-brand);
+  }
+
+  @media (max-width: 768px) {
+    border-radius: v.$radius-field;
   }
 
   &__title {

@@ -23,6 +23,7 @@
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import ImageLightbox from './ImageLightbox';
+import { attachCodeCopyButtons } from './ProseCodeCopy';
 import { useResolvedContent } from './useResolvedContent';
 import { useUserCards } from './useUserCards';
 import { AUDIO_REF_CLASS } from '@/lib/audio-refs';
@@ -137,7 +138,11 @@ function RichContentBody({
       markSingleImage(box, singleImageClassName);
     };
     box.addEventListener('error', onError, true);
-    return () => box.removeEventListener('error', onError, true);
+    const detachCopy = attachCodeCopyButtons(box);
+    return () => {
+      box.removeEventListener('error', onError, true);
+      detachCopy();
+    };
   }, [html, singleImageClassName]);
 
   if (!html) return null;

@@ -1,6 +1,11 @@
 import { requireCoreUser } from '@/lib/guard';
-import { listNotifications, getUnreadCount } from '@/lib/notification-service';
+import {
+  listNotifications,
+  getUnreadCount,
+  getTotalNotificationCount,
+} from '@/lib/notification-service';
 import { todayStr } from '@/lib/db-time';
+import PageHeader from '@/app/components/PageHeader';
 import NotificationItems from '@/app/components/NotificationItems';
 import SitePager from '@/app/components/SitePager';
 
@@ -24,13 +29,16 @@ export default async function NotificationsPage({
   // 不认识的档位静默当成全部，比 400 更像站内列表页的一贯做法。
   const filter = sp.filter === 'unread' ? 'unread' : 'all';
 
-  const [result, unread] = await Promise.all([
+  const [result, unread, allCount] = await Promise.all([
     listNotifications(user.id, {
       page: Number.isNaN(page) ? 1 : page,
       unreadOnly: filter === 'unread',
     }),
     getUnreadCount(user.id),
+    filter === 'unread' ? getTotalNotificationCount(user.id) : Promise.resolve<number | null>(null),
   ]);
+
+  const allTotal = allCount ?? result.total;
 
   // 翻页链接带着筛选走 —— 丢掉 filter 会变成「在未读里翻到第 2 页，回来却是全部」。
   const qs = (p: number) =>
@@ -38,23 +46,20 @@ export default async function NotificationsPage({
 
   return (
     <div className="content-wrapper notifications-page">
-      <h1 className="page-title">我的通知</h1>
+      <PageHeader title="我的通知" />
 
       {/*
-        key 必须带 filter 与 page —— NotificationItems 用 useState(initial) 持有列表
-        （标记已读/删除就地更新 UI 需要），而翻页 / 切筛选都是同路由软导航，
-        组件**不重挂载**，新 props 进不了 state：URL 与 SSR 都换了，列表却纹丝不动。
-        带 key 让每次换视图重挂载一次，state 随之重置。
-        （别改成 useEffect 同步 props：那会和「就地更新」的 setItems 打架。）
+        保留持久组件挂载以便切换「全部 / 未读」时 `.segmented__thumb` 平滑滑行 720ms；
+        视图切换（filter / page 变化）由组件内部基于 viewKey 同步 state，既兼容软导航翻页，
+        又不与单条标记已读 / 删除的就地 setItems 打架。
       */}
       <NotificationItems
-        key={`${filter}-${result.page}`}
         initial={result.notifications}
         filter={filter}
-        initialTotal={result.total}
+        page={result.page}
+        initialAllTotal={allTotal}
         initialUnread={unread}
         // 分组标题的「今天 / 昨天」按服务端墙钟算，避免 SSR 与客户端跨零点不一致。
-        // 用 db-time.todayStr()（与库里「今天」同一把尺），别在这里手写 toISOString 切片。
         today={todayStr()}
       />
 
