@@ -43,7 +43,7 @@
 
 .admin-oauth-hint {
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 
@@ -85,7 +85,7 @@
 .admin-app-row__title {
   margin: 0;
   color: var(--color-text-primary);
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -96,7 +96,7 @@
   flex: none;
   min-height: 34px;
   padding: 5px 14px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 .admin-app-row__body {
@@ -107,7 +107,7 @@
 .admin-app-row__desc {
   margin: 0 0 8px;
   color: var(--color-text-secondary);
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }
@@ -115,7 +115,7 @@
 .admin-app-row__homepage {
   margin: 0 0 8px;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 
@@ -145,7 +145,7 @@
   flex: none;
   min-width: 64px;
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
 }
 
@@ -185,7 +185,7 @@
   flex: none;
   min-height: 30px;
   padding: 4px 12px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .admin-app-row__error {
@@ -200,7 +200,7 @@
     word-break: break-all;
   }
 
-  @media (max-width: 560px) {
+  @media (max-width: 576px) {
     .oauth-modal {
       padding: 20px;
       border-radius: v.$radius-field;
@@ -241,7 +241,7 @@ svg.admin-oauth-modal__warn {
 }
 
 // ---- 响应式 ----
-@media (max-width: 640px) {
+@media (max-width: 576px) {
   .admin-oauth-create {
     grid-template-columns: minmax(0, 1fr);
   }

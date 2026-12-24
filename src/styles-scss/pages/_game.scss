@@ -23,13 +23,13 @@
 .game-card__tags {
   display: flex;
   gap: 8px;
-  span { padding: 4px 10px; border-radius: 999px; background: var(--color-background-subtle); color: var(--color-text-secondary); font-size: .8rem; }
+  span { padding: 4px 10px; border-radius: 999px; background: var(--color-background-subtle); color: var(--color-text-secondary); font-size: 0.8rem; }
 }
 .game-action { @include m.btn-primary; display: inline-flex; padding: 10px 18px; align-items: center; gap: 6px; }
 .game-back { @include m.btn-secondary; display: inline-flex; padding: 10px 16px; margin-bottom: 16px; }
 .game-breadcrumb {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px;
-  margin-bottom: 16px; color: var(--color-text-secondary); font-size: .95rem;
+  margin-bottom: 16px; color: var(--color-text-secondary); font-size: 0.95rem;
   a { color: inherit; &:hover { color: var(--color-text-primary); } }
   [aria-current='page'] { color: var(--color-text-primary); }
 }
@@ -45,6 +45,6 @@
   padding: 28px;
   border-radius: 30px;
   background: var(--color-background-card);
-  h2 { font-size: 1.25rem; }
+  h2 { font-size: 1.3rem; }
   p { margin: 16px 0 24px; color: var(--color-text-secondary); }
 }

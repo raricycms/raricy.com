@@ -306,19 +306,19 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
 
   .reactive-cattca__badge#{$owned} {
     color: var(--color-brand-primary);
-    font-size: .8125rem;
+    font-size: 0.8rem;
     font-weight: 600;
   }
 
   .reactive-cattca__title#{$owned} {
-    font-size: 1.0625rem;
-    font-weight: 650;
+    font-size: 1.05rem;
+    font-weight: 600;
   }
 
   .reactive-cattca__note#{$owned} {
     margin: 0;
     color: color-mix(in srgb, var(--color-text-secondary) 92%, var(--color-text-primary));
-    font-size: .9375rem;
+    font-size: 0.95rem;
     line-height: 1.6;
     text-align: start;
   }
@@ -333,7 +333,7 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
     margin-block-start: v.$space-1;
     padding: .4rem 1rem;
     font-family: inherit;
-    font-size: .9375rem;
+    font-size: 0.95rem;
     line-height: 1.4;
 
     // 浅色时是白字，暗色时是深字；暗色品牌蓝配固定白字只有 2.66:1。

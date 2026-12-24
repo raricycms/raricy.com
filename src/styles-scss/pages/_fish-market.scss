@@ -84,7 +84,7 @@
 .market-field__label {
   display: block;
   margin-bottom: $space-2;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-text-primary);
 }
@@ -332,7 +332,7 @@
   align-items: center;
   gap: 6px;
   color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   transition: color $feedback-duration $feedback-easing;
 
   svg {
@@ -361,7 +361,7 @@
   height: 32px;
   padding: 0;
   border-radius: 50%;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   line-height: 1;
 }
 
@@ -667,7 +667,7 @@
   gap: $space-4;
   align-items: start;
 
-  @media (min-width: 900px) {
+  @media (min-width: 992px) {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
 
@@ -731,7 +731,7 @@
 
 .market-shop__empty-text {
   margin: 0;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
 

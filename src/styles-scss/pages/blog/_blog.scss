@@ -47,7 +47,7 @@ a {
     h1 {
         margin: 0 0 24px;
         font-size: clamp(1.75rem, 3.4vw, 2.625rem);
-        font-weight: 650;
+        font-weight: 700;
         line-height: 1.4;
         letter-spacing: -0.02em;
         color: var(--color-text-primary);
@@ -129,7 +129,7 @@ a {
         scroll-margin-top: 96px;
     }
     h1 {
-        font-size: 1.8rem;
+        font-size: 1.75rem;
         border-bottom: 2px solid var(--color-brand-primary);
         padding-bottom: 10px;
     }
@@ -344,7 +344,7 @@ a {
     justify-content: center;
     height: 28px;
     padding: 0 11px;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 500;
     font-family: var(--font-body);
     z-index: 10;
@@ -441,8 +441,8 @@ a {
     flex: none;
     overflow: hidden;
     white-space: nowrap;
-    font-weight: bold;
-    font-size: .85rem;
+    font-weight: 700;
+    font-size: 0.85rem;
     line-height: 1.2;
     opacity: 0;
     // 数字使用等宽字体，按位数伸缩；间距也包含在宽度内，零值时整段收回。
@@ -543,7 +543,7 @@ a {
         height: 40px;
         padding: 0 12px;
         border-radius: 20px;
-        font-size: .875rem;
+        font-size: 0.85rem;
         font-family: inherit;
         text-decoration: none;
         white-space: nowrap;
@@ -630,8 +630,8 @@ a {
 
 .like-count-badge,
 .fish-count-badge {
-    font-weight: bold;
-    font-size: .85rem;
+    font-weight: 700;
+    font-size: 0.85rem;
     line-height: 1.2;
 }
 
@@ -702,7 +702,7 @@ a {
     @include m.btn-primary;
     padding: 12px 24px;
     min-width: 120px;
-    font-size: 17px;
+    font-size: 1.05rem;
     text-decoration: none;
     text-align: center;
     display: inline-flex;
@@ -766,7 +766,7 @@ a {
     }
 
     .blog-content-container h3 {
-        font-size: 1.2rem;
+        font-size: 1.15rem;
     }
 
     /* 移动端：让复制按钮不遮挡代码，放到代码块下方显示 */

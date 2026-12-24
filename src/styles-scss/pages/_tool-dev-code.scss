@@ -55,7 +55,7 @@
   background: var(--color-background-content);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   line-height: 1.6;
   white-space: pre-wrap;
   word-break: break-word;
@@ -79,7 +79,7 @@
 
 .devtool-regex__meta {
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.6;
 }
 
@@ -94,7 +94,7 @@
   display: flex;
   align-items: baseline;
   gap: v.$space-2;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 .devtool-regex__group-name {
@@ -161,7 +161,7 @@
   border-radius: v.$radius-small;
   background: var(--color-background-card);
   color: var(--color-text-primary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 .devtool-color__value-list {
@@ -215,12 +215,12 @@
 }
 
 .devtool-color__contrast-title {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   opacity: 0.8;
 }
 
 .devtool-color__ratio {
-  font-size: 1.6rem;
+  font-size: 1.5rem;
   font-weight: 700;
   font-variant-numeric: tabular-nums;
 }

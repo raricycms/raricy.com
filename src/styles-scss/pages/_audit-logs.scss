@@ -49,7 +49,7 @@
 
 // /audit 只有四个字段：宽屏排 2×2，而不是沿用三列（3+1 会空出一整格）。
 // 768–1099 本来就是两列（见 _logs.scss 的断点），两边正好接上。
-@media (min-width: 1100px) {
+@media (min-width: 1200px) {
   .audit-filter-bar .admin-filter__grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
@@ -181,7 +181,7 @@
 
   dt {
     color: var(--color-text-secondary);
-    font-size: 0.74rem;
+    font-size: 0.75rem;
     font-weight: 600;
     letter-spacing: 0.04em;
   }
@@ -244,7 +244,7 @@
   display: block;
   margin-top: 6px;
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 // 提交申诉的表单卡：面板里的一块内容底色子块（同 .audit-detail-card）。

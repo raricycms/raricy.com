@@ -169,7 +169,7 @@
   flex-wrap: wrap;
   gap: $space-4;
   color: var(--profile-hero-ink-2);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 
   @media (max-width: 768px) {
     justify-content: center;
@@ -236,7 +236,7 @@
 .profile-tier-note {
   margin-top: $space-4;
   color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   text-align: center;
 }
 
@@ -435,7 +435,7 @@
      下半张就是一块空色板。 */
   &.is-full {
     .bento-blog__title {
-      font-size: 1.25rem;
+      font-size: 1.3rem;
     }
 
     .bento-stats {
@@ -444,7 +444,7 @@
     }
 
     .bento-stats__num {
-      font-size: 1.85rem;
+      font-size: 1.75rem;
     }
 
     &.bento-card--text .bento-card__body {
@@ -452,7 +452,7 @@
     }
 
     &.bento-card--text .bento-text__title {
-      font-size: 1.25rem;
+      font-size: 1.3rem;
     }
 
     &.bento-card--text .bento-text__body {
@@ -525,7 +525,7 @@
 // 两者都画：有的文章只有描述、正文很短，只画摘要会让高卡剩一大片空白。
 .bento-blog__excerpt {
   margin: 0;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.55;
   color: var(--bento-ink-2);
   white-space: pre-line;
@@ -765,7 +765,7 @@
   }
 
   .bento-stats__num {
-    font-size: 1.35rem;
+    font-size: 1.3rem;
   }
 }
 
@@ -795,12 +795,12 @@
 
 // 签到块的 1×1 与 2×2 字号必须明显不同：大卡里还是小字号，看起来像尺寸没生效。
 .bento-card--checkin.is-compact .bento-checkin__num {
-  font-size: 1.85rem;
+  font-size: 1.75rem;
 }
 
 .bento-card--checkin.is-large {
   .bento-checkin__num {
-    font-size: 3.25rem;
+    font-size: 3.2rem;
   }
 
   .bento-checkin__label {
@@ -1080,7 +1080,7 @@
     align-items: center;
     gap: $space-2;
     color: var(--bento-ink-2);
-    font-size: 0.875rem;
+    font-size: 0.85rem;
   }
 
   /* 名片底色：常驻工具条（桌面）。色点很小，紧跟在提示后面，不抢保存按钮。 */
@@ -1139,7 +1139,7 @@
   background: var(--color-background-subtle);
 
   &__label {
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     color: var(--bento-ink);
     font-weight: 600;
   }
@@ -1179,7 +1179,7 @@
     display: inline-flex;
     align-items: center;
     gap: 4px;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--bento-ink);
   }
@@ -1200,7 +1200,7 @@
     border-radius: $radius-max;
     background: var(--color-background-subtle);
     color: var(--bento-ink);
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     cursor: pointer;
 
     &:hover {
@@ -1270,7 +1270,7 @@
 
   &__note {
     margin: 0;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
   }
 }
 
@@ -1282,7 +1282,7 @@
   margin: 0 0 $space-3;
   padding: 8px 14px;
   border-radius: $radius-max;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
 .bento-error {
@@ -1532,7 +1532,7 @@
   flex-direction: column;
   gap: 6px;
   margin-bottom: $space-4;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--bento-ink-2);
 
   .form-control {
@@ -1629,7 +1629,7 @@
   }
 
   &__label {
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     font-weight: 600;
     color: var(--bento-ink);
     overflow: hidden;

@@ -81,7 +81,7 @@
   width: auto;
   gap: 6px;
   padding: 0 12px;
-  font-size: .8125rem;
+  font-size: 0.8rem;
 
   &.is-open {
     background-color: var(--color-brand-secondary);
@@ -167,7 +167,7 @@
 
 .md-toolbar__menu-title {
   color: var(--color-text-primary);
-  font-size: .9375rem;
+  font-size: 0.95rem;
   font-weight: 600;
 }
 
@@ -200,7 +200,7 @@
   padding: 8px 10px;
   color: var(--color-text-primary);
   font: inherit;
-  font-size: .8125rem;
+  font-size: 0.8rem;
   text-align: left;
   white-space: nowrap;
   svg {
@@ -225,7 +225,7 @@
   flex: none;
   margin-left: auto;
   color: var(--color-text-secondary);
-  font-size: .68rem;
+  font-size: 0.75rem;
 }
 
 /// ── Insert 菜单 ─────────────────────────────────────────────────────────────
@@ -265,7 +265,7 @@
 .md-toolbar__section-title {
   padding: 4px 8px 6px;
   color: var(--color-text-secondary);
-  font-size: .75rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -283,7 +283,7 @@
   min-height: 36px;
   padding: 4px;
   font: inherit;
-  font-size: .8125rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
 }
@@ -295,7 +295,7 @@
   background: transparent;
   color: var(--color-brand-primary);
   font: inherit;
-  font-size: .75rem;
+  font-size: 0.75rem;
   cursor: pointer;
 
   &:hover {
@@ -317,7 +317,7 @@
   border: none;
   border-radius: v.$radius-small;
   background: transparent;
-  font-size: 18px;
+  font-size: 1.15rem;
   line-height: 1.2;
   cursor: pointer;
 
@@ -340,7 +340,7 @@
 // ⚠️ 这段**必须排在这些类的基础规则之后**（见上面 `.md-toolbar__group*`）：
 // 同权重选择器按书写顺序后者胜，挪到基础规则前面就会被基础规则盖回去，
 // 表现是「手机上历史组又出现了」，不报错。
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .md-toolbar__group--history {
     display: none;
   }
@@ -518,7 +518,7 @@
 }
 
 .md-editor__preview-label {
-  font-size: .78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
 }
 
@@ -532,7 +532,7 @@
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: .78rem;
+  font-size: 0.8rem;
   cursor: pointer;
   transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing;
 
@@ -559,7 +559,7 @@
 }
 
 .md-editor__count {
-  font-size: .78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
 }
 
@@ -568,12 +568,12 @@
 // 目标 —— 所以窄屏下**不能 display:none**（那样屏幕阅读器也读不到），转成 sr-only
 // 那一套属性即可（与 utilities/_display.scss 的 .visually-hidden 同形）。
 .md-editor__kbd {
-  font-size: .72rem;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
 }
 
-@media (max-width: 480px) {
+@media (max-width: 576px) {
   .md-editor__kbd {
     position: absolute;
     width: 1px;
@@ -598,7 +598,7 @@
   gap: 4px;
   padding: 3px 10px;
   font: inherit;
-  font-size: .78rem;
+  font-size: 0.8rem;
 }
 
 // 窄屏没有「并排」这一档：390px 上两栏各不到 190px，两边都不成样子。
@@ -609,7 +609,7 @@
 // ⚠️ **这一段必须排在上面 `.md-editor__mode` 那条之后**：两者权重相同（都是
 // 一个类），后写的赢。放到前面去的话 `display: inline-flex` 会把它盖掉，
 // 而症状就是「按钮在手机上照旧显示」，看不出是顺序问题。
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .md-editor__mode--split {
     display: none;
   }
@@ -617,7 +617,7 @@
 
 // 窄屏只留图标：三档按钮带文字时会把页脚挤成两行，而这一行的高度变化
 // 会让编辑区在视口里矮一截。title 属性保住可读性。
-@media (max-width: 480px) {
+@media (max-width: 576px) {
   .md-editor__mode-label {
     display: none;
   }
@@ -639,7 +639,7 @@
   border-radius: v.$radius-max;
   background: var(--color-surface-tint);
   color: var(--color-text-secondary);
-  font-size: .75rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   vertical-align: baseline;
   user-select: none;
@@ -653,7 +653,7 @@
   border: none;
   background: transparent;
   color: var(--color-text-secondary);
-  font-size: .9rem;
+  font-size: 0.9rem;
   line-height: 1;
   padding: 0 2px;
   cursor: pointer;
@@ -673,7 +673,7 @@
   padding: 8px 12px;
   background: var(--color-brand-secondary);
   color: var(--color-text-primary);
-  font-size: .85rem;
+  font-size: 0.85rem;
 }
 
 .md-editor__draft-btn {
@@ -681,7 +681,7 @@
 
   padding: 3px 12px;
   font: inherit;
-  font-size: .8rem;
+  font-size: 0.8rem;
 }
 
 /// 「用当前内容」：不抢视线的那个 —— 默认动作是恢复草稿
@@ -690,7 +690,7 @@
 
   padding: 3px 12px;
   font: inherit;
-  font-size: .8rem;
+  font-size: 0.8rem;
 }
 
 // ── 资源面板（图床 / 音频 / 剪贴板 / 投票 / 收藏夹）──────────────────────────
@@ -713,7 +713,7 @@
 
   padding: 3px 10px;
   font: inherit;
-  font-size: .8rem;
+  font-size: 0.8rem;
 }
 
 .md-res-search {
@@ -816,7 +816,7 @@
 
 .md-res-item__sub {
   color: var(--color-text-secondary);
-  font-size: .78rem;
+  font-size: 0.8rem;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -828,7 +828,7 @@
   border-radius: v.$radius-max;
   background: var(--color-background-page);
   color: var(--color-text-secondary);
-  font-size: .72rem;
+  font-size: 0.75rem;
 }
 
 .md-res-item__go {
@@ -841,7 +841,7 @@
   padding: 28px 0;
   text-align: center;
   color: var(--color-text-secondary);
-  font-size: .9rem;
+  font-size: 0.9rem;
 
   svg {
     width: 28px;
@@ -870,13 +870,13 @@
   margin-top: 10px;
   padding: 3px 12px;
   font: inherit;
-  font-size: .8rem;
+  font-size: 0.8rem;
 }
 
 .md-res-hint {
   margin: v.$space-3 0 0;
   color: var(--color-text-secondary);
-  font-size: .78rem;
+  font-size: 0.8rem;
 }
 
 // ── Reactive 作者工具（2026-10）──────────────────────────────────────────────
@@ -954,7 +954,7 @@
     align-items: baseline;
     gap: 4px 10px;
     color: var(--color-text-secondary);
-    font-size: .78rem;
+    font-size: 0.8rem;
   }
 
   .md-authoring__title {
@@ -984,7 +984,7 @@
     margin-left: auto;
     padding: 2px 10px;
     font: inherit;
-    font-size: .75rem;
+    font-size: 0.75rem;
 
     svg {
       transition: transform v.$motion-duration v.$motion-easing;
@@ -1017,7 +1017,7 @@
     background: transparent;
     color: var(--color-text-primary);
     font: inherit;
-    font-size: .78rem;
+    font-size: 0.8rem;
     line-height: 1.45;
     text-align: left;
     cursor: pointer;
@@ -1048,7 +1048,7 @@
   .md-authoring__position {
     flex: none;
     color: var(--color-text-secondary);
-    font-size: .72rem;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
 
@@ -1069,14 +1069,14 @@
 
   .md-authoring__completions-title {
     color: var(--color-text-primary);
-    font-size: .78rem;
+    font-size: 0.8rem;
     font-weight: 600;
   }
 
   .md-authoring__completions-count {
     margin-left: auto;
     color: var(--color-text-secondary);
-    font-size: .72rem;
+    font-size: 0.75rem;
   }
 
   .md-authoring__close {
@@ -1107,7 +1107,7 @@
     width: 100%;
     padding: 6px 10px;
     font: inherit;
-    font-size: .8rem;
+    font-size: 0.8rem;
     text-align: left;
   }
 
@@ -1117,7 +1117,7 @@
     border-radius: v.$radius-max;
     background: var(--color-background-content);
     color: var(--color-text-secondary);
-    font-size: .68rem;
+    font-size: 0.75rem;
     line-height: 1.6;
   }
 
@@ -1132,14 +1132,14 @@
   .md-authoring__completion-detail {
     flex: none;
     color: var(--color-text-secondary);
-    font-size: .72rem;
+    font-size: 0.75rem;
   }
 
   .md-authoring__empty,
   .md-authoring__status {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: .78rem;
+    font-size: 0.8rem;
   }
 
   // ── 「插入组件」弹层 ──────────────────────────────────────────────────────
@@ -1166,7 +1166,7 @@
 
   .md-component-picker__title {
     color: var(--color-text-primary);
-    font-size: .9375rem;
+    font-size: 0.95rem;
     font-weight: 600;
   }
 
@@ -1209,7 +1209,7 @@
     background: transparent;
     color: var(--color-text-primary);
     font: inherit;
-    font-size: .8rem;
+    font-size: 0.8rem;
 
     &:focus-visible {
       // 焦点反馈由完整的搜索胶囊承担。
@@ -1237,7 +1237,7 @@
   .md-component-picker__group-title {
     margin: 4px 8px 8px;
     color: var(--color-text-secondary);
-    font-size: .75rem;
+    font-size: 0.75rem;
     font-weight: 600;
   }
 
@@ -1269,7 +1269,7 @@
     align-items: center;
     gap: 6px;
     color: var(--color-text-primary);
-    font-size: .875rem;
+    font-size: 0.85rem;
     font-weight: 600;
   }
 
@@ -1278,7 +1278,7 @@
     border-radius: v.$radius-max;
     background: var(--color-brand-secondary);
     color: var(--color-brand-primary);
-    font-size: .62rem;
+    font-size: 0.75rem;
     font-weight: 400;
     line-height: 1.5;
   }
@@ -1287,7 +1287,7 @@
     display: block;
     overflow: hidden;
     color: var(--color-text-secondary);
-    font-size: .75rem;
+    font-size: 0.75rem;
     line-height: 1.45;
     text-overflow: ellipsis;
     white-space: nowrap;
@@ -1305,11 +1305,11 @@
   .md-component-picker__empty {
     margin: 12px 0;
     color: var(--color-text-secondary);
-    font-size: .8rem;
+    font-size: 0.8rem;
     text-align: center;
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     // 触摸控件：菜单与诊断行至少 44px（WCAG 2.5.8 的 24px 之上留足余量）。
     .md-authoring__diagnostic,
     .md-authoring__completion,
@@ -1325,7 +1325,7 @@
 
     .md-component-picker__search input {
       // iOS 聚焦 < 16px 的可编辑区会强制放大整页（同 _composer.scss）
-      font-size: 16px;
+      font-size: 1rem;
     }
   }
 }
@@ -1333,7 +1333,7 @@
 // ── 窄屏组件面板高度（必须排在上面 `.md-editor` 里那条基线之后）──────────────
 // 基线 `.md-editor .md-toolbar__menu--components` 的 min(440px, 70vh) 权重相同、
 // 位置更靠后；放在前面的媒体查询会被它盖掉。46vh 让菜单留在 50vh 的编辑区本体内。
-@media (max-width: 767px) {
+@media (max-width: 768px) {
   .md-editor .md-toolbar__menu--components {
     max-height: 46vh;
   }

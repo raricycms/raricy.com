@@ -51,7 +51,7 @@
   margin: 0;
   padding-left: 1.2rem;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.7;
 }
 
@@ -62,7 +62,7 @@
   background: var(--color-background-content);
   border-radius: v.$radius-field;
   font-family: var(--font-mono);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.7;
 }
 
@@ -109,7 +109,7 @@
 .devtool-tree__type {
   flex: none;
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .devtool-tree__value {
@@ -178,7 +178,7 @@
 
 .devtool-path__value {
   max-height: 200px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
 }
 
 // ── 文本 Diff ────────────────────────────────────────────────────────────────

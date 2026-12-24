@@ -97,7 +97,7 @@
   h1 {
     padding-bottom: 10px;
     border-bottom: 2px solid var(--color-brand-primary);
-    font-size: 1.8rem;
+    font-size: 1.75rem;
   }
 
   h2 {
@@ -250,7 +250,7 @@
     min-block-size: 28px;
     padding: 0 11px;
     border-radius: v.$radius-max;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 500;
     line-height: 1;
 
@@ -545,7 +545,7 @@
   outline-offset: 2px;
 }
 
-@media (max-width: 640px) {
+@media (max-width: 576px) {
   .reactive-cattca--player .cattca-reader:not(.cattca-reader--fullscreen) > .cattca-reader__frame {
     height: clamp(340px, 70vh, 560px);
     min-height: 340px;

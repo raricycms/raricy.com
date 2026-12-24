@@ -22,7 +22,7 @@
   gap: $space-4;
   align-items: start;
 
-  @media (min-width: 900px) {
+  @media (min-width: 992px) {
     grid-template-columns: 200px minmax(0, 1fr);
     gap: $space-8;
   }
@@ -47,7 +47,7 @@
 
   &__text {
     margin: $space-2 0 $space-6;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     line-height: 1.7;
     color: var(--color-text-secondary);
   }
@@ -248,7 +248,7 @@
 
   &__desc {
     display: block;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     color: var(--color-text-secondary);
     margin-top: 2px;
   }
@@ -452,7 +452,7 @@
 // 气泡预览使用与真实聊天相同的 ChatBubble，状态与按钮另行排列。
 .bubble-panel { display: grid; gap: 16px; }
 .bubble-panel__item { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; }
-.bubble-panel__state { color: var(--color-text-secondary); font-size: .85rem; }
+.bubble-panel__state { color: var(--color-text-secondary); font-size: 0.85rem; }
 
 // --- 专注模式的博客栏目选择（src/app/settings/FocusPanel.tsx）---
 //
@@ -506,7 +506,7 @@
   align-items: center;
   gap: $space-2;
   padding: 4px 0;
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   color: var(--color-text-primary);
   cursor: pointer;
 
@@ -571,7 +571,7 @@
     white-space: nowrap;
   }
 
-  @media (min-width: 900px) {
+  @media (min-width: 992px) {
     position: sticky;
     top: 96px;
     flex-direction: column;
@@ -586,4 +586,4 @@
 }
 .settings-section { scroll-margin-top: 96px; margin-bottom: $space-8; }
 .settings-section:last-child { margin-bottom: 0; }
-.settings-section__title { font-size: 1.2rem; margin: 0 0 $space-4; color: var(--color-text-primary); }
+.settings-section__title { font-size: 1.3rem; margin: 0 0 $space-4; color: var(--color-text-primary); }

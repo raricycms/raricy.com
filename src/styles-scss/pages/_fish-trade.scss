@@ -51,18 +51,18 @@
   grid-template-columns: 200px minmax(0, 1fr) 300px;
   grid-template-areas: 'watch chart side';
 
-  @media (max-width: 1199px) {
+  @media (max-width: 1200px) {
     grid-template-columns: 168px minmax(0, 1fr) 264px;
   }
 
-  @media (max-width: 991px) {
+  @media (max-width: 992px) {
     grid-template-columns: minmax(0, 1fr) 280px;
     grid-template-areas:
       'watch watch'
       'chart side';
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     grid-template-columns: minmax(0, 1fr);
     grid-template-areas:
       'watch'
@@ -143,7 +143,7 @@
 /* ≤991px：右栏只有 280px，「我的余额 + 2rem 的数 + 小鱼干」三件挤不下 ——
    实测「我的余 / 额」「小鱼 / 干」都会从词中间断开。把数降一档、内距收一点，
    一行就装得下了（它是这一屏的主数字，宁可小一号也不要断成两行）。 */
-@media (max-width: 991px) {
+@media (max-width: 992px) {
   .trade-card__head {
     padding: $space-3;
     gap: $space-2;
@@ -235,7 +235,7 @@
 
 .trade-watch__unit {
   margin-left: 4px;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 500;
   color: var(--color-text-secondary);
 }
@@ -283,7 +283,7 @@
 
 /* ≤991px：自选变横向条（一行放不下就横向滚）。走势线在这一档隐藏 ——
    条里的每一格只有 ~150px 宽，40px 高的曲线会把「价」挤到看不见。 */
-@media (max-width: 991px) {
+@media (max-width: 992px) {
   .trade-watch {
     padding: $space-3 $space-4;
   }
@@ -338,15 +338,15 @@
     'volume .'
     'time .';
 
-  @media (max-width: 1199px) {
+  @media (max-width: 1200px) {
     grid-template-rows: 300px 52px 20px;
   }
 
-  @media (max-width: 991px) {
+  @media (max-width: 992px) {
     grid-template-rows: 280px 48px 20px;
   }
 
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     grid-template-columns: minmax(0, 1fr) 46px;
     grid-template-rows: 240px 40px 20px;
   }
@@ -478,7 +478,7 @@
 
 .trade-chart__axis-label {
   position: absolute;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
@@ -510,7 +510,7 @@
   border-radius: $radius-small;
   background: var(--color-text-primary);
   color: var(--color-background-card);
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
   pointer-events: none;
@@ -677,7 +677,7 @@
 .trade-field__label {
   display: block;
   margin-bottom: $space-2;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 600;
   color: var(--color-text-primary);
 }

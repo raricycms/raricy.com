@@ -106,7 +106,7 @@
   gap: $space-6;
   align-items: center;
 
-  @media (min-width: 900px) {
+  @media (min-width: 992px) {
     grid-template-columns: minmax(0, 1fr) auto;
     gap: $space-8;
   }
@@ -148,7 +148,7 @@
 }
 
 .checkin-card__date {
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   color: var(--color-text-secondary);
   background: var(--color-background-subtle);
   padding: 2px 12px;
@@ -162,7 +162,7 @@
   align-items: center;
   gap: $space-3;
 
-  @media (min-width: 900px) {
+  @media (min-width: 992px) {
     justify-content: flex-end;
   }
 }
@@ -317,8 +317,8 @@
 }
 
 .checkin-stats__value {
-  font-size: 3rem;
-  font-weight: 800;
+  font-size: 3.2rem;
+  font-weight: 700;
   color: var(--color-brand-primary);
   line-height: 1;
   display: inline-block;
@@ -368,7 +368,7 @@
   align-items: center;
   min-height: 44px;
   padding: $space-2 $space-4;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-family: inherit;
 }
 
@@ -422,7 +422,7 @@
   &--top1,
   &--top2,
   &--top3 {
-    font-size: 1.25rem;
+    font-size: 1.3rem;
   }
 }
 
@@ -485,7 +485,7 @@
 .checkin-leaderboard__self-label {
   margin: 0 0 $space-1;
   padding: 0 $space-2;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   color: var(--color-text-secondary);
 }
@@ -509,7 +509,7 @@
 
 .checkin-today-reward__value {
   font-weight: 700;
-  font-size: 1.2rem;
+  font-size: 1.3rem;
   color: var(--color-brand-primary);
 }
 

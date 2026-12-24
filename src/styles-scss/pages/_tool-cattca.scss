@@ -43,7 +43,7 @@
 
 // ---- 面板标题（编辑器头部 / 游戏运行区头部共用）----
 .story-cattca__panel-title {
-  font-size: 1.125rem;
+  font-size: 1.15rem;
   font-weight: 600;
   color: var(--color-text-primary);
   margin: 0;
@@ -110,7 +110,7 @@
   background: var(--color-background-content);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   line-height: 1.7;
   resize: vertical;
   caret-color: var(--color-brand-primary);
@@ -141,7 +141,7 @@
 .story-cattca__btn {
   @include m.btn-secondary;
   padding: $space-2 $space-4;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   font-weight: 500;
 
   &:disabled {

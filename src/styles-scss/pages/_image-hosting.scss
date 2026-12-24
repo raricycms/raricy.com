@@ -45,7 +45,7 @@
   &__info {
     display: flex;
     justify-content: space-between;
-    font-size: .875rem;
+    font-size: 0.85rem;
     color: var(--color-text-secondary);
     margin-bottom: $space-2;
 
@@ -118,7 +118,7 @@
 
   &__hint {
     color: var(--color-text-secondary);
-    font-size: .8rem;
+    font-size: 0.8rem;
     margin: 0;
   }
 
@@ -127,7 +127,7 @@
     align-items: center;
     gap: $space-2;
     margin-top: $space-3;
-    font-size: .85rem;
+    font-size: 0.85rem;
     color: var(--color-text-secondary);
     cursor: pointer;
   }
@@ -200,7 +200,7 @@
   }
 
   &__name {
-    font-size: .85rem;
+    font-size: 0.85rem;
     font-weight: 500;
     color: var(--color-text-primary);
     white-space: nowrap;
@@ -209,14 +209,14 @@
   }
 
   &__size {
-    font-size: .75rem;
+    font-size: 0.75rem;
     color: var(--color-text-secondary);
     white-space: nowrap;
   }
 
   &__id {
     padding: 0 $space-4 $space-2;
-    font-size: .75rem;
+    font-size: 0.75rem;
     font-family: var(--font-mono);
     color: var(--color-text-secondary);
     user-select: all;
@@ -290,7 +290,7 @@
     align-items: center;
     gap: $space-4;
     color: var(--color-text-primary);
-    font-size: .9rem;
+    font-size: 0.9rem;
   }
 
   &__actions {
@@ -334,7 +334,7 @@
     border-radius: 50%;
     background: $scrim-modal;
     color: #fff;
-    font-size: 1.2rem;
+    font-size: 1.3rem;
     cursor: pointer;
     display: flex;
     align-items: center;
@@ -364,7 +364,7 @@
     flex: 1;
     padding: 10px 16px;
     border-radius: $radius-max;
-    font-size: .9rem;
+    font-size: 0.9rem;
   }
 }
 
@@ -383,7 +383,7 @@
 .image-hosting-admin-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: .875rem;
+  font-size: 0.85rem;
 
   th,
   td {
@@ -396,7 +396,7 @@
   th {
     color: var(--color-text-secondary);
     font-weight: 600;
-    font-size: .8rem;
+    font-size: 0.8rem;
     text-transform: uppercase;
   }
 
@@ -449,6 +449,6 @@
   .image-hosting-admin-table th,
   .image-hosting-admin-table td {
     padding: $space-2;
-    font-size: .8rem;
+    font-size: 0.8rem;
   }
 }

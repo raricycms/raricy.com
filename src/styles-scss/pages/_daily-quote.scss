@@ -132,7 +132,7 @@
 
     h2 {
       margin: 0;
-      font-size: 1.35rem;
+      font-size: 1.3rem;
       line-height: 1.3;
       animation: daily-quote-content-in v.$feedback-duration v.$feedback-easing;
     }
@@ -143,7 +143,7 @@
     min-height: 1.3em;
     margin: 4px 0 0;
     color: var(--color-text-secondary);
-    font-size: .875rem;
+    font-size: 0.85rem;
     line-height: 1.3;
 
     span {
@@ -189,7 +189,7 @@
       align-items: center;
       min-height: 44px;
       color: var(--color-text-secondary);
-      font-size: .875rem;
+      font-size: 0.85rem;
       text-decoration: none;
       transition: color v.$feedback-duration v.$feedback-easing;
 
@@ -209,7 +209,7 @@
     gap: 7px;
     min-height: 44px;
     padding: 10px 16px;
-    font-size: .875rem;
+    font-size: 0.85rem;
   }
 }
 
@@ -299,7 +299,7 @@
     align-items: center;
     gap: 8px 12px;
     color: var(--color-text-secondary);
-    font-size: .875rem;
+    font-size: 0.85rem;
   }
 
   &__category {
@@ -307,7 +307,7 @@
     border-radius: v.$radius-max;
     background: var(--color-background-content);
     color: var(--color-text-secondary);
-    font-size: .8rem;
+    font-size: 0.8rem;
     line-height: 1.5;
   }
 
@@ -344,7 +344,7 @@
 
   &__source {
     color: var(--color-text-secondary);
-    font-size: .875rem;
+    font-size: 0.85rem;
     line-height: 1.7;
     overflow-wrap: anywhere;
 
@@ -375,7 +375,7 @@
     gap: 7px;
     min-height: 44px;
     padding: 10px 14px;
-    font-size: .875rem;
+    font-size: 0.85rem;
 
     &.is-active {
       background-color: var(--color-brand-secondary);
@@ -406,7 +406,7 @@
   &__hint {
     margin: 12px 0 0;
     color: var(--color-text-secondary);
-    font-size: .875rem;
+    font-size: 0.85rem;
     line-height: 1.7;
     overflow-wrap: anywhere;
   }
@@ -416,7 +416,7 @@
     min-height: 1.7em;
     margin: 4px 0 0;
     color: var(--color-brand-primary);
-    font-size: .875rem;
+    font-size: 0.85rem;
     line-height: 1.7;
     overflow-wrap: anywhere;
 
@@ -431,13 +431,13 @@
   }
 
   &__date {
-    font-size: .8125rem;
+    font-size: 0.8rem;
     line-height: 1.6;
   }
 
   &__date-hint {
     color: var(--color-text-secondary);
-    font-size: .8125rem;
+    font-size: 0.8rem;
     line-height: 1.6;
   }
 
@@ -445,7 +445,7 @@
   &__fee {
     margin-left: auto;
     color: var(--color-text-secondary);
-    font-size: .8125rem;
+    font-size: 0.8rem;
     line-height: 1.6;
   }
 
@@ -516,7 +516,7 @@
   label {
     display: grid;
     gap: 8px;
-    font-size: .9375rem;
+    font-size: 0.95rem;
   }
 
   input,
@@ -543,7 +543,7 @@
   &__hint {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: .8125rem;
+    font-size: 0.8rem;
     line-height: 1.6;
   }
 
@@ -623,7 +623,7 @@
     align-items: center;
     min-height: 44px;
     padding: 10px 16px;
-    font-size: .9rem;
+    font-size: 0.9rem;
     text-decoration: none;
 
     &.is-active {
@@ -655,7 +655,7 @@
   &__note {
     margin: 0;
     color: var(--color-text-secondary);
-    font-size: .875rem;
+    font-size: 0.85rem;
     line-height: 1.7;
     overflow-wrap: anywhere;
   }
@@ -670,7 +670,7 @@
 
   > h2 {
     margin-top: 0;
-    font-size: 1.25rem;
+    font-size: 1.3rem;
   }
 }
 
@@ -681,7 +681,7 @@
 }
 
 .daily-quote-submission-text {
-  font-size: 1.125rem;
+  font-size: 1.15rem;
   line-height: 1.8;
 }
 
@@ -752,7 +752,7 @@
   }
 }
 
-@media (max-width: 480px) {
+@media (max-width: 576px) {
   .daily-quote-form__row {
     grid-template-columns: 1fr;
   }

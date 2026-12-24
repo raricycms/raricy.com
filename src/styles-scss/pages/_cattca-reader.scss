@@ -271,7 +271,7 @@
     align-items: center;
     gap: 4px;
     padding: 6px 12px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
 
   svg {
@@ -282,7 +282,7 @@
 
 .cattca-reader__mode-note {
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -292,7 +292,7 @@
   align-items: center;
   gap: 4px;
   padding: 6px 12px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 
   svg {
     width: 1em;
@@ -587,7 +587,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
 }
 
 .cattca-reader--book .cattca-reader__page-footer {
@@ -617,7 +617,7 @@
   align-items: center;
   justify-content: center;
   color: var(--color-text-secondary);
-  font-size: 1.4rem;
+  font-size: 1.3rem;
   opacity: 0.18;
 }
 
@@ -641,7 +641,7 @@
 .cattca-reader__page-indicator {
   min-width: 82px;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   text-align: center;
   white-space: nowrap;
 }
@@ -655,7 +655,7 @@
 .cattca-reader__page-label,
 .cattca-reader__page-total {
   color: var(--color-text-secondary);
-  font-size: 0.76rem;
+  font-size: 0.75rem;
   white-space: nowrap;
 }
 
@@ -668,7 +668,7 @@
   outline: none;
   background: var(--color-background-page);
   color: var(--color-text-primary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   text-align: center;
   transition: box-shadow $feedback-duration $feedback-easing;
   appearance: textfield;
@@ -697,7 +697,7 @@
   padding: 0 $space-2;
   overflow: hidden;
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.4;
   white-space: nowrap;
 
@@ -713,7 +713,7 @@
     background: var(--color-border);
     color: var(--color-text-primary);
     font-family: inherit;
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     font-weight: 600;
   }
 }
@@ -738,27 +738,27 @@
   .cattca-reader__inline-input-label {
     flex: 0 0 auto;
     color: var(--color-text-secondary);
-    font-size: 0.76rem;
+    font-size: 0.75rem;
     white-space: nowrap;
   }
 
   .cattca-reader__text-field {
     height: 32px;
     padding: 0 12px;
-    font-size: 0.86rem;
+    font-size: 0.85rem;
   }
 
   .cattca-reader__text-submit {
     height: 32px;
     padding: 0 16px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 576px) {
   .cattca-reader__statusbar {
     gap: 8px;
-    font-size: 0.64rem;
+    font-size: 0.75rem;
   }
 
   .cattca-reader__statusbar .cattca-reader__status-keys {
@@ -769,7 +769,7 @@
     gap: 6px;
 
     .cattca-reader__inline-input-label {
-      font-size: 0.72rem;
+      font-size: 0.75rem;
     }
   }
 }
@@ -780,7 +780,7 @@
   background: transparent;
   color: var(--color-text-secondary);
   font: inherit;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: inherit;
   text-decoration: underline;
   text-underline-offset: 2px;
@@ -862,7 +862,7 @@
   display: block;
   margin-bottom: 0;
   color: var(--color-text-primary);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
 }
 
@@ -870,7 +870,7 @@
   @include m.btn-secondary;
   flex: 0 0 auto;
   padding: 2px 8px;
-  font-size: 0.76rem;
+  font-size: 0.75rem;
 }
 
 .cattca-reader__choice-list {
@@ -888,7 +888,7 @@
   min-height: 44px;
   padding: 10px 14px;
   border-radius: $radius-field;
-  font-size: 0.94rem;
+  font-size: 0.95rem;
   font-weight: 500;
   line-height: 1.55;
   text-align: left;
@@ -923,7 +923,7 @@
   border-radius: $radius-max;
   background: var(--color-background-subtle);
   color: var(--color-text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 600;
 }
 
@@ -1016,7 +1016,7 @@
   height: 100%;
   min-height: 180px;
   color: var(--color-text-secondary);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   text-align: center;
 }
 
@@ -1030,7 +1030,7 @@
   border-radius: $radius-large;
   background: var(--color-warning-secondary);
   color: var(--color-warning-primary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 
   > span {
@@ -1066,7 +1066,7 @@
   background: transparent;
   color: var(--color-text-secondary);
   font-family: var(--font-mono);
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   line-height: 1.6;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
@@ -1133,7 +1133,7 @@
 
   .cattca-reader__mode .segmented__btn {
     padding: 5px 10px;
-    font-size: 0.78rem;
+    font-size: 0.8rem;
   }
 
   .cattca-reader__footer {
@@ -1143,7 +1143,7 @@
 
   .cattca-reader__page-indicator {
     min-width: 62px;
-    font-size: 0.76rem;
+    font-size: 0.75rem;
   }
 
   .cattca-reader__page-label,

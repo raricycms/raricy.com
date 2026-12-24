@@ -35,10 +35,13 @@
 
 .frame-buster__title {
   margin: 0;
-  font-size: 1.125rem;
+  font-size: 1.15rem;
+  font-weight: 600;
 }
 
 .frame-buster__close {
+  @include m.btn-secondary;
+  @include m.hit-target-44(-6px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -46,21 +49,9 @@
   width: 32px;
   height: 32px;
   padding: 0;
-  background: none;
-  border: none;
-  border-radius: v.$radius-max;
-  color: var(--color-text-secondary);
-  font-size: 1.5rem;
+  border-radius: 50%;
+  font-size: 1.3rem;
   line-height: 1;
-  cursor: pointer;
-
-  &:hover {
-    background: var(--color-background-content);
-    color: var(--color-text-primary);
-  }
-  &:active {
-    filter: brightness(0.6);
-  }
 }
 
 .frame-buster__text {
@@ -82,39 +73,19 @@
   gap: v.$space-2;
 }
 
-/* 默认 ghost 按钮（「继续浏览」），--primary 走 .button-primary 配色（「全屏打开」） */
+/* 默认次级按钮（「继续浏览」），--primary 走唯一终结实蓝主 CTA（「全屏打开」） */
 .frame-buster__btn {
+  @include m.btn-secondary;
   display: inline-flex;
   align-items: center;
   gap: v.$space-1;
   padding: 8px v.$space-4;
-  border: 1px solid var(--color-border);
-  border-radius: v.$radius-max;
-  background: none;
-  color: var(--color-text-secondary);
   font: inherit;
-  font-weight: bold;
+  font-weight: 600;
   white-space: nowrap;
   text-decoration: none;
-  cursor: pointer;
-  transition: background-color v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing;
-
-  &:hover {
-    background: var(--color-background-content);
-    color: var(--color-text-primary);
-  }
-  &:active {
-    filter: brightness(0.6);
-  }
 }
 
 .frame-buster__btn--primary {
-  border-color: transparent;
-  background: var(--color-brand-secondary);
-  color: var(--color-brand-primary);
-
-  &:hover {
-    background: var(--color-brand-primary);
-    color: #fff;
-  }
+  @include m.btn-primary-solid;
 }

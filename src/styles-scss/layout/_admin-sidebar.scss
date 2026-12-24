@@ -68,14 +68,14 @@
 }
 
 .admin-sidebar__brand-title {
-  font-size: 0.98rem;
+  font-size: 1rem;
   font-weight: 700;
   line-height: 1.2;
   color: var(--color-text-primary);
 }
 
 .admin-sidebar__brand-sub {
-  font-size: 0.66rem;
+  font-size: 0.75rem;
   font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
@@ -148,7 +148,7 @@
 }
 
 // ---- Mobile: sidebar collapses to a sticky capsule tab strip ----
-@media (max-width: 900px) {
+@media (max-width: 992px) {
   .admin-layout {
     flex-direction: column;
     // 列方向的交叉轴是水平方向：默认的 flex-start 会让内容列收缩成 fit-content
@@ -197,7 +197,7 @@
   .admin-sidebar__item {
     flex: 0 0 auto;
     padding: 8px 12px;
-    font-size: 0.82rem;
+    font-size: 0.8rem;
     white-space: nowrap;
     background: var(--color-background-card);
 

@@ -13,8 +13,8 @@
 
   h1 {
     color: var(--color-text-primary);
-    font-size: 3rem;
-    font-weight: bold;
+    font-size: 3.2rem;
+    font-weight: 700;
     margin-bottom: 8px;
     letter-spacing: 1px;
   }
@@ -22,7 +22,7 @@
   p {
     color: var(--color-text-secondary);
     font-size: 1.15rem;
-    font-weight: normal;
+    font-weight: 400;
     margin: 0;
     max-width: 600px;
     margin-inline: auto;
@@ -98,14 +98,14 @@
 .maintenance-card {
   text-align: center;
   background: var(--color-background-card);
-  border-radius: 20px;
+  border-radius: v.$radius-card;
   padding: 48px 56px;
   max-width: 480px;
 }
 
 .maintenance-title {
-  font-size: 1.6rem;
-  font-weight: bold;
+  font-size: 1.5rem;
+  font-weight: 700;
   color: var(--color-text-primary);
   margin-bottom: 16px;
 }
@@ -128,7 +128,7 @@
 // 整卡是 <Link>（可点击）：无常态阴影，hover 给品牌蓝光晕（只提光晕，不位移）。
 .story-card {
   background: var(--color-background-card);
-  border-radius: 24px;
+  border-radius: v.$radius-card;
   padding: 32px 34px;
   transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
   display: flex;
@@ -184,7 +184,7 @@
   gap: 4px;
   border-radius: 999px;
   padding: 4px 14px;
-  font-size: 13px;
+  font-size: 0.8rem;
   font-weight: 500;
 
   &--genre {
@@ -209,8 +209,8 @@
   border-radius: 999px;
   background: var(--color-brand-secondary);
   color: var(--color-brand-primary);
-  font-size: 14px;
-  font-weight: bold;
+  font-size: 0.85rem;
+  font-weight: 600;
   padding: 4px 16px;
 }
 
@@ -229,8 +229,8 @@
   display: inline-block;
   background: var(--color-brand-secondary);
   color: var(--color-brand-primary);
-  font-size: 15px;
-  font-weight: bold;
+  font-size: 0.95rem;
+  font-weight: 600;
   border-radius: 999px;
   padding: 10px 24px;
   text-decoration: none;
@@ -260,8 +260,8 @@
 
   h1 {
     color: var(--color-text-primary);
-    font-size: 2.4rem;
-    font-weight: bold;
+    font-size: 2.5rem;
+    font-weight: 700;
     margin-bottom: 14px;
   }
 }
@@ -300,9 +300,9 @@
 // 正文卡：无边框、无常态阴影，阅读层级由卡片色与圆角给出。
 .story-reader__content {
   background: var(--color-background-card);
-  border-radius: 20px;
+  border-radius: v.$radius-card;
   padding: 48px 56px;
-  font-size: 1.2rem;
+  font-size: 1.15rem;
   line-height: 2.1;
   color: var(--color-text-primary);
   margin-bottom: 32px;
@@ -332,9 +332,9 @@
     font-weight: 600;
   }
 
-  h1 { font-size: 1.9rem; }
-  h2 { font-size: 1.6rem; }
-  h3 { font-size: 1.35rem; }
+  h1 { font-size: 1.75rem; }
+  h2 { font-size: 1.5rem; }
+  h3 { font-size: 1.3rem; }
 
   img {
     max-width: 100%;
@@ -355,15 +355,15 @@
   pre {
     background: var(--color-background-content);
     padding: 16px;
-    border-radius: 10px;
+    border-radius: v.$radius-field;
     overflow-x: auto;
     text-indent: 0;
   }
 
   code {
-    background: var(--color-background-content);
+    background: var(--color-surface-tint);
     padding: 2px 6px;
-    border-radius: 4px;
+    border-radius: v.$radius-small;
     font-size: 0.9em;
   }
 
@@ -392,8 +392,8 @@
   .highlight {
     position: relative;
     background: var(--color-background-content);
-    border-radius: 15px;
-    padding: 15px;
+    border-radius: v.$radius-field;
+    padding: 16px;
     overflow-x: auto;
     margin: 1.5em 0;
     text-indent: 0;
@@ -425,7 +425,7 @@
     padding: 5px 10px;
     border-radius: 999px;
     font-size: 0.9rem;
-    font-weight: bold;
+    font-weight: 600;
     cursor: pointer;
     transition: color v.$feedback-duration v.$feedback-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
     font-family: var(--font-body);
@@ -504,8 +504,8 @@
 
   h2 {
     color: var(--color-text-primary);
-    font-size: 1.8rem;
-    font-weight: bold;
+    font-size: 1.75rem;
+    font-weight: 700;
     margin-bottom: 8px;
   }
 
@@ -539,7 +539,7 @@
 // 游戏卡：无常态阴影。
 .story-cattca__game {
   background: var(--color-background-card);
-  border-radius: 20px;
+  border-radius: v.$radius-card;
   padding: 28px;
 }
 
@@ -550,7 +550,7 @@
   }
 
   .story-hero h1 {
-    font-size: 2.2rem;
+    font-size: 2rem;
   }
 }
 
@@ -559,13 +559,19 @@
     padding: 48px 0 36px;
 
     h1 {
-      font-size: 1.9rem;
+      font-size: 1.75rem;
     }
+  }
+
+  .maintenance-card,
+  .story-card,
+  .story-reader__content,
+  .story-cattca__game {
+    border-radius: v.$radius-field;
   }
 
   .story-card {
     padding: 24px 22px;
-    border-radius: 20px;
   }
 
   .story-card__title {
@@ -574,7 +580,7 @@
 
   .story-reader__content {
     padding: 28px 20px;
-    font-size: 1.08rem;
+    font-size: 1.1rem;
     line-height: 1.9;
   }
 
@@ -591,7 +597,7 @@
     padding: 36px 0 24px;
 
     h1 {
-      font-size: 1.7rem;
+      font-size: 1.75rem;
     }
   }
 

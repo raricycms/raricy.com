@@ -110,7 +110,7 @@
   background: var(--color-background-content);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   line-height: 1.6;
   resize: vertical;
 
@@ -151,7 +151,7 @@
 .devtool-hint {
   margin: 0;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.6;
 
   // 提示行里的等宽片段可能是一长串没有空格的选项（如 cron 宏
@@ -171,7 +171,7 @@
 
 .devtool-status {
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 // 键值表（IP 信息、响应头、UA 解析这类「字段 → 值」的展示）。
@@ -207,7 +207,7 @@
 .devtool-table {
   width: 100%;
   border-collapse: collapse;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 
   th,
   td {
@@ -272,7 +272,7 @@
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
 .devtool-row {

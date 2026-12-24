@@ -11,7 +11,7 @@
 .filter-pill {
   @include m.btn-tab;
   padding: $space-2 $space-3;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
 .tool-new {
@@ -31,12 +31,12 @@
       color: var(--color-text-primary);
 
       @media (max-width: 768px) {
-        font-size: 1.9rem;
+        font-size: 1.75rem;
       }
     }
 
     &__description {
-      font-size: 1.0625rem;
+      font-size: 1.05rem;
       color: var(--color-text-secondary);
       margin-bottom: $space-6;
       line-height: 1.6;
@@ -132,7 +132,7 @@
       
       &-info {
         .title {
-          font-size: 1.125rem;
+          font-size: 1.15rem;
           font-weight: 600;
           margin-bottom: $space-1;
           color: var(--color-text-primary);
@@ -140,7 +140,7 @@
         }
         
         .description {
-          font-size: 0.875rem;
+          font-size: 0.85rem;
           color: var(--color-text-secondary);
           line-height: 1.4;
         }
@@ -184,7 +184,7 @@
       .btn {
         @include m.btn-primary;
         padding: $space-2 $space-3;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
         font-weight: 500;
         text-decoration: none;
       }
@@ -214,7 +214,7 @@
     }
 
     &__subtext {
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       opacity: 0.8;
     }
   }
@@ -303,7 +303,7 @@
     line-height: 1.65;
   }
 
-  @media (max-width: 767.98px) {
+  @media (max-width: 768px) {
     padding: $space-6 0;
   }
 }
@@ -354,7 +354,7 @@
       box-shadow: none;
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: 768px) {
       min-height: 190px;
     }
   }
@@ -448,7 +448,7 @@
 .result-area {
   min-height: 260px;
 
-  @media (max-width: 767.98px) {
+  @media (max-width: 768px) {
     min-height: 190px;
   }
 }
@@ -479,7 +479,7 @@
   border-radius: $radius-max;
   background: var(--color-background-content);
   color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   line-height: 1.2;
   white-space: nowrap;
   cursor: pointer;
@@ -561,7 +561,7 @@
 }
 
 // AES / 哈希这类多字段选项区：手机上两列排，别一个字段占一整行。
-@media (max-width: 767.98px) {
+@media (max-width: 768px) {
   .tool-options {
     display: grid;
     grid-template-columns: 1fr 1fr;

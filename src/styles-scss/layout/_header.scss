@@ -383,7 +383,7 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
     padding: 8px 14px;
     background-color: var(--color-background-card);
     color: var(--color-text-primary);
-    font-size: .9rem;
+    font-size: 0.9rem;
     white-space: nowrap;
     text-decoration: none; 
 
@@ -446,7 +446,7 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
   }
 
   i, .icon {
-    font-size: 1.2rem;
+    font-size: 1.3rem;
     color: var(--color-text-primary);
     transition: color v.$feedback-duration v.$feedback-easing;
   }
@@ -464,7 +464,7 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
   backdrop-filter: blur(14px);
   border-radius: 50%;
   padding: 0;
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
   min-width: 18px;
@@ -590,7 +590,7 @@ html.vt-active .theme-toggle-button {
   }
 
   .icon {
-    font-size: 1.2rem;
+    font-size: 1.3rem;
     color: var(--color-text-primary);
     transition: color v.$feedback-duration v.$feedback-easing;
   }
@@ -782,15 +782,9 @@ body {
     flex-basis: 100%;
     width: 100%;
     visibility: hidden;
-    // 收起方向：面板收回比展开快（220ms vs 480ms）—— 内容是 150ms 就退干净的，
-    // 剩下的空面板若再拖一截，读起来正是 23dadd6a 修掉的「点完汉堡菜单还赖着
-    // 不走」；220ms 是「看得出是收，但点完立刻让位」的那一档。缓动取
-    // 与全站交互动效同一条时间线（$motion-duration / $motion-easing，§6.2）：
-    // 前段就快、末段收得干净 —— 对称曲线会让前半段几乎不动，读起来像是「点了没反应」。
-    // `visibility` 必须**延迟到收完再切**：第一帧就 hidden 的话整段收起
-    // 根本看不见（它没动画时就是这么写的）。
-    // 过渡声明在**折叠态**、展开态那一侧自带 0s 延迟 —— 与 .site-user-dropdown-panel
-    // 同一套路：CSS 过渡取的是「变到哪一侧」的声明，那一侧写了才算数。
+    // 收起与展开共享同一条形变节奏（$motion-duration / $motion-easing，720ms / ease-out-expo）：
+    // 前段极快、末段自然落定。`visibility` 必须延迟到收完再切，否则收起过程会被瞬间裁掉；
+    // 展开态那一侧自带 0s 延迟 —— 与 .site-user-dropdown-panel 同理。
     transition: grid-template-rows v.$motion-duration v.$motion-easing,
                 visibility 0s v.$motion-duration;
   }
@@ -822,10 +816,8 @@ body {
   .site-actions > * {
     opacity: 0;
     transform: translateY(-10px);
-    // 退场（收起方向）：沿入场那条位移反向走回 -10px 并淡出，整体**一起**退
-    // —— 分批延迟只写在展开态那一组，所以收起天然不排队。
-    // 位移走收起档 220ms：内容先走、空壳后收（面板同一条 220ms）—— 读起来是
-    // 「菜单让开了」，而不是字和面板一起赖到 220ms 才同时消失。
+    // 退场（收起方向）：沿入场那条位移反向走回 -10px 并淡出，整体一起退（分批延迟只写在展开态）。
+    // 透明度走反馈档 $feedback-duration（240ms），位移走形变档 $motion-duration（720ms）。
     // ⚠️ 这一条必须写在折叠态：过渡取的是「变化后」那一侧的声明，写进
     //    .site-navbar.open 里就只管入场，收起会静默地瞬间消失。
     transition: opacity v.$feedback-duration v.$feedback-easing,
@@ -935,7 +927,7 @@ body {
       }
 
       .site-navbar.open .site-user-name__track {
-        // 0.55s 的延迟 = 顶栏展开（480ms）落定后再起步，读起来是「展开后开始移动」。
+        // 0.55s 延迟待顶栏主体展开接近落定后再起步，读起来是「展开后开始移动」。
         animation: site-user-name-pingpong 12s ease-in-out .55s infinite;
       }
 
@@ -964,9 +956,9 @@ body {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  // ⚠️ 折叠态与展开态都要列：收起的过渡声明在**折叠态**（见上面两条），只写
-  // `.site-navbar.open …` 的话展开是瞬切、收起却照放 220ms —— 正好反了。
-  // 折叠态那条 `visibility 0s 220ms` 的延迟也随之取消，收起直接让位。
+  // ⚠️ 折叠态与展开态都要列：收起的过渡声明在折叠态（见上面两条），只写
+  // `.site-navbar.open …` 的话展开瞬切、收起仍会执行过渡 —— 正好反了。
+  // 折叠态那条 `visibility 0s $motion-duration` 的延迟也随之取消，收起直接让位。
   .site-navbar-collapse,
   .site-nav > li,
   .site-actions > *,

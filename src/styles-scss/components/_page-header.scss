@@ -45,7 +45,7 @@
   margin-left: -6px;
   padding-right: $space-3;
   color: var(--color-text-secondary);
-  font-size: 0.875rem;
+  font-size: 0.85rem;
   text-decoration: none;
   transition: color $feedback-duration $feedback-easing;
 
@@ -95,7 +95,7 @@
   text-decoration: none;
 }
 
-@media (max-width: 575.98px) {
+@media (max-width: 576px) {
   .page-header {
     margin-bottom: $space-4;
   }

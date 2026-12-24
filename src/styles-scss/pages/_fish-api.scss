@@ -168,7 +168,7 @@
   border-radius: $radius-large;
   background: var(--color-background-card);
   font-family: var(--font-mono);
-  font-size: 0.8125rem;
+  font-size: 0.8rem;
   color: var(--color-text-primary);
   word-break: break-all;
   user-select: all;
@@ -183,11 +183,11 @@
 .fish-api-secret__dismiss {
   @include m.btn-secondary;
   padding: $space-2 $space-4;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }
 
 .fish-api-copy {
   @include m.btn-primary;
   padding: $space-2 $space-4;
-  font-size: 0.875rem;
+  font-size: 0.85rem;
 }

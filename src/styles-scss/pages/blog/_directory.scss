@@ -121,7 +121,7 @@
     gap: 8px;
     padding: 0 14px;
     font-family: inherit;
-    font-size: .9rem;
+    font-size: 0.9rem;
     transition: color v.$feedback-duration v.$feedback-easing;
 
     span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -183,7 +183,7 @@
     width: 100%;
     text-align: left;
     padding: 10px 12px;
-    font-size: .85rem;
+    font-size: 0.85rem;
     span { display: block; width: max-content; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
     &--child { padding-left: 26px; }
   }
@@ -253,7 +253,7 @@
     flex-wrap: nowrap;
     gap: 6px;
     margin: 20px 0;
-    > div { padding: 6px 10px; gap: 6px; font-size: .8rem; }
+    > div { padding: 6px 10px; gap: 6px; font-size: 0.8rem; }
     dt { display: flex; align-items: center; gap: 6px; font-weight: 400; }
     dd { margin: 0; font-weight: 700; }
   }
@@ -270,7 +270,7 @@
   // 访客卡片的一行说明（登录后可见哪些范围）。卡片里不放按钮，入口在顶栏。
   &__note {
     margin: 12px 0 0;
-    font-size: .82rem;
+    font-size: 0.8rem;
     line-height: 1.6;
     color: var(--color-text-secondary);
   }
@@ -280,9 +280,9 @@
     align-items: center;
     gap: 10px;
     padding: 12px;
-    font-size: .9rem;
+    font-size: 0.9rem;
     .icon { flex: none; width: 18px; height: 18px; }
-    .numeric { margin-left: auto; font-size: .8rem; }
+    .numeric { margin-left: auto; font-size: 0.8rem; }
   }
   // 「创建」住在面板外面（收起时它就是窄屏胶囊里的加号，见下方 ≤992px 那一档）；
   // 桌面与原先一样排在范围下方，所以这里只补一个与内边距对齐的外距。
@@ -314,7 +314,7 @@
     &.is-open { width: var(--category-closed-width, 120px); }
     &.is-open .blog-category-select__shell { width: var(--category-open-width, 100%); }
     &__toggle { padding-inline: 10px; gap: 6px; }
-    &__toggle span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.05; font-size: .8rem; }
+    &__toggle span { white-space: normal; overflow: visible; text-overflow: clip; line-height: 1.05; font-size: 0.8rem; }
   }
 
   .blog-personal {
@@ -587,7 +587,7 @@
 }
 
 @media (max-width: 360px) {
-  .blog-filters .segmented__btn { padding-inline: 8px; font-size: .75rem; }
+  .blog-filters .segmented__btn { padding-inline: 8px; font-size: 0.75rem; }
 }
 
 @media (prefers-reduced-motion: reduce) {

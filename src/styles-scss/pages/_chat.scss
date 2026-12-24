@@ -55,8 +55,7 @@
   background: var(--color-background-card);
   display: flex;
   flex-direction: column;
-  // 展开方向用公共展开节奏（480ms）；收起方向写在 --collapsed 那一侧（220ms）——
-  // transition 取「变化后那一侧」的声明，所以两份各写一份（§6.2 / §7.4）。
+  // 展开与收起共享形变档节奏（$motion-duration / $motion-easing）。
   transition: width v.$motion-duration v.$motion-easing,
     flex-basis v.$motion-duration v.$motion-easing;
   overflow: hidden;
@@ -65,7 +64,7 @@
 .chat-page--collapsed .chat-sidebar {
   flex-basis: 60px;
   width: 60px;
-  // 收起方向：短、快、加速进入（§6.2 的收起节奏）
+  // 收起方向沿同一形变档收束
   transition: width v.$motion-duration v.$motion-easing,
     flex-basis v.$motion-duration v.$motion-easing;
 }
@@ -88,8 +87,7 @@
   max-width: 220px;
   // 折叠时把宽度收到 0 而不是 display: none —— display 不可过渡，标题一消失
   // 折叠按钮就瞬间从最右跳到最左；收宽度能让它随右边界平滑左移。
-  // 宽度展开方向 480ms（外壳节奏），淡出 180ms（展开内容淡入那一档，见 §6.2）；
-  // 收起方向由 --collapsed 那一侧覆盖成 220ms（transition 取变化后那一侧）。
+  // 宽度走形变档（720ms），透明度走反馈档（240ms）。
   transition: max-width v.$motion-duration v.$motion-easing,
     opacity v.$feedback-duration v.$feedback-easing;
 }
@@ -111,7 +109,7 @@
   svg {
     width: 16px;
     height: 16px;
-    // 箭头随折叠方向旋转（§3.7）：旋转走展开节奏（480ms），方向同外壳伸展。
+    // 箭头随折叠方向旋转：旋转走形变档（720ms），方向同外壳伸展。
     transition: transform v.$motion-duration v.$motion-easing;
   }
 
@@ -127,7 +125,7 @@
 .chat-page--collapsed .chat-sidebar__title {
   max-width: 0;
   opacity: 0;
-  // 收起方向：宽度 220ms；透明度仍是 180ms 的短反馈，不跟着拉长。
+  // 收起方向：宽度沿形变档、透明度沿反馈档。
   transition: max-width v.$motion-duration v.$motion-easing,
     opacity v.$feedback-duration v.$feedback-easing;
 }
@@ -164,8 +162,7 @@
   color: var(--color-text-primary);
   cursor: pointer;
   text-align: left;
-  // padding 也参与折叠动画：12px → 5px 与宽度收缩同步，图标不跳。
-  // 展开方向 480ms（与侧栏同一条外壳节奏），收起方向在 --collapsed 那侧 220ms。
+  // padding 也参与折叠动画：12px → 5px 与宽度收缩同步，图标不跳（形变档 720ms）。
   transition: background-color v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing,
     padding v.$motion-duration v.$motion-easing;
 
@@ -324,7 +321,7 @@
 }
 .chat-chan__mark-num {
   color: #fff;
-  font-size: 0.7rem;
+  font-size: 0.75rem;
   font-weight: 700;
   line-height: 1;
 }
@@ -344,7 +341,7 @@
 // 8(列表) + 5 + 34(头像) + 5 + 8 = 60 → 图标正好落在折叠轨道的中间
 .chat-page--collapsed .chat-chan {
   padding: 8px 5px;
-  // 收起方向 220ms（transition 取变化后那一侧）；颜色反馈保持 250ms。
+  // 折叠态内距沿形变档收束，颜色反馈走反馈档。
   transition: background-color v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing,
     padding v.$motion-duration v.$motion-easing;
 }
@@ -365,7 +362,7 @@
   color: var(--color-text-primary);
 }
 .chat-chan__preview {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
@@ -397,7 +394,7 @@
   justify-content: center;
   gap: 6px;
   padding: 8px 10px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   text-decoration: none;
   white-space: nowrap;
 
@@ -875,7 +872,7 @@ html:not(.vt-active)::view-transition-new(root) {
 }
 
 .chat-msg__receipt {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   // 回执是辅助文字，走次级色（tertiary 是背景/分隔色，§3.1）
   color: var(--color-text-secondary);
 }
@@ -890,7 +887,7 @@ html:not(.vt-active)::view-transition-new(root) {
 /* 被引用的那条消息。左侧竖条已按全站规范去掉，改用品牌淡底标识。 */
 .chat-msg__reply {
   font: inherit;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   padding: 5px 10px;
   border: none;
   background: var(--color-brand-secondary);
@@ -930,7 +927,7 @@ html:not(.vt-active)::view-transition-new(root) {
   border-radius: calc(0.775em + 8px);
   background: var(--color-background-card);
   color: var(--color-text-primary);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   line-height: 1.55;
   white-space: pre-wrap;
   word-break: break-word;
@@ -1296,12 +1293,12 @@ html:not(.vt-active)::view-transition-new(root) {
   min-width: 56px;
   height: 34px;
   padding: 0 8px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   font-variant-numeric: tabular-nums;
 }
 
 // 移动端：控件离底边远一点（浏览器底部工具条会盖住），按钮也放大到可点面积
-@media (max-width: 640px) {
+@media (max-width: 576px) {
   .chat-lightbox__zoom {
     bottom: calc(32px + var(--safe-bottom));
   }
@@ -1324,7 +1321,7 @@ html:not(.vt-active)::view-transition-new(root) {
   border: none;
   background: transparent;
   color: #fff;
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   line-height: 1;
   cursor: pointer;
   opacity: 0.85;
@@ -1385,14 +1382,14 @@ html:not(.vt-active)::view-transition-new(root) {
   text-overflow: ellipsis;
 }
 .chat-msg__blog-desc {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
 }
 .chat-msg__blog-author {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   color: var(--color-text-secondary);
 }
 .chat-msg__blog-arrow {
@@ -1414,7 +1411,7 @@ html:not(.vt-active)::view-transition-new(root) {
   align-items: center;
   gap: 8px;
   padding: 2px 10px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
   border-radius: 999px;
   transition: background-color v.$feedback-duration v.$feedback-easing;
@@ -1504,7 +1501,7 @@ html:not(.vt-active)::view-transition-new(root) {
 // 正在输入提示（贴在输入区上方，3.5 秒无信号自动消失）
 .chat-typing {
   padding: 2px 18px 6px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
   font-style: italic;
 }
@@ -1518,7 +1515,7 @@ html:not(.vt-active)::view-transition-new(root) {
   margin: -40px auto 0;
   display: block;
   padding: 7px 16px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   // 浮动胶囊按钮：黑阴影退役，改品牌蓝光晕。
   box-shadow: var(--shadow-card-brand);
 
@@ -1645,7 +1642,7 @@ html:not(.vt-active)::view-transition-new(root) {
   font-weight: 600;
 }
 .chat-detail__time {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
 }
 
@@ -1655,7 +1652,7 @@ html:not(.vt-active)::view-transition-new(root) {
   overflow-y: auto;
   padding: 0 20px 16px;
   color: var(--color-text-primary);
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   line-height: 1.6;
   word-break: break-word;
   // 详情页的存在意义就是可选中；显式声明，别被外层任何 user-select 规则继承带偏。
@@ -1670,7 +1667,7 @@ html:not(.vt-active)::view-transition-new(root) {
   border-radius: v.$radius-large;
   background: var(--color-background-content);
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 .chat-detail__quote-name {
@@ -1974,7 +1971,7 @@ html:not(.vt-active)::view-transition-new(root) {
   display: flex;
   align-items: baseline;
   gap: 8px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
 }
 .chat-search-item__author {
@@ -1988,7 +1985,7 @@ html:not(.vt-active)::view-transition-new(root) {
   white-space: nowrap;
 }
 .chat-search-item__text {
-  font-size: 0.88rem;
+  font-size: 0.85rem;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2023,7 +2020,7 @@ html:not(.vt-active)::view-transition-new(root) {
 
 // ── 响应式 ──────────────────────────────────────────────────────────────────
 
-@media (max-width: 900px) {
+@media (max-width: 992px) {
   .chat-page {
     position: relative;
   }
@@ -2103,15 +2100,15 @@ html:not(.vt-active)::view-transition-new(root) {
     padding: 9px 14px;
   }
 
-  // 开抽屉：展开节奏（480ms）。必须排在上面那几条 --collapsed 之后 —— 它们同为
-  // 0-2-0，靠顺序决胜；否则「桌面折叠过、手机再打开抽屉」会拿到收起节奏。
+  // 开抽屉：形变档（720ms）。必须排在上面那几条 --collapsed 之后 —— 它们同为
+  // 0-2-0，靠顺序决胜。
   .chat-page--drawer-open .chat-sidebar {
     transform: translateX(0);
     transition: transform v.$motion-duration v.$motion-easing;
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 576px) {
   .chat-msg {
     max-width: 90%;
   }
@@ -2156,7 +2153,7 @@ html:not(.vt-active)::view-transition-new(root) {
   margin: 0;
 }
 .saved-page__count {
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
 }
 .saved-page__hint {
@@ -2211,7 +2208,7 @@ html:not(.vt-active)::view-transition-new(root) {
   opacity: 0.7;
 }
 .saved-msg__title {
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--color-text-primary);
   overflow: hidden;
@@ -2219,7 +2216,7 @@ html:not(.vt-active)::view-transition-new(root) {
   white-space: nowrap;
 }
 .saved-msg__meta {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -2235,7 +2232,7 @@ html:not(.vt-active)::view-transition-new(root) {
   @include m.btn-secondary;
   flex: none;
   padding: 6px 12px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-family: inherit;
   color: var(--color-warning-primary);
 
@@ -2284,7 +2281,7 @@ html:not(.vt-active)::view-transition-new(root) {
   }
 }
 
-@media (max-width: 560px) {
+@media (max-width: 576px) {
   .saved-msg {
     align-items: flex-start;
     flex-direction: column;

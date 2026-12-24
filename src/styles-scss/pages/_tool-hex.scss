@@ -27,7 +27,7 @@
      内容底色把这一块从父卡上分出来 —— 同色相贴、没有描边就分不出边界。 */
   background: var(--color-background-content);
 
-  @media (max-width: 767.98px) {
+  @media (max-width: 768px) {
     max-height: 340px;
   }
 }
@@ -40,7 +40,7 @@
   padding: 0 14px;
   /* 行宽由内容决定：窄屏时溢出给 .hex-viewer 横滚，逐列仍对齐 */
   min-width: max-content;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.7;
 }
 

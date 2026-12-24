@@ -41,7 +41,7 @@
   flex: 0 0 auto;
   min-width: 8.5em;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
 }
 
 .devtool-time-row__value {
@@ -55,7 +55,7 @@
   flex: 0 0 auto;
   min-width: 2.5em;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   text-align: right;
 }
 
@@ -131,7 +131,7 @@
   gap: v.$space-2;
   padding: 4px 0;
 
-  @media (max-width: 767.98px) {
+  @media (max-width: 768px) {
     grid-template-columns: minmax(0, 1fr) auto auto;
 
     // 窄屏把「值」放到第二行占满，键与开关 / 操作各占一行的一格。

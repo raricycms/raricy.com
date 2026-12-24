@@ -484,10 +484,10 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   // 窄屏日月的位移与尺寸由脚本按屏幕百分比算（见 HeroLandscape 的 layoutSky）：
   // 这里不再写死 translate / scale，桌面端也不受影响。
   .hero-content { max-width: 100%; padding: 0; }
-  .hero-eyebrow { margin-bottom: 12px; font-size: 0.82rem; letter-spacing: 0.16em; }
+  .hero-eyebrow { margin-bottom: 12px; font-size: 0.8rem; letter-spacing: 0.16em; }
   .hero-title { margin-bottom: 14px; font-size: clamp(3rem, 11.5vw, 4rem); line-height: 1.08; letter-spacing: -0.04em; }
   .hero-tagline { margin-bottom: 10px; font-size: 1.15rem; letter-spacing: 0.06em; }
-  .hero-description { max-width: 280px; margin-bottom: 24px; font-size: 0.875rem; line-height: 1.75; }
+  .hero-description { max-width: 280px; margin-bottom: 24px; font-size: 0.85rem; line-height: 1.75; }
   .hero-explore { min-height: 44px; padding: 10px 22px; font-size: 0.9rem; }
 }
 
@@ -533,7 +533,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 /* Increase card title size for better readability */
 .feature-card .card-title {
   margin: 0 0 10px;
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   line-height: 1.3;
   font-weight: 600;
 }
@@ -545,10 +545,10 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   color: var(--color-text-secondary);
 }
 @media (min-width: 768px) {
-  .feature-card .card-title { font-size: 1.45rem; }
+  .feature-card .card-title { font-size: 1.5rem; }
 }
 @media (min-width: 992px) {
-  .feature-card .card-title { font-size: 1.55rem; }
+  .feature-card .card-title { font-size: 1.5rem; }
 }
 
 /* 图标样式（本地SVG作为mask，可着色并保持居中） */
@@ -593,7 +593,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
    ↔ 蓝/琥珀/青/绿），所以观感与改前一致，但从此由 --card-accent 统一驱动。 */
 .feature-card .home-btn {
   padding: 9px 20px;
-  font-size: 0.92rem;
+  font-size: 0.9rem;
   font-weight: 600;
   color: var(--card-accent);
   background: var(--card-glow);

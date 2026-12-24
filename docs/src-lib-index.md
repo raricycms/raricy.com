@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33244（含空行）
+- 合计行数：33249（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -121,7 +121,7 @@
 | `mention-shared.ts` | 24 | 4 | 评论与讨论共用的 @ 词汇；零依赖，客户端也可直接使用。 |
 | `motion.ts` | 5 | 2 | 脚本侧要用的两档时长：样式在 src/styles-scss/abstracts/_variables.scss |
 | `navigation-back.ts` | 48 | 4 | 文章页「返回上页」的落点判据（纯函数，**零依赖**） |
-| `notification-service.ts` | 332 | 14 | 通知业务逻辑 |
+| `notification-service.ts` | 337 | 15 | 通知业务逻辑 |
 | `oauth.ts` | 729 | 51 | OAuth 2.0 Authorization Code 核心库（raricy 作为 IdP） |
 | `page-window.ts` | 20 | 1 | 分页页码窗口（window-of-3）：始终显示首尾页，当前页 ±window 的页码照常显示， |
 | `pagination.ts` | 27 | 2 | 分页参数的**唯一归一入口**（R3-412 / C11） |

@@ -18,7 +18,7 @@
       gap: $space-2;
       min-height: 44px;
       color: var(--color-text-secondary);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
 
       &:hover { color: var(--color-brand-primary); }
     }
@@ -50,7 +50,7 @@
     border-radius: $radius-max;
     background: var(--color-background-card);
     color: var(--color-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
 
     &::before {
       content: '';
@@ -75,7 +75,7 @@
     @include m.btn-tab;
     min-height: 44px;
     padding: $space-2;
-    font-size: 0.875rem;
+    font-size: 0.85rem;
     font-weight: 600;
     white-space: nowrap;
   }
@@ -119,12 +119,12 @@
       align-items: center;
       gap: $space-3;
       margin: 0;
-      font-size: 1.0625rem;
+      font-size: 1.05rem;
       font-weight: 600;
       color: var(--color-text-primary);
     }
 
-    &__meta { font-size: 0.8125rem; }
+    &__meta { font-size: 0.8rem; }
   }
 
   .fc-step {
@@ -169,8 +169,8 @@
       .icon { width: 28px; height: 28px; }
     }
 
-    h3 { margin: 0 0 $space-2; font-size: 1.125rem; font-weight: 600; }
-    p { margin: 0 0 $space-6; color: var(--color-text-secondary); font-size: 0.8125rem; }
+    h3 { margin: 0 0 $space-2; font-size: 1.15rem; font-weight: 600; }
+    p { margin: 0 0 $space-6; color: var(--color-text-secondary); font-size: 0.8rem; }
     .btn { padding: $space-3 $space-6; }
 
     &--compact {
@@ -190,7 +190,7 @@
       align-items: center;
       justify-content: space-between;
       gap: $space-2;
-      h3 { margin: 0; font-size: 0.875rem; font-weight: 600; }
+      h3 { margin: 0; font-size: 0.85rem; font-weight: 600; }
     }
   }
 
@@ -221,39 +221,39 @@
     }
 
     &__body { flex: 1; min-width: 0; }
-    &__name { display: block; font-weight: 500; font-size: 0.875rem; overflow-wrap: anywhere; }
+    &__name { display: block; font-weight: 500; font-size: 0.85rem; overflow-wrap: anywhere; }
     &__meta { display: block; margin-top: $space-1; color: var(--color-text-secondary); font-size: 0.75rem; }
-    &__problem { display: block; margin-top: $space-1; color: var(--color-warning-primary); font-size: 0.8125rem; }
-    &__remove { flex: none; font-size: 0.8125rem; }
+    &__problem { display: block; margin-top: $space-1; color: var(--color-warning-primary); font-size: 0.8rem; }
+    &__remove { flex: none; font-size: 0.8rem; }
   }
 
   .fc-support,
   .fc-presets-panel {
     margin-top: $space-4;
     color: var(--color-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
 
     > summary { padding: $space-3 0; cursor: pointer; }
     p { margin: $space-2 0 0; line-height: 1.7; overflow-wrap: anywhere; }
-    .fc-hint { font-size: 0.8125rem; }
+    .fc-hint { font-size: 0.8rem; }
     &__formats { font-size: 0.75rem; }
   }
 
   .fc-presets-panel {
     .fc-recipes { margin-top: $space-4; }
-    p.fc-presets-panel__label { margin: 0 0 $space-2; color: var(--color-text-secondary); font-size: 0.8125rem; }
-    p.fc-presets-panel__description { margin: $space-2 0 $space-3; color: var(--color-text-secondary); font-size: 0.8125rem; line-height: 1.6; }
+    p.fc-presets-panel__label { margin: 0 0 $space-2; color: var(--color-text-secondary); font-size: 0.8rem; }
+    p.fc-presets-panel__description { margin: $space-2 0 $space-3; color: var(--color-text-secondary); font-size: 0.8rem; line-height: 1.6; }
   }
 
   .fc-presets {
     display: flex;
     flex-wrap: wrap;
     gap: $space-1;
-    .filter-pill { padding: $space-2 $space-3; font-size: 0.8125rem; }
+    .filter-pill { padding: $space-2 $space-3; font-size: 0.8rem; }
   }
 
   .fc-field {
-    > label { display: block; margin-bottom: $space-2; font-size: 0.875rem; font-weight: 600; }
+    > label { display: block; margin-bottom: $space-2; font-size: 0.85rem; font-weight: 600; }
     .form-select { width: 100%; min-width: 0; min-height: 44px; text-overflow: ellipsis; }
     .form-select:disabled { color: var(--color-text-secondary); cursor: not-allowed; opacity: 0.45; }
     .expand-select { --expand-select-height: 44px; width: 100%; }
@@ -267,7 +267,7 @@
     gap: $space-2;
     min-width: 0;
 
-    > label { font-size: 0.8125rem; font-weight: 600; }
+    > label { font-size: 0.8rem; font-weight: 600; }
     > small { font-size: 0.75rem; line-height: 1.6; }
     .form-select, .form-control { width: 100%; min-width: 0; min-height: 44px; }
     .expand-select { --expand-select-height: 44px; width: 100%; }
@@ -284,11 +284,11 @@
     min-height: 44px;
 
     input { flex: 1; min-width: 0; accent-color: var(--color-brand-primary); }
-    output { min-width: 3.5em; color: var(--color-text-secondary); font-size: 0.8125rem; text-align: right; font-variant-numeric: tabular-nums; }
+    output { min-width: 3.5em; color: var(--color-text-secondary); font-size: 0.8rem; text-align: right; font-variant-numeric: tabular-nums; }
   }
 
   .fc-advanced {
-    > button { display: flex; justify-content: space-between; align-items: center; gap: $space-2; width: 100%; text-align: left; font-size: 0.8125rem; }
+    > button { display: flex; justify-content: space-between; align-items: center; gap: $space-2; width: 100%; text-align: left; font-size: 0.8rem; }
     .fc-params { padding: 0 $space-2; margin-top: $space-3; }
   }
 
@@ -296,14 +296,14 @@
     padding: $space-4;
     border-radius: $radius-large;
     background: var(--color-background-content);
-    > p { margin: 0 0 $space-2; font-size: 0.8125rem; font-weight: 600; }
+    > p { margin: 0 0 $space-2; font-size: 0.8rem; font-weight: 600; }
   }
 
   .fc-notices {
     margin: $space-2 0 0;
     padding-left: $space-4;
     color: var(--color-text-secondary);
-    font-size: 0.8125rem;
+    font-size: 0.8rem;
     line-height: 1.7;
     li + li { margin-top: $space-1; }
   }
@@ -319,14 +319,14 @@
   }
 
   .fc-start { display: flex; align-items: center; justify-content: space-between; gap: $space-2; padding: $space-3 ($space-4 + $space-1); }
-  .fc-pack { display: flex; align-items: center; gap: $space-2; min-height: 44px; color: var(--color-text-secondary); font-size: 0.8125rem; cursor: pointer; }
+  .fc-pack { display: flex; align-items: center; gap: $space-2; min-height: 44px; color: var(--color-text-secondary); font-size: 0.8rem; cursor: pointer; }
   input[type='checkbox'] { accent-color: var(--color-brand-primary); }
-  .fc-feedback { margin: 0 0 $space-6; padding: $space-3 $space-4; background: var(--color-brand-secondary); border-radius: $radius-large; font-size: 0.875rem; overflow-wrap: anywhere; }
+  .fc-feedback { margin: 0 0 $space-6; padding: $space-3 $space-4; background: var(--color-brand-secondary); border-radius: $radius-large; font-size: 0.85rem; overflow-wrap: anywhere; }
 
   .fc-output {
     overflow-wrap: anywhere;
     &__ops { display: flex; flex-wrap: wrap; gap: $space-2; max-width: 100%; .btn { max-width: 100%; } }
-    &__summary { margin: 0 0 $space-4; color: var(--color-text-secondary); font-size: 0.8125rem; }
+    &__summary { margin: 0 0 $space-4; color: var(--color-text-secondary); font-size: 0.8rem; }
     &__empty {
       display: flex;
       align-items: center;
@@ -335,7 +335,7 @@
       padding: $space-6 0;
       color: var(--color-text-secondary);
       > .icon { flex: none; width: 28px; height: 28px; }
-      p { margin: 0; font-size: 0.875rem; }
+      p { margin: 0; font-size: 0.85rem; }
       span { display: block; margin-top: $space-1; font-size: 0.75rem; }
     }
     &__reminder { margin: ($space-4 + $space-1) 0 0; color: var(--color-text-secondary); font-size: 0.75rem; }
@@ -350,22 +350,22 @@
 
     &__row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: $space-2 $space-4; }
     &__name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
-    &__status { display: inline-flex; align-items: center; gap: $space-2; max-width: 100%; color: var(--color-text-secondary); font-size: 0.8125rem; overflow-wrap: anywhere; }
+    &__status { display: inline-flex; align-items: center; gap: $space-2; max-width: 100%; color: var(--color-text-secondary); font-size: 0.8rem; overflow-wrap: anywhere; }
     &--succeeded .fc-task__status::before { content: ''; width: 6px; height: 6px; flex: none; border-radius: 50%; background: var(--color-success-primary); }
     &--failed .fc-task__status { color: var(--color-warning-primary); }
     &__error {
       margin-top: $space-3;
       color: var(--color-warning-primary);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       pre { font-size: 0.75rem; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 8em; overflow: auto; }
     }
-    &__ops { display: flex; flex-wrap: wrap; gap: $space-2; margin-top: $space-3; .btn { font-size: 0.8125rem; } }
+    &__ops { display: flex; flex-wrap: wrap; gap: $space-2; margin-top: $space-3; .btn { font-size: 0.8rem; } }
   }
 
   .fc-progress { width: 100%; height: 6px; margin-top: $space-3; accent-color: var(--color-brand-primary); }
   .fc-result {
     margin-top: $space-3;
-    &__meta, &__method { color: var(--color-text-secondary); font-size: 0.8125rem; line-height: 1.7; }
+    &__meta, &__method { color: var(--color-text-secondary); font-size: 0.8rem; line-height: 1.7; }
     &__actions { display: flex; flex-wrap: wrap; gap: $space-2; margin-top: $space-4; .btn { max-width: 100%; overflow-wrap: anywhere; } }
   }
 
@@ -382,7 +382,7 @@
       background-size: 16px 16px;
     }
     &--video { max-height: 320px; border-radius: $radius-large; }
-    &--text { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: $space-4; background: var(--color-background-card); border-radius: $radius-large; font-size: 0.8125rem; }
+    &--text { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: $space-4; background: var(--color-background-card); border-radius: $radius-large; font-size: 0.8rem; }
   }
 
   .fc-footnote { margin: ($space-4 + $space-1) 0 0; color: var(--color-text-secondary); font-size: 0.75rem; text-align: center; }
@@ -390,9 +390,9 @@
   @media (max-width: 768px) {
     padding-top: $space-4;
     .fc-nav { margin-bottom: $space-4; }
-    .fc-hero { margin-bottom: $space-6; p { font-size: 0.875rem; } }
+    .fc-hero { margin-bottom: $space-6; p { font-size: 0.85rem; } }
     .fc-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: $radius-field; margin-bottom: $space-4; }
-    .fc-tab { font-size: 0.8125rem; padding: $space-2 $space-1; }
+    .fc-tab { font-size: 0.8rem; padding: $space-2 $space-1; }
     .fc-workspace { grid-template-columns: minmax(0, 1fr); gap: $space-4; margin-bottom: $space-4; }
     .fc-panel { padding: $space-5; border-radius: $radius-field; &__head { margin-bottom: $space-4; } }
     .fc-dropzone { min-height: 240px; &--compact { min-height: 0; } }

@@ -84,7 +84,7 @@
     border-radius: 999px;
     background: var(--color-brand-secondary);
     color: var(--color-brand-primary);
-    font-size: 0.78rem;
+    font-size: 0.8rem;
     font-weight: 700;
 }
 
@@ -104,11 +104,11 @@
     background: transparent;
 }
 
-/* 主输入框用**弱背景**（`--color-background-subtle`），不再抬成一级卡片色：
+/* 主输入框用 L2 卡内嵌底色（`--color-background-content`），不再抬成一级卡片色：
     它是一枚「字段」而不是一张评论卡 —— 与卡片同色时读者会把它当成「还没有内容的
-    评论」，弱背景则一眼看出这是可写的字段。层级靠圆角与聚焦光晕表达。 */
+    评论」，L2 弱背景则一眼看出这是可写的字段。层级靠圆角与聚焦光晕表达。 */
 .comment-form .comment-composer__panel {
-    background: var(--color-background-subtle);
+    background: var(--color-background-content);
 }
 
 /* 就地回复：表单挂到被回复那条评论下面。**不套外框** —— 只有输入面板本身
@@ -155,7 +155,7 @@
     display: inline-flex;
     align-items: center;
     gap: 6px;
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     color: var(--color-text-secondary);
     white-space: nowrap;
     user-select: none;
@@ -375,7 +375,7 @@
     border-radius: 999px;
     background: var(--color-background-subtle);
     color: var(--color-text-secondary);
-    font-size: 0.68rem;
+    font-size: 0.75rem;
     line-height: 1.6;
 }
 
@@ -717,7 +717,7 @@
         min-width: 24px;
         height: 20px;
         padding: 0 7px;
-        font-size: 0.72rem;
+        font-size: 0.75rem;
     }
 
     .comment-form {
@@ -766,7 +766,7 @@
 /* 手机（≤480px）底条：提示文案独占一行，第二行留给「匿名 + 发表评论」。
    480px 以上塞得下三样，别提前折 —— 折了会让输入区凭空高出两行。
    判据是底条实际宽度，不是「窄屏」这个概念。 */
-@media (max-width: 480px) {
+@media (max-width: 576px) {
     .comment-composer__foot {
         flex-wrap: wrap;
     }

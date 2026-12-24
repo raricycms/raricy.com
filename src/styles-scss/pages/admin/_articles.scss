@@ -31,7 +31,7 @@
 .admin-blog-actions__label {
   flex: none;
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   letter-spacing: 0.02em;
 }
@@ -64,7 +64,7 @@
   min-height: 34px;
   padding: 5px 10px;
   border-radius: 999px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   text-decoration: none;
 
   svg {
@@ -118,7 +118,7 @@
 .article-card__title {
   margin-bottom: 5px;
   color: var(--color-text-primary);
-  font-size: 1.02rem;
+  font-size: 1.05rem;
   font-weight: 600;
   line-height: 1.4;
   overflow-wrap: anywhere;
@@ -131,13 +131,13 @@
   gap: 4px 14px;
   margin-bottom: 8px;
   color: var(--color-text-secondary);
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.5;
 }
 
 .article-card__desc {
   color: var(--color-text-secondary);
-  font-size: 0.86rem;
+  font-size: 0.85rem;
   line-height: 1.6;
   overflow-wrap: anywhere;
 }

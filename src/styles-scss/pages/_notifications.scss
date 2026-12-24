@@ -20,7 +20,7 @@ body {
 }
 
 .page-title {
-  font-size: 1.8rem;
+  font-size: 1.75rem;
   font-weight: 700;
   margin-bottom: 1rem;
   text-align: center;
@@ -45,7 +45,7 @@ body {
   text-align: justify;
 }
 .content-wrapper .legal-card h2 {
-  font-size: 1.35rem;
+  font-size: 1.3rem;
   font-weight: 600;
   margin: 2em 0 1em;
   padding-top: 1.2em;
@@ -181,7 +181,7 @@ body {
 }
 
 .notifications-seg__count {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   opacity: 0.85;
 
   &--unread {
@@ -194,7 +194,7 @@ body {
     border-radius: $radius-max;
     background: var(--color-brand-secondary);
     color: var(--color-brand-primary);
-    font-size: 0.72rem;
+    font-size: 0.75rem;
     font-weight: 600;
     opacity: 1;
   }
@@ -281,7 +281,7 @@ body {
   margin: 0 -24px -16px;
   overflow: hidden;
 
-  @media (max-width: 920px) {
+  @media (max-width: 992px) {
     padding: 0 16px 16px;
     margin: 0 -16px -16px;
   }
@@ -353,7 +353,7 @@ body {
   gap: 5px;
   min-height: 30px;
   padding: 3px 12px;
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   opacity: 0;
   pointer-events: none;
   transition: opacity $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
@@ -365,7 +365,7 @@ body {
 }
 
 .nday__fold-count {
-  font-size: 0.72rem;
+  font-size: 0.75rem;
   opacity: 0.8;
 }
 
@@ -712,7 +712,7 @@ body {
 }
 
 .ncard__time {
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   color: var(--color-text-secondary);
   line-height: 24px;
   transition: color $feedback-duration $feedback-easing;
@@ -758,7 +758,7 @@ body {
   border-radius: $radius-max;
   background: var(--color-surface-tint);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
   text-decoration: none;
   transition: background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
@@ -800,7 +800,7 @@ body {
   border-radius: $radius-max;
   background: var(--color-background-content);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 600;
   white-space: nowrap;
   opacity: 0;
@@ -849,7 +849,7 @@ body {
   border-radius: $radius-max;
   background: var(--color-surface-tint);
   color: var(--color-text-secondary);
-  font-size: 0.78rem;
+  font-size: 0.8rem;
   font-weight: 500;
   font-family: inherit;
   white-space: nowrap;
@@ -942,7 +942,7 @@ body {
   }
 }
 
-@media (max-width: 600px) {
+@media (max-width: 576px) {
   .notifications-toolbar-wrap {
     margin-bottom: 24px;
   }

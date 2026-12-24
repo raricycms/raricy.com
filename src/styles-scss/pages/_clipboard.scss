@@ -87,7 +87,7 @@
         @include m.btn-secondary;
         padding: $space-2 $space-3;
         text-decoration: none;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
         font-weight: 500;
 
         &.primary {
@@ -109,18 +109,18 @@
       color: var(--color-text-secondary);
       
       &-icon {
-        font-size: 3rem;
+        font-size: 3.2rem;
         margin-bottom: $space-3;
         opacity: 0.5;
       }
       
       &-text {
-        font-size: 1.125rem;
+        font-size: 1.15rem;
         margin-bottom: $space-2;
       }
       
       &-subtext {
-        font-size: 0.875rem;
+        font-size: 0.85rem;
         opacity: 0.7;
       }
     }
@@ -250,7 +250,7 @@
         display: flex;
         gap: $space-4;
         color: var(--color-text-secondary);
-        font-size: 0.875rem;
+        font-size: 0.85rem;
         align-items: center;
 
         @media (max-width: 768px) {
@@ -350,7 +350,7 @@
         @include m.btn-secondary;
         padding: $space-2 $space-3;
         text-decoration: none;
-        font-size: 0.875rem;
+        font-size: 0.85rem;
         font-weight: 500;
 
         &.primary {

@@ -85,7 +85,7 @@ select.form-control {
   }
 }
 
-.form-text { display: block; margin-top: 0.25rem; font-size: 0.875rem; color: var(--color-text-secondary); }
+.form-text { display: block; margin-top: 0.25rem; font-size: 0.85rem; color: var(--color-text-secondary); }
 
 /* 字段级错误统一走 toast（R3-647 产品口径）：`.invalid-feedback` 的显示规则与 9 处
    错误 div 已删，不再新增第二套反馈通道。下面的无效态描边保留作将来恢复字段级提示的
@@ -405,7 +405,7 @@ input[type='range'] {
 .file-hint {
   display: block;
   margin-top: 8px;
-  font-size: 0.82rem;
+  font-size: 0.8rem;
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
