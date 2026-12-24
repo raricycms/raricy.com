@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { ArrowLeft, ArrowLeftRight, ArrowRight } from 'lucide-react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import { errorText } from '@/lib/dev-tools/response-read';
 
 const te = new TextEncoder();
@@ -229,7 +230,7 @@ export default function AesToolPage() {
 
         <div className="row g-4 align-items-stretch">
           <div className="col-12 col-lg-5">
-            <div className="p-3 rounded tool-panel h-100">
+            <div className="tool-panel h-100">
               <label className="form-label fw-semibold">左侧（明文 / 输入）</label>
               <textarea
                 className="form-control mono result-area"
@@ -247,35 +248,47 @@ export default function AesToolPage() {
 
               <div className="row g-3 mt-2 tool-options">
                 <div className="col-12 col-md-6">
-                  <label className="form-label">模式</label>
-                  <select
-                    className="form-select"
+                  <label className="form-label" htmlFor="aes-mode">模式</label>
+                  <ExpandSelect
+                    id="aes-mode"
+                    ariaLabel="模式"
                     value={mode}
-                    onChange={(e) => {
-                      setMode(e.target.value);
+                    onChange={(val) => {
+                      setMode(val);
                       invalidate();
                       if (ivAuto) setIv('');
                     }}
-                  >
-                    <option value="GCM">GCM</option>
-                    <option value="CBC">CBC</option>
-                    <option value="CTR">CTR</option>
-                  </select>
+                    groups={[
+                      {
+                        options: [
+                          { value: 'GCM', label: 'GCM' },
+                          { value: 'CBC', label: 'CBC' },
+                          { value: 'CTR', label: 'CTR' },
+                        ],
+                      },
+                    ]}
+                  />
                 </div>
                 <div className="col-12 col-md-6">
-                  <label className="form-label">密钥长度</label>
-                  <select
-                    className="form-select"
+                  <label className="form-label" htmlFor="aes-key-len">密钥长度</label>
+                  <ExpandSelect
+                    id="aes-key-len"
+                    ariaLabel="密钥长度"
                     value={keyLen}
-                    onChange={(e) => {
-                      setKeyLen(e.target.value);
+                    onChange={(val) => {
+                      setKeyLen(val);
                       invalidate();
                     }}
-                  >
-                    <option value="128">128</option>
-                    <option value="192">192</option>
-                    <option value="256">256</option>
-                  </select>
+                    groups={[
+                      {
+                        options: [
+                          { value: '128', label: '128' },
+                          { value: '192', label: '192' },
+                          { value: '256', label: '256' },
+                        ],
+                      },
+                    ]}
+                  />
                 </div>
                 <div className="col-12 tool-options__wide">
                   <label className="form-label">密钥（文本或十六进制）</label>
@@ -290,32 +303,44 @@ export default function AesToolPage() {
                   />
                 </div>
                 <div className="col-12 col-md-6">
-                  <label className="form-label">密钥类型</label>
-                  <select
-                    className="form-select"
+                  <label className="form-label" htmlFor="aes-key-type">密钥类型</label>
+                  <ExpandSelect
+                    id="aes-key-type"
+                    ariaLabel="密钥类型"
                     value={keyType}
-                    onChange={(e) => {
-                      setKeyType(e.target.value);
+                    onChange={(val) => {
+                      setKeyType(val);
                       invalidate();
                     }}
-                  >
-                    <option value="text">文本</option>
-                    <option value="hex">十六进制</option>
-                  </select>
+                    groups={[
+                      {
+                        options: [
+                          { value: 'text', label: '文本' },
+                          { value: 'hex', label: '十六进制' },
+                        ],
+                      },
+                    ]}
+                  />
                 </div>
                 <div className="col-12 col-md-6">
-                  <label className="form-label">密文格式（输入 / 输出）</label>
-                  <select
-                    className="form-select"
+                  <label className="form-label" htmlFor="aes-out-format">密文格式（输入 / 输出）</label>
+                  <ExpandSelect
+                    id="aes-out-format"
+                    ariaLabel="密文格式"
                     value={outFormat}
-                    onChange={(e) => {
-                      setOutFormat(e.target.value);
+                    onChange={(val) => {
+                      setOutFormat(val);
                       invalidate();
                     }}
-                  >
-                    <option value="hex">Hex</option>
-                    <option value="base64">Base64</option>
-                  </select>
+                    groups={[
+                      {
+                        options: [
+                          { value: 'hex', label: 'Hex' },
+                          { value: 'base64', label: 'Base64' },
+                        ],
+                      },
+                    ]}
+                  />
                 </div>
                 <div className="col-12 tool-options__wide">
                   <label className="form-label">IV/Nonce（十六进制，加密 / 解密都用）</label>
@@ -340,7 +365,7 @@ export default function AesToolPage() {
 
           <div className="col-12 col-lg-2">
             <div className="mid-actions h-100">
-              <div className="d-flex flex-column gap-3 w-100 align-items-center">
+              <div className="mid-actions__stack">
                 <button className="btn btn-primary" onClick={encrypt}>
                   加密 <ArrowRight aria-hidden="true" />
                 </button>
@@ -355,7 +380,7 @@ export default function AesToolPage() {
           </div>
 
           <div className="col-12 col-lg-5">
-            <div className="p-3 rounded tool-panel h-100 position-relative">
+            <div className="tool-panel h-100 position-relative">
               <label className="form-label fw-semibold">右侧（密文 / 输出）</label>
               <button
                 className="btn btn-sm btn-outline-secondary btn-copy"

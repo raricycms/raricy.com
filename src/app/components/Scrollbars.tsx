@@ -45,8 +45,10 @@ type Port = {
 function isScrollPort(el: HTMLElement): boolean {
   if (SKIP.has(el.tagName)) return false;
   if (el.dataset.scrollPort) return false;
-  const overflowY = getComputedStyle(el).overflowY;
-  return overflowY === 'auto' || overflowY === 'scroll';
+  if (el.closest('[inert]')) return false;
+  const style = getComputedStyle(el);
+  if (style.scrollbarWidth === 'none') return false;
+  return style.overflowY === 'auto' || style.overflowY === 'scroll';
 }
 
 /** 容器里除 keep 之外的滑块都删掉（滑块是直接子节点，只看一层）。 */
@@ -224,23 +226,32 @@ export default function Scrollbars() {
       });
     };
 
-    scan();
-    prune();
-
     let frame = 0;
-    const observer = new MutationObserver(() => {
+    const scheduleScan = () => {
       if (frame) return;
       frame = requestAnimationFrame(() => {
         frame = 0;
         prune();
         scan();
       });
-    });
-    observer.observe(document.body, { childList: true, subtree: true });
+    };
+
+    const observer = new MutationObserver(scheduleScan);
+    // 延后一小拍再首扫与挂载观察器，避免抢在嵌套 Suspense / 异步 Client Component 水合前改动 DOM
+    const initTimer = window.setTimeout(() => {
+      scheduleScan();
+      observer.observe(document.body, {
+        childList: true,
+        subtree: true,
+        attributes: true,
+        attributeFilter: ['inert'],
+      });
+    }, 250);
 
     return () => {
-      observer.disconnect();
+      window.clearTimeout(initTimer);
       if (frame) cancelAnimationFrame(frame);
+      observer.disconnect();
       Array.from(ports.keys()).forEach((el) => {
         ports.get(el)?.cleanup();
       });

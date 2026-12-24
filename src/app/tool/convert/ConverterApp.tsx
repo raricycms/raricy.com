@@ -16,6 +16,7 @@
 
 import Link from 'next/link';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import { docHref } from '@/lib/docs-catalog';
 import { CATEGORIES } from '@/lib/file-converter/categories';
 import { makeExecutor, tasksForBatch } from '@/lib/file-converter/execute';
@@ -141,18 +142,13 @@ function ParamField({
   if (spec.type === 'select') {
     const opts = typeof spec.options === 'function' ? spec.options(info) : (spec.options ?? []);
     control = (
-      <select
+      <ExpandSelect
         id={id}
-        className="form-select"
+        ariaLabel={spec.label}
         value={String(value ?? spec.defaultValue)}
-        onChange={(e) => onChange(e.target.value)}
-      >
-        {opts.map((o) => (
-          <option key={o.value} value={o.value}>
-            {o.label}
-          </option>
-        ))}
-      </select>
+        onChange={onChange}
+        groups={[{ options: opts.map((o) => ({ value: String(o.value), label: o.label })) }]}
+      />
     );
   } else if (spec.type === 'range') {
     control = (
@@ -738,21 +734,33 @@ export default function ConverterApp() {
 
               <div className="fc-field">
                 <label htmlFor="fc-target">输出格式</label>
-                <select
+                <ExpandSelect
                   id="fc-target"
-                  className="form-select"
+                  ariaLabel="输出格式"
+                  ariaDescribedBy="fc-start-hint"
                   disabled={!caps || candidateEdges.length === 0}
                   value={edgeAvailable ? edgeId! : ''}
-                  aria-describedby="fc-start-hint"
-                  onChange={(e) => selectEdge(e.target.value)}
-                >
-                  <option className="numeric" value="" disabled>
-                    {!pending.length ? (edge ? `已预设：${edge.label}` : '添加文件后选择格式') : '选择目标格式'}
-                  </option>
-                  {candidateEdges.map((e) => (
-                    <option key={e.id} value={e.id}>{e.group ? `${e.group} · ` : ''}{e.label}</option>
-                  ))}
-                </select>
+                  onChange={selectEdge}
+                  groups={[
+                    {
+                      options: [
+                        {
+                          value: '',
+                          label: !pending.length
+                            ? edge
+                              ? `已预设：${edge.label}`
+                              : '添加文件后选择格式'
+                            : '选择目标格式',
+                          disabled: true,
+                        },
+                        ...candidateEdges.map((e) => ({
+                          value: e.id,
+                          label: `${e.group ? `${e.group} · ` : ''}${e.label}`,
+                        })),
+                      ],
+                    },
+                  ]}
+                />
               </div>
 
               {edge && (edgeAvailable || pending.length === 0) && (

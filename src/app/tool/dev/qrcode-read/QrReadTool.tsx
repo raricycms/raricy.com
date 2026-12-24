@@ -122,7 +122,7 @@ export default function QrReadTool() {
 
   return (
     <div className="devtool-split devtool-split--right">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <div
           className={`devtool-net-drop${dragOver ? ' devtool-net-drop--over' : ''}`}
           role="button"
@@ -172,7 +172,7 @@ export default function QrReadTool() {
         {status && !error ? <p className="devtool-hint devtool-status">{status}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">识别结果</h2>
         {imageUrl ? (
           <div className="devtool-preview">

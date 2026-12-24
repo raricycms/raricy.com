@@ -192,12 +192,12 @@
   align-items: center;
   gap: 8px;
   padding: 8px 10px;
-  border-radius: 16px;
+  border-radius: v.$radius-large;
   cursor: pointer;
   transition: background-color v.$feedback-duration v.$feedback-easing;
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 }
 

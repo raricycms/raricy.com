@@ -12,7 +12,7 @@
 //     （历史上 --color-bg-primary 就是个静默失效的幽灵变量）。底色用
 //     --color-background-{page,card,subtle}，语义色用 --color-{success,warning,info}-{primary,secondary}。
 //     另注：--color-warning-* 在这套令牌里**是红色**（见 _root.scss 的注释），
-//     所以「危险 / 错误」用它是对的，别去找 --color-danger-*（那是 Fluent 别名 --fd-danger）。
+//     所以「危险 / 错误」用它是对的，别去找 --color-danger-*。
 // ═══════════════════════════════════════════════════════
 
 // 每个模块一张 L1 主卡：标题 → 说明 → 表单 / 列表。

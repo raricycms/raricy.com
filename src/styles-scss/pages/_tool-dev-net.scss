@@ -34,10 +34,11 @@
     min-width: 0;
   }
 
-  .form-select {
+  .form-select,
+  .expand-select {
     flex: 0 0 auto;
     width: auto;
-    min-width: 96px;
+    min-width: 112px;
   }
 }
 
@@ -53,7 +54,7 @@
   padding: v.$space-6;
   border: 2px dashed var(--color-border);
   border-radius: v.$radius-field;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-secondary);
   text-align: center;
   cursor: pointer;

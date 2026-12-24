@@ -25,8 +25,9 @@
 
 // 操作条里的下拉框：宽度按内容收，不占满整行。
 .devtool-select {
+  flex: 0 0 auto;
   width: auto;
-  min-width: 8rem;
+  min-width: 9rem;
   max-width: 100%;
 }
 
@@ -58,7 +59,7 @@
 
 .devtool-tree {
   padding: v.$space-2 v.$space-3;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   border-radius: v.$radius-field;
   font-family: var(--font-mono);
   font-size: 0.82rem;
@@ -73,7 +74,7 @@
   border-radius: v.$radius-small;
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 }
 
@@ -165,7 +166,7 @@
   border-radius: v.$radius-small;
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 }
 
@@ -186,7 +187,7 @@
   max-height: 560px;
   overflow: auto;
   border-radius: v.$radius-field;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   font-family: var(--font-mono);
   font-size: 0.8rem;
   line-height: 1.6;

@@ -137,7 +137,7 @@
 .hex-viewer .active-cell {
   background: var(--color-background-highlight);
   color: var(--color-brand-primary);
-  border-radius: 3px;
+  border-radius: v.$radius-small;
 }
 
 /* 被改过的字节 —— 页面提示里写的「修改项将高亮」就靠这条 */

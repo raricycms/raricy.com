@@ -11,13 +11,17 @@
 // 下面那一列结果。宽度走 .modal-dialog 的默认 500px 参照，不再单独约束。
 // ─────────────────────────────────────────────────────────────────────────────
 
+@use '../abstracts/mixins' as m;
+@use '../abstracts/variables' as v;
+
 .user-picker__list {
+  @include m.custom-scrollbar;
   max-height: 46vh;
   overflow-y: auto;
   display: flex;
   flex-direction: column;
   gap: 4px;
-  margin-top: var(--fd-space-3, 12px);
+  margin-top: v.$space-3;
 }
 
 .user-picker__item {
@@ -35,7 +39,7 @@
 }
 
 .user-picker__item:hover {
-  background: var(--color-background-subtle);
+  background: var(--color-surface-tint);
 }
 
 // 尺寸给**图片**而不是外层盒子 —— 与既有各站点（.chat-new-item__avatar /

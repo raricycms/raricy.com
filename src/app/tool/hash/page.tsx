@@ -3,6 +3,7 @@
 // 纯前端计算。
 import Link from 'next/link';
 import { useRef, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 
 type Algo = 'SHA-256' | 'SHA-1' | 'SHA-512' | 'MD5';
 type KeyType = 'text' | 'hex';
@@ -252,7 +253,7 @@ export default function HashToolPage() {
 
         <div className="row g-4">
           <div className="col-12 col-lg-6">
-            <div className="p-3 rounded tool-panel h-100">
+            <div className="tool-panel h-100">
               <label className="form-label fw-semibold">输入</label>
               <textarea
                 className="form-control mono result-area"
@@ -319,18 +320,23 @@ export default function HashToolPage() {
                       />
                     </div>
                     <div className="col-12 col-md-4">
-                      <select
-                        className="form-select"
+                      <ExpandSelect
+                        ariaLabel="密钥类型"
                         value={hmacKeyType}
-                        onChange={(e) => {
-                          setHmacKeyType(e.target.value as KeyType);
+                        onChange={(val) => {
+                          setHmacKeyType(val as KeyType);
                           setResult('');
                           setStatus('');
                         }}
-                      >
-                        <option value="text">文本密钥</option>
-                        <option value="hex">十六进制密钥</option>
-                      </select>
+                        groups={[
+                          {
+                            options: [
+                              { value: 'text', label: '文本密钥' },
+                              { value: 'hex', label: '十六进制密钥' },
+                            ],
+                          },
+                        ]}
+                      />
                     </div>
                   </div>
                 </div>
@@ -339,7 +345,7 @@ export default function HashToolPage() {
           </div>
 
           <div className="col-12 col-lg-6">
-            <div className="p-3 rounded tool-panel h-100">
+            <div className="tool-panel h-100">
               <label className="form-label fw-semibold">算法</label>
               <div className="d-flex flex-wrap gap-2 mb-3">
                 {ALGOS.map((algo) => {

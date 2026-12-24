@@ -59,7 +59,9 @@ async function convertAndDownload(
   // 识别完成后目标选择器出现
   const target = page.locator('#fc-target');
   await expect(target).toBeVisible({ timeout: 15_000 });
-  await target.selectOption(edgeId);
+  const targetHost = page.locator('.expand-select', { has: target });
+  await target.click();
+  await targetHost.locator(`.expand-select__option[data-value="${edgeId}"]`).click();
   await page.getByRole('button', { name: /开始转换/ }).click();
 
   const task = page.locator(`li.fc-task[data-edge="${edgeId}"]`).first();
@@ -121,14 +123,14 @@ test('用途预设在选文件前后都可用，保留文件并正确应用参�
   await expect(page.locator('#fc-param-quality')).toHaveValue('90');
   await expect(start).toBeDisabled();
   await page.locator('.fc-dropzone input[type=file]').setInputFiles({ name: '保留的图片.png', mimeType: 'image/png', buffer: PNG_1PX });
-  await expect(page.locator('#fc-target')).toHaveValue('image:to-jpg');
+  await expect(page.locator('#fc-target')).toHaveAttribute('data-value', 'image:to-jpg');
   await expect(start).toBeEnabled();
   await page.getByRole('button', { name: '高级选项' }).click();
   await expect(page.locator('#fc-param-maxWidth')).toHaveValue('2560');
 
   await page.getByRole('button', { name: '图片放网页', exact: true }).click();
   await expect(page.locator('.fc-file__name')).toHaveText('保留的图片.png');
-  await expect(page.locator('#fc-target')).toHaveValue('image:to-webp');
+  await expect(page.locator('#fc-target')).toHaveAttribute('data-value', 'image:to-webp');
   await expect(page.locator('#fc-param-quality')).toHaveValue('82');
   await page.getByRole('button', { name: '高级选项' }).click();
   await expect(page.locator('#fc-param-maxWidth')).toHaveValue('1280');

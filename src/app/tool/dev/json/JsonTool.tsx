@@ -6,6 +6,7 @@
 // 结果展示。错误不落成裸异常：`parseJsonText` 已经把 V8 的 message 翻译成中文，
 // 并给出「第几行第几列 + 附近片段（带 ^）」，这里原样渲染。
 import { useMemo, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import {
   JSON_MAX_BYTES,
   countJsonNodes,
@@ -184,23 +185,19 @@ export default function JsonTool() {
           <label className="form-label" htmlFor="devtool-json-indent">
             缩进
           </label>
-          <select
+          <ExpandSelect
             id="devtool-json-indent"
-            className="form-select devtool-select"
+            className="devtool-select"
+            ariaLabel="缩进"
             value={indentRaw}
-            onChange={(event) => {
-              setIndentRaw(event.target.value);
+            onChange={(val) => {
+              setIndentRaw(val);
               // 缩进影响输出排版：旧结果 / 旧状态立即失效（R3-483）。
               setOutput({ kind: 'empty' });
               setStatus('');
             }}
-          >
-            {INDENT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            groups={[{ options: INDENT_OPTIONS.map((option) => ({ value: option.value, label: option.label })) }]}
+          />
           <div className="form-check">
             <input
               className="form-check-input"

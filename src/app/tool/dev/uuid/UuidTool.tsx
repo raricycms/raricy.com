@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import { formatUuid, uuidV4, uuidV7, type UuidFormatOptions } from './uuid';
 
 type UuidVersion = 'v4' | 'v7';
@@ -64,15 +65,20 @@ export default function UuidTool() {
   return (
     <div>
       <div className="devtool-bar">
-        <select
-          className="form-select devtool-time-select"
+        <ExpandSelect
+          className="devtool-time-select"
           value={version}
-          onChange={(event) => setVersion(event.target.value === 'v7' ? 'v7' : 'v4')}
-          aria-label="UUID 版本"
-        >
-          <option value="v4">UUID v4（全随机）</option>
-          <option value="v7">UUID v7（时间戳 + 随机）</option>
-        </select>
+          onChange={(val) => setVersion(val === 'v7' ? 'v7' : 'v4')}
+          ariaLabel="UUID 版本"
+          groups={[
+            {
+              options: [
+                { value: 'v4', label: 'UUID v4（全随机）' },
+                { value: 'v7', label: 'UUID v7（时间戳 + 随机）' },
+              ],
+            },
+          ]}
+        />
         <input
           className="form-control devtool-time-count"
           type="number"

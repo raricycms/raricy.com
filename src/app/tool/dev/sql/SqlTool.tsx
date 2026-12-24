@@ -5,6 +5,7 @@
 // 方言只影响三件事：关键字集合、`#` 是否算注释（MySQL）、单引号里的反斜杠是否转义
 // （MySQL）。字符串 / 注释 / 引号标识符的内容原样保留 —— 这是本工具最重要的不变式。
 import { useMemo, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import { formatSql, SQL_DIALECTS, type SqlDialect } from '@/lib/dev-tools/sql-format';
 
 const SAMPLE = `select u.id, u.name, count(o.id) as order_count
@@ -45,31 +46,33 @@ export default function SqlTool() {
         <label className="form-label" htmlFor="sql-dialect">
           方言
         </label>
-        <select
+        <ExpandSelect
           id="sql-dialect"
-          className="form-select devtool-field--select"
+          className="devtool-field--select"
+          ariaLabel="方言"
           value={dialect}
-          onChange={(event) => setDialect(event.target.value as SqlDialect)}
-        >
-          {SQL_DIALECTS.map((entry) => (
-            <option value={entry.value} key={entry.value}>
-              {entry.label}
-            </option>
-          ))}
-        </select>
+          onChange={(val) => setDialect(val as SqlDialect)}
+          groups={[{ options: SQL_DIALECTS.map((entry) => ({ value: entry.value, label: entry.label })) }]}
+        />
 
         <label className="form-label" htmlFor="sql-indent">
           缩进
         </label>
-        <select
+        <ExpandSelect
           id="sql-indent"
-          className="form-select devtool-field--select"
-          value={indentSize}
-          onChange={(event) => setIndentSize(event.target.value === '4' ? 4 : 2)}
-        >
-          <option value={2}>2 空格</option>
-          <option value={4}>4 空格</option>
-        </select>
+          className="devtool-field--select"
+          ariaLabel="缩进"
+          value={String(indentSize)}
+          onChange={(val) => setIndentSize(val === '4' ? 4 : 2)}
+          groups={[
+            {
+              options: [
+                { value: '2', label: '2 空格' },
+                { value: '4', label: '4 空格' },
+              ],
+            },
+          ]}
+        />
 
         <span className="form-check">
           <input

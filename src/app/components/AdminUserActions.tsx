@@ -25,6 +25,7 @@ import {
   UserMinus,
 } from 'lucide-react';
 import { ymdhms } from '@/lib/format';
+import ExpandSelect from './ExpandSelect';
 
 export interface AdminUserActionsProps {
   user: {
@@ -418,17 +419,12 @@ export default function AdminUserActions({
                 </div>
                 <div className="form-group">
                   <label className="form-label">通知类型</label>
-                  <select
-                    className="form-control"
+                  <ExpandSelect
+                    ariaLabel="通知类型"
                     value={notifyType}
-                    onChange={(e) => setNotifyType(e.target.value)}
-                  >
-                    {NOTIFY_TYPES.map((t) => (
-                      <option key={t} value={t}>
-                        {t}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setNotifyType}
+                    groups={[{ options: NOTIFY_TYPES.map((t) => ({ value: t, label: t })) }]}
+                  />
                 </div>
                 <div className="form-group">
                   <label className="form-label">通知内容</label>

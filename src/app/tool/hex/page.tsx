@@ -324,7 +324,7 @@ export default function HexToolPage() {
         </div>
         <p className="tool-new-hero__description">在浏览器中完成：文件 → Hex 查看与编辑 → 下载为修改后的文件。</p>
 
-        <div className="p-3 rounded tool-panel mb-4">
+        <div className="tool-panel mb-4">
           <div className="row g-3 align-items-center">
             <div className="col-12 col-md-6">
               <label htmlFor="fileInput" className="form-label fw-semibold">选择文件</label>

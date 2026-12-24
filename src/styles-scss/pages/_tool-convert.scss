@@ -149,7 +149,7 @@
     min-height: 280px;
     padding: $space-8 $space-4;
     border-radius: $radius-field;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
     text-align: center;
     transition: background-color $feedback-duration $feedback-easing;
 
@@ -216,7 +216,7 @@
       width: 40px;
       height: 40px;
       border-radius: 50%;
-      background: var(--color-background-page);
+      background: var(--color-background-content);
       color: var(--color-text-secondary);
     }
 
@@ -255,7 +255,8 @@
   .fc-field {
     > label { display: block; margin-bottom: $space-2; font-size: 0.875rem; font-weight: 600; }
     .form-select { width: 100%; min-width: 0; min-height: 44px; text-overflow: ellipsis; }
-    .form-select:disabled { color: var(--color-text-secondary); cursor: not-allowed; opacity: 1; }
+    .form-select:disabled { color: var(--color-text-secondary); cursor: not-allowed; opacity: 0.45; }
+    .expand-select { --expand-select-height: 44px; width: 100%; }
   }
 
   .fc-params { display: flex; flex-direction: column; gap: $space-4; margin-top: ($space-4 + $space-1); }
@@ -269,7 +270,8 @@
     > label { font-size: 0.8125rem; font-weight: 600; }
     > small { font-size: 0.75rem; line-height: 1.6; }
     .form-select, .form-control { width: 100%; min-width: 0; min-height: 44px; }
-    input[type='color'] { width: 64px; height: 44px; border: none; padding: $space-1; background: var(--color-background-page); border-radius: $radius-large; }
+    .expand-select { --expand-select-height: 44px; width: 100%; }
+    input[type='color'] { width: 64px; height: 44px; border: none; padding: $space-1; background: var(--color-background-content); border-radius: $radius-large; }
     input[type='checkbox'] { width: 20px; height: 20px; }
     &--advanced { padding-top: $space-1; }
   }
@@ -293,7 +295,7 @@
   .fc-conversion-note {
     padding: $space-4;
     border-radius: $radius-large;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
     > p { margin: 0 0 $space-2; font-size: 0.8125rem; font-weight: 600; }
   }
 
@@ -344,7 +346,7 @@
   .fc-task {
     padding: ($space-4 + $space-1);
     border-radius: $radius-field;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
 
     &__row { display: flex; justify-content: space-between; align-items: flex-start; flex-wrap: wrap; gap: $space-2 $space-4; }
     &__name { min-width: 0; font-weight: 600; overflow-wrap: anywhere; }
@@ -380,19 +382,19 @@
       background-size: 16px 16px;
     }
     &--video { max-height: 320px; border-radius: $radius-large; }
-    &--text { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: $space-4; background: var(--color-background-content); border-radius: $radius-large; font-size: 0.8125rem; }
+    &--text { max-height: 240px; overflow: auto; white-space: pre-wrap; overflow-wrap: anywhere; padding: $space-4; background: var(--color-background-card); border-radius: $radius-large; font-size: 0.8125rem; }
   }
 
   .fc-footnote { margin: ($space-4 + $space-1) 0 0; color: var(--color-text-secondary); font-size: 0.75rem; text-align: center; }
 
-  @media (max-width: 767px) {
+  @media (max-width: 768px) {
     padding-top: $space-4;
     .fc-nav { margin-bottom: $space-4; }
     .fc-hero { margin-bottom: $space-6; p { font-size: 0.875rem; } }
     .fc-tabs { grid-template-columns: repeat(4, minmax(0, 1fr)); border-radius: $radius-field; margin-bottom: $space-4; }
     .fc-tab { font-size: 0.8125rem; padding: $space-2 $space-1; }
     .fc-workspace { grid-template-columns: minmax(0, 1fr); gap: $space-4; margin-bottom: $space-4; }
-    .fc-panel { padding: ($space-4 + $space-1); &__head { margin-bottom: $space-4; } }
+    .fc-panel { padding: $space-5; border-radius: $radius-field; &__head { margin-bottom: $space-4; } }
     .fc-dropzone { min-height: 240px; &--compact { min-height: 0; } }
     .fc-task { padding: $space-4; }
   }

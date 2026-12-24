@@ -22,6 +22,7 @@ import { FolderOpen } from 'lucide-react';
 import AdminEmpty from './AdminEmpty';
 import AdminPageHeader from './AdminPageHeader';
 import AdminPick from './AdminPick';
+import ExpandSelect from './ExpandSelect';
 import { confirmDialog } from './confirm';
 
 export interface CategoryNode {
@@ -430,20 +431,24 @@ export default function AdminCategoryEditor({ initialCategories, initialParents 
                     {/* 父栏目仅可选一级栏目（二级层级，子栏目不可再作父级），
                         选项文案与文章管理的栏目下拉同一格式，即「图标 名称」前缀；
                         因无可选子级，不出现「　└ 名称」子项。 */}
-                    <select
-                      className="form-select"
-                      value={form.parentId}
-                      onChange={(e) => setForm({ ...form, parentId: e.target.value })}
-                    >
-                      <option value="">（一级栏目）</option>
-                      {initialParents
-                        .filter((p) => p.id !== form.id)
-                        .map((p) => (
-                          <option key={p.id} value={p.id}>
-                            {p.icon ? `${p.icon} ${p.name}` : p.name}
-                          </option>
-                        ))}
-                    </select>
+                    <ExpandSelect
+                      ariaLabel="父栏目"
+                      value={String(form.parentId)}
+                      onChange={(val) => setForm({ ...form, parentId: val })}
+                      groups={[
+                        {
+                          options: [
+                            { value: '', label: '（一级栏目）' },
+                            ...initialParents
+                              .filter((p) => p.id !== form.id)
+                              .map((p) => ({
+                                value: String(p.id),
+                                label: p.icon ? `${p.icon} ${p.name}` : p.name,
+                              })),
+                          ],
+                        },
+                      ]}
+                    />
                   </div>
                   <div className="form-group">
                     <label className="form-label">图标（可选）</label>

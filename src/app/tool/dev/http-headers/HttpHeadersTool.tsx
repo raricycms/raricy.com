@@ -137,7 +137,7 @@ export default function HttpHeadersTool() {
 
   return (
     <div className="devtool-split devtool-split--right">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <div className="devtool-net-field">
           <label className="form-label" htmlFor="http-headers-url">
             网址
@@ -177,7 +177,7 @@ export default function HttpHeadersTool() {
         {status && !error ? <p className="devtool-hint devtool-status">{status}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">结果</h2>
         {error ? <p className="devtool-error">{error}</p> : null}
 

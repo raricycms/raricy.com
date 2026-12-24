@@ -15,6 +15,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import ExpandSelect from './ExpandSelect';
 import {
   CheckCheck,
   FileText,
@@ -361,24 +362,20 @@ export default function AdminArticlesManager({
             <span className="admin-dock__count">
               已选 <span className="numeric">{selectedOnPage.length}</span> 篇
             </span>
-            <select
-              className="form-select admin-dock__select"
+            <ExpandSelect
+              className="admin-dock__select"
               value={batchCategory}
-              onChange={(e) => setBatchCategory(e.target.value)}
+              onChange={setBatchCategory}
               disabled={busy}
-              aria-label="批量更新的目标栏目"
-            >
-              <option value="none">设为未分类</option>
-              {categoryGroups.map((g) => (
-                <optgroup key={g.label} label={g.label}>
-                  {g.options.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.label}
-                    </option>
-                  ))}
-                </optgroup>
-              ))}
-            </select>
+              ariaLabel="批量更新的目标栏目"
+              groups={[
+                { options: [{ value: 'none', label: '设为未分类' }] },
+                ...categoryGroups.map((g) => ({
+                  label: g.label,
+                  options: g.options.map((c) => ({ value: String(c.id), label: c.label })),
+                })),
+              ]}
+            />
             <button
               type="button"
               className="btn btn-primary admin-dock__btn"

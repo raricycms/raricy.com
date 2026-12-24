@@ -121,6 +121,11 @@
     &:hover {
       box-shadow: var(--shadow-card-brand);
     }
+
+    @media (max-width: 768px) {
+      border-radius: $radius-field;
+      padding: $space-4;
+    }
     
     &__header {
       margin-bottom: $space-3;
@@ -149,19 +154,18 @@
       margin-bottom: $space-3;
       
       .tag {
-        padding: $space-1 $space-2;
-        background: var(--color-background-page);
-        border: 1px solid var(--color-border);
-        border-radius: $radius-small;
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 10px;
+        background: var(--color-background-content);
+        border: none;
+        border-radius: $radius-max;
         font-size: 0.75rem;
+        line-height: 1.4;
         color: var(--color-text-secondary);
         
         &.tag-primary {
-          /* 原为写死的 rgba(59,130,246,…) —— 那是**浅色主题**那支蓝，而同一块里
-             color 走的是 var(--color-brand-primary)（暗色会变成 #23A5FF）。深色下
-             于是只剩一行亮蓝字，淡底与描边都没了。改用分类强调色的 -soft 令牌。 */
           background: var(--color-accent-blue-soft);
-          border-color: var(--color-accent-blue-soft);
           color: var(--color-brand-primary);
         }
       }
@@ -261,6 +265,32 @@
 .base-tool-page {
   padding: $space-8 0 $space-8;
 
+  .container > .d-flex.align-items-center {
+    gap: $space-2;
+
+    > a[aria-label='返回工具箱'] {
+      @include m.btn-secondary;
+      @include m.hit-target-44(-4px);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: 36px;
+      height: 36px;
+      padding: 0;
+      border-radius: 50%;
+      margin-right: 0;
+
+      svg {
+        width: 18px;
+        height: 18px;
+      }
+    }
+
+    > .tool-new-hero__title {
+      margin: 0;
+    }
+  }
+
   .tool-new-hero__title {
     font-size: clamp(1.7rem, 1.3rem + 1.2vw, 2.15rem);
     letter-spacing: -0.02em;
@@ -284,23 +314,15 @@
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding: 20px;
+  padding: $space-6;
   background: var(--color-background-card);
-  border-radius: $radius-field;
+  border-radius: $radius-card;
   transition: box-shadow $feedback-duration $feedback-easing;
 
-  // 页面里同时挂了 .p-3；工具类的 !important 会盖掉上面的内距，这里按面板档位收回来。
-  &.p-3 {
-    padding: 20px !important;
-  }
-
-  @media (max-width: 767.98px) {
-    padding: 16px;
+  @media (max-width: 768px) {
+    padding: $space-4;
     gap: 10px;
-
-    &.p-3 {
-      padding: 16px !important;
-    }
+    border-radius: $radius-field;
   }
 
   &:focus-within {
@@ -343,7 +365,7 @@
     padding: 14px 16px;
     border: none;
     border-radius: $radius-field;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
     resize: vertical;
 
     &:focus {
@@ -352,20 +374,20 @@
     }
   }
 
-  // 单行字段：胶囊、页面底、真实内距。密钥 / IV / HMAC 这类字段终于看得见了。
+  // 单行字段：胶囊、L2 内容灰、真实内距。
   input.form-control {
     height: 44px;
     padding: 10px 16px;
     border: none;
     border-radius: $radius-max;
-    background: var(--color-background-page);
+    background: var(--color-background-content);
 
     &:focus {
       outline: 0;
       box-shadow: var(--shadow-focus-brand);
     }
 
-    @media (max-width: 767.98px) {
+    @media (max-width: 768px) {
       font-size: 1rem;
     }
   }
@@ -376,7 +398,11 @@
     padding: 10px 16px;
     border: none;
     border-radius: $radius-max;
-    background-color: var(--color-background-page);
+    background-color: var(--color-background-content);
+  }
+
+  .expand-select {
+    --expand-select-height: 44px;
   }
 
   .row {
@@ -430,7 +456,11 @@
 // 只读结果的容器（/tool/hex 的 hex 面板外层）
 .viewer-panel {
   background: var(--color-background-card);
-  border-radius: $radius-field;
+  border-radius: $radius-card;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+  }
 }
 
 // 算法 / 模式选择：一排胶囊。未选中也有底，扫读得到；`.active` 为品牌淡底。
@@ -447,7 +477,7 @@
   padding: 9px 16px;
   border: none;
   border-radius: $radius-max;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-secondary);
   font-size: 0.875rem;
   line-height: 1.2;
@@ -481,11 +511,10 @@
 
 // 键盘按键提示
 .kbd {
-  padding: 0 6px;
-  border: 1px solid var(--color-border);
-  border-bottom-width: 2px;
+  padding: 1px 6px;
+  border: none;
   border-radius: $radius-small;
-  background: var(--color-background-subtle);
+  background: var(--color-surface-tint);
   color: var(--color-text-secondary);
   font-size: 0.8rem;
 }
@@ -498,20 +527,28 @@
   min-height: 100%;
   padding: 8px 0;
 
+  &__stack {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: $space-3;
+    width: 100%;
+  }
+
   .btn {
     width: 100%;
     max-width: 160px;
     white-space: nowrap;
   }
 
-  @media (max-width: 991.98px) {
+  @media (max-width: 992px) {
     padding: 4px 0;
 
-    .d-flex.flex-column {
-      flex-direction: row !important;
+    &__stack {
+      flex-direction: row;
       flex-wrap: wrap;
       justify-content: center;
-      gap: 8px !important;
+      gap: $space-2;
     }
 
     .btn {

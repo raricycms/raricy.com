@@ -155,8 +155,8 @@
   flex: 1 1 0;
   min-width: 0;
   padding: 3px 8px;
-  border-radius: 8px;
-  background: var(--color-background-subtle);
+  border-radius: v.$radius-small;
+  background: var(--color-surface-tint);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
   font-size: 0.8rem;
@@ -203,7 +203,7 @@
   @media (max-width: 560px) {
     .oauth-modal {
       padding: 20px;
-      border-radius: 24px;
+      border-radius: v.$radius-field;
     }
   }
 }

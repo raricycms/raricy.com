@@ -33,8 +33,9 @@
 }
 
 .devtool-field--select {
+  flex: 0 0 auto;
   width: auto;
-  min-width: 120px;
+  min-width: 136px;
 }
 
 // ── 正则测试 ─────────────────────────────────────────────────────────────────
@@ -51,7 +52,7 @@
   padding: 14px 16px;
   overflow: auto;
   border-radius: v.$radius-field;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
   font-size: 0.875rem;
@@ -63,7 +64,7 @@
 // 命中片段用 <mark>：只给底色与字色，不加粗、不改字号 —— 高亮不能把文本「撑动」。
 .devtool-regex__hit {
   padding: 0 2px;
-  border-radius: 3px;
+  border-radius: v.$radius-small;
   background: var(--color-brand-secondary);
   color: var(--color-brand-primary);
 }
@@ -122,7 +123,7 @@
   gap: 2px;
   padding: v.$space-3 v.$space-4;
   border-radius: v.$radius-large;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
 }
 
 .devtool-text__stat-value {
@@ -178,7 +179,7 @@
   border-radius: v.$radius-small;
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 }
 

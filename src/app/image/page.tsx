@@ -45,9 +45,9 @@ export default async function ImageGalleryPage() {
         <div
           style={{
             display: 'flex',
-            gap: 'var(--fd-space-3)',
+            gap: '12px',
             justifyContent: 'center',
-            marginTop: 'var(--fd-space-3)',
+            marginTop: '12px',
           }}
         >
           <GuidePill href="/image/guide" />

@@ -21,6 +21,7 @@
 
 // ---- Sidebar ----
 .admin-sidebar {
+  @include m.custom-scrollbar;
   position: sticky;
   top: calc(var(--navbar-height) + 16px);
   flex: 0 0 232px;
@@ -29,7 +30,7 @@
   padding: 14px;
   overflow-y: auto;
   background: var(--color-background-card);
-  border-radius: 30px;
+  border-radius: v.$radius-card;
   animation: admin-rise v.$motion-duration v.$motion-easing both;
 }
 
@@ -167,7 +168,7 @@
     flex: 0 0 auto;
     position: sticky;
     top: var(--navbar-height);
-    z-index: 25;
+    z-index: calc(v.$z-sticky - 5);
     width: 100%;
     max-height: none;
     padding: 8px 0;

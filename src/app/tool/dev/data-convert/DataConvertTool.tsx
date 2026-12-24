@@ -7,6 +7,7 @@
 // 有损项清单来自库里的 `DATA_CONVERT_LOSS_NOTES`，不是这里另抄一份 —— 转换规则
 // 改了而说明没改，是这类工具最常见的谎话。
 import { useMemo, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import {
   CSV_DELIMITER_OPTIONS,
   DATA_CONVERT_LOSS_NOTES,
@@ -127,57 +128,59 @@ export default function DataConvertTool() {
           <label className="form-label" htmlFor="devtool-convert-from">
             源格式
           </label>
-          <select
+          <ExpandSelect
             id="devtool-convert-from"
-            className="form-select devtool-select"
+            className="devtool-select"
+            ariaLabel="源格式"
             value={from}
-            onChange={(event) => changeFrom(event.target.value as DataFormat)}
-          >
-            {DATA_FORMAT_OPTIONS.map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => changeFrom(val as DataFormat)}
+            groups={[{ options: DATA_FORMAT_OPTIONS.map((option) => ({ value: option.value, label: option.label })) }]}
+          />
           <label className="form-label" htmlFor="devtool-convert-to">
             目标格式
           </label>
-          <select
+          <ExpandSelect
             id="devtool-convert-to"
-            className="form-select devtool-select"
+            className="devtool-select"
+            ariaLabel="目标格式"
             value={to}
-            onChange={(event) => changeTo(event.target.value as DataFormat)}
-          >
-            {DATA_FORMAT_OPTIONS.filter((option) => option.value !== from).map((option) => (
-              <option key={option.value} value={option.value}>
-                {option.label}
-              </option>
-            ))}
-          </select>
+            onChange={(val) => changeTo(val as DataFormat)}
+            groups={[
+              {
+                options: DATA_FORMAT_OPTIONS.filter((option) => option.value !== from).map((option) => ({
+                  value: option.value,
+                  label: option.label,
+                })),
+              },
+            ]}
+          />
           {csvInvolved && (
             <>
               <label className="form-label" htmlFor="devtool-convert-delimiter">
                 CSV 分隔符
               </label>
-              <select
+              <ExpandSelect
                 id="devtool-convert-delimiter"
-                className="form-select devtool-select"
+                className="devtool-select"
+                ariaLabel="CSV 分隔符"
                 value={delimiter}
-                onChange={(event) => {
-                  setDelimiter(event.target.value as CsvDelimiterOption);
+                onChange={(val) => {
+                  setDelimiter(val as CsvDelimiterOption);
                   // 分隔符参与解析 / 序列化，旧结果立即失效（R3-483）。
                   setOutput('');
                   setStats(null);
                   setError('');
                   setStatus('');
                 }}
-              >
-                {CSV_DELIMITER_OPTIONS.map((option) => (
-                  <option key={option.value} value={option.value}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
+                groups={[
+                  {
+                    options: CSV_DELIMITER_OPTIONS.map((option) => ({
+                      value: option.value,
+                      label: option.label,
+                    })),
+                  },
+                ]}
+              />
             </>
           )}
           <span className="devtool-bar__spacer" />

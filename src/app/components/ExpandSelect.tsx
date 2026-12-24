@@ -74,6 +74,8 @@ export interface ExpandSelectProps {
   disabled?: boolean;
   /** 触发钮的无障碍名称。需要读出「当前值」时由调用方拼好传进来。 */
   ariaLabel?: string;
+  /** 触发钮的 aria-describedby（如关联辅助说明）。 */
+  ariaDescribedBy?: string;
   /** 附加到根节点的类名（`admin-field__control` 等）。 */
   className?: string;
 }
@@ -87,6 +89,7 @@ export default function ExpandSelect({
   groups,
   disabled = false,
   ariaLabel,
+  ariaDescribedBy,
   className,
 }: ExpandSelectProps) {
   const [open, setOpen] = useState(false);
@@ -257,7 +260,9 @@ export default function ExpandSelect({
           id={id}
           className="expand-select__toggle"
           disabled={disabled}
+          data-value={currentValue}
           aria-label={ariaLabel}
+          aria-describedby={ariaDescribedBy}
           aria-haspopup="listbox"
           aria-expanded={open}
           aria-controls={panelId}
@@ -290,6 +295,7 @@ export default function ExpandSelect({
                         optionRefs.current[index] = element;
                       }}
                       role="option"
+                      data-value={option.value}
                       aria-selected={option.value === currentValue}
                       aria-disabled={option.disabled || undefined}
                       tabIndex={-1}

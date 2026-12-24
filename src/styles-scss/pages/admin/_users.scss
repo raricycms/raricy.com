@@ -17,6 +17,9 @@
 // 用户页改用 .admin-panel 与 .admin-toolbar，那三个类在 .tsx 里已无调用点。
 // ─────────────────────────────────────────────────────────────────────────────
 
+@use '../../abstracts/mixins' as m;
+@use '../../abstracts/variables' as v;
+
 // ---- 用户卡网格 ----
 // 300px 起跳：390px 视口下自然是单列，宽屏内容列（约 1140px）能排三到四列还不挤。
 .user-grid {
@@ -143,11 +146,12 @@
 
 // 禁言历史：弹窗正文里的一张内容色小卡，超高时自己滚（不把整个弹窗撑长）。
 .user-ban-history {
+  @include m.custom-scrollbar;
   margin-top: 10px;
   max-height: 400px;
   padding: 14px;
   overflow-y: auto;
-  border-radius: 16px;
+  border-radius: v.$radius-field;
   background: var(--color-background-content);
   font-size: 0.85rem;
   line-height: 1.7;
@@ -163,6 +167,6 @@
 @media (max-width: 576px) {
   .user-card {
     padding: 14px;
-    border-radius: 18px;
+    border-radius: v.$radius-field;
   }
 }

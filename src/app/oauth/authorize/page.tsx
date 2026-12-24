@@ -41,13 +41,13 @@ function ErrorCard({ title, children }: { title: string; children: React.ReactNo
           <span
             className="fd-settings-card__icon"
             aria-hidden="true"
-            style={{ background: 'var(--fd-danger-soft)', color: 'var(--fd-danger)' }}
+            style={{ background: 'var(--color-warning-secondary)', color: 'var(--color-warning-primary)' }}
           >
             !
           </span>
           <h1 className="fd-settings-card__title">{title}</h1>
         </header>
-        <div style={{ color: 'var(--fd-ink-2)', fontSize: 'var(--fd-text-base)' }}>
+        <div style={{ color: 'var(--color-text-secondary)', fontSize: '0.95rem' }}>
           {children}
         </div>
       </div>
@@ -134,7 +134,7 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
           <>
             <br />
             请到{' '}
-            <a href="/admin/oauth" style={{ color: 'var(--fd-accent)' }}>
+            <a href="/admin/oauth" style={{ color: 'var(--color-brand-primary)' }}>
               OAuth 应用管理
             </a>{' '}
             添加此回调地址。
@@ -196,27 +196,27 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
         <div
           className="fd-card fd-card--padded-md"
           style={{
-            background: 'var(--fd-accent-tint)',
-            borderColor: 'var(--fd-accent-soft)',
+            background: 'var(--color-background-highlight)',
+            borderRadius: 20,
             boxShadow: 'none',
-            marginTop: 'var(--fd-space-4)',
+            marginTop: 16,
           }}
         >
           <div
             style={{
               fontWeight: 600,
-              marginBottom: 'var(--fd-space-2)',
-              color: 'var(--fd-ink)',
+              marginBottom: 8,
+              color: 'var(--color-text-primary)',
             }}
           >
             该应用将能够：
           </div>
-          <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--fd-ink-2)' }}>
+          <ul style={{ margin: 0, paddingLeft: 20, color: 'var(--color-text-secondary)' }}>
             {scopes.map((s) => (
               <li key={s} style={{ marginBottom: 4 }}>
                 <strong>{SCOPE_LABELS[s]?.title || s}</strong>
                 {SCOPE_LABELS[s] && (
-                  <span style={{ color: 'var(--fd-ink-3)', marginLeft: 6 }}>
+                  <span style={{ color: 'var(--color-text-secondary)', marginLeft: 6 }}>
                     — {SCOPE_LABELS[s].desc}
                   </span>
                 )}
@@ -227,9 +227,9 @@ export default async function AuthorizePage({ searchParams }: PageProps) {
 
         <p
           style={{
-            marginTop: 'var(--fd-space-4)',
-            fontSize: 'var(--fd-text-sm)',
-            color: 'var(--fd-ink-3)',
+            marginTop: 16,
+            fontSize: '0.85rem',
+            color: 'var(--color-text-secondary)',
           }}
         >
           授权后将创建一个 90 天有效的访问令牌。你随时可以在「账号设置 → 已绑定的应用」中解除绑定。

@@ -130,7 +130,7 @@ export default function QpToolPage() {
 
         <div className="row g-4 align-items-stretch">
           <div className="col-12 col-lg-5">
-            <div className="p-3 rounded tool-panel h-100">
+            <div className="tool-panel h-100">
               <label className="form-label fw-semibold">左侧（原文）</label>
               <textarea
                 className="form-control mono result-area"
@@ -209,7 +209,7 @@ export default function QpToolPage() {
 
           <div className="col-12 col-lg-2">
             <div className="mid-actions h-100">
-              <div className="d-flex flex-column gap-3 w-100 align-items-center">
+              <div className="mid-actions__stack">
                 <button className="btn btn-primary" onClick={encodeLeftToRight}>
                   编码 <ArrowRight aria-hidden="true" />
                 </button>
@@ -224,7 +224,7 @@ export default function QpToolPage() {
           </div>
 
           <div className="col-12 col-lg-5">
-            <div className="p-3 rounded tool-panel h-100 position-relative">
+            <div className="tool-panel h-100 position-relative">
               <label className="form-label fw-semibold">右侧（编码文本）</label>
               <button
                 className="btn btn-sm btn-outline-secondary btn-copy"

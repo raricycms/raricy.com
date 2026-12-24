@@ -161,7 +161,7 @@
   --filter-control-height: var(--admin-control-height);
   position: sticky;
   top: calc(var(--navbar-height) + 12px);
-  z-index: 30;
+  z-index: v.$z-sticky;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -204,18 +204,17 @@
   padding-inline: 22px;
 }
 
-// 精选复选框：原生 checkbox（键盘可达、语义与表单一致）用 appearance:none
-// 画成圆形指示器，与 /audit 的 .admin-filter-check 同一视觉口径；几何按工具栏
-// 44px 控件对齐，保持整条筛选胶囊的高度一致。
+// 精选复选框：与全站样式 2 复选框拉齐（5px 圆角 + 白勾 + 品牌开启光晕），
+// 保持原生 checkbox 语义与工具栏 44px 胶囊几何对齐。
 .admin-toolbar__check {
   display: inline-flex;
   flex: none;
   align-items: center;
   gap: 8px;
   min-height: var(--admin-control-height);
-  padding: 4px 14px 4px 10px;
+  padding: 4px 14px 4px 12px;
   border-radius: 999px;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-secondary);
   font-size: 0.85rem;
   white-space: nowrap;
@@ -223,28 +222,43 @@
   user-select: none;
   transition: background-color v.$feedback-duration v.$feedback-easing;
 
-  &:hover {
-    background: var(--color-background-subtle);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--color-surface-tint);
+    }
   }
 
   input[type='checkbox'] {
     appearance: none;
+    -webkit-appearance: none;
     flex: none;
     width: 18px;
     height: 18px;
     margin: 0;
-    border-radius: 50%;
-    background: var(--color-background-content);
+    border: none;
+    border-radius: v.$radius-small;
+    background-color: var(--color-control-idle);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
     cursor: pointer;
     transition: background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
 
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:disabled):not(:checked) {
+        background-color: var(--color-brand-secondary);
+      }
+    }
+
     &:checked {
-      background: var(--color-brand-primary);
+      background-color: var(--color-brand-primary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.4L6.6 11.6L12.8 4.8' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      box-shadow: var(--shadow-glow-brand);
     }
 
     &:focus-visible {
-      outline: none;
-      box-shadow: var(--shadow-focus-brand);
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
     }
   }
 }
@@ -288,7 +302,7 @@
   padding: 0 16px 0 40px;
   border: none;
   border-radius: 999px;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-primary);
   font-size: 0.92rem;
   transition: box-shadow v.$feedback-duration v.$feedback-easing;
@@ -310,7 +324,7 @@
   gap: 2px;
   padding: 4px;
   border-radius: 999px;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
 }
 
 .admin-seg__btn {
@@ -364,9 +378,9 @@
   flex-wrap: wrap;
   gap: 13px;
   margin-bottom: 16px;
-  padding: 18px;
+  padding: 20px;
   background: var(--color-background-card);
-  border-radius: 24px;
+  border-radius: v.$radius-card;
   animation: admin-rise v.$motion-duration v.$motion-easing backwards;
 }
 
@@ -410,8 +424,8 @@
   place-items: center;
   width: 20px;
   height: 20px;
-  border-radius: 7px;
-  background: var(--color-background-content);
+  border-radius: v.$radius-small;
+  background: var(--color-control-idle);
   color: #fff;
   transition: background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
 
@@ -419,26 +433,28 @@
     width: 12px;
     height: 12px;
     opacity: 0;
-    transform: scale(0.4);
-    transition: opacity v.$feedback-duration v.$feedback-easing, transform v.$motion-duration v.$motion-easing;
+    transition: opacity v.$feedback-duration v.$feedback-easing;
   }
 }
 
-.admin-pick:hover .admin-pick__box {
-  background: var(--color-brand-secondary);
+@media (hover: hover) and (pointer: fine) {
+  .admin-pick:hover .admin-pick__box {
+    background: var(--color-brand-secondary);
+  }
 }
 
 .admin-pick__input:checked + .admin-pick__box {
   background: var(--color-brand-primary);
+  box-shadow: var(--shadow-glow-brand);
 
   svg {
     opacity: 1;
-    transform: scale(1);
   }
 }
 
 .admin-pick__input:focus-visible + .admin-pick__box {
-  box-shadow: var(--shadow-focus-brand);
+  outline: 2px solid var(--color-brand-primary);
+  outline-offset: 2px;
 }
 
 .admin-pick__input:disabled + .admin-pick__box {
@@ -451,9 +467,9 @@
   display: flex;
   align-items: flex-start;
   gap: 14px;
-  padding: 16px 18px;
+  padding: 20px 24px;
   background: var(--color-background-card);
-  border-radius: 22px;
+  border-radius: v.$radius-card;
   transition: background-color v.$feedback-duration v.$feedback-easing;
   animation: admin-rise v.$motion-duration v.$motion-easing backwards;
   // 延迟封顶：一页 20 行时末行不该等到 ~0.9s 才落定。
@@ -554,8 +570,8 @@
 .admin-row__footer {
   margin-top: 12px;
   padding: 8px 10px;
-  border-radius: 16px;
-  background: var(--color-background-subtle);
+  border-radius: v.$radius-field;
+  background: var(--color-background-content);
 }
 
 // ---- 徽标 ----
@@ -658,7 +674,7 @@
   gap: 8px;
   padding: 48px 20px;
   background: var(--color-background-card);
-  border-radius: 24px;
+  border-radius: v.$radius-card;
   text-align: center;
 }
 
@@ -696,7 +712,7 @@
 // ---- 批量操作底座（浮动胶囊）----
 .admin-dock {
   position: fixed;
-  z-index: 90;
+  z-index: v.$z-drawer;
   left: 50%;
   bottom: calc(20px + var(--safe-bottom));
   display: flex;
@@ -727,10 +743,16 @@
 
 .admin-dock__select {
   flex: 0 1 200px;
-  min-width: 0;
+  min-width: 150px;
   min-height: 40px;
   padding-top: 0;
   padding-bottom: 0;
+
+  &.expand-select {
+    --expand-select-height: 40px;
+    width: 200px;
+    padding: 0;
+  }
 }
 
 .admin-dock__btn {
@@ -831,7 +853,7 @@
 }
 
 .admin-table tbody tr:hover {
-  background: var(--color-background-subtle);
+  background: var(--color-surface-tint);
 }
 
 @media (max-width: 768px) {
@@ -924,14 +946,14 @@
 
   .admin-panel {
     padding: 18px;
-    border-radius: 24px;
+    border-radius: v.$radius-field;
   }
 
   // 移动端有两条吸顶：侧栏胶囊标签带（top: navbar，约 51px 高）与筛选工具栏。
   // 工具栏必须停在标签带**下方**，只差 8px 的话滚动起来会把它盖住，导航等于消失。
   .admin-toolbar {
     top: calc(var(--navbar-height) + 58px);
-    border-radius: 26px;
+    border-radius: v.$radius-field;
   }
 }
 
@@ -955,7 +977,11 @@
 
   .admin-row {
     padding: 14px;
-    border-radius: 20px;
+    border-radius: v.$radius-field;
+  }
+
+  .admin-empty {
+    border-radius: v.$radius-field;
   }
 
   .admin-row__pick {
@@ -967,18 +993,20 @@
   }
 
   .admin-dock {
-    left: 16px;
-    right: 16px;
+    left: max(16px, var(--safe-left));
+    right: max(16px, var(--safe-right));
     width: auto;
     max-width: none;
     padding: 12px;
-    border-radius: 24px;
+    border-radius: v.$radius-field;
     transform: none;
     animation-name: admin-dock-in-mobile;
   }
 
-  .admin-dock__select {
+  .admin-dock__select,
+  .admin-dock__select.expand-select {
     flex: 1 1 100%;
+    width: 100%;
   }
 
   .admin-dock__btn {

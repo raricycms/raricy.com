@@ -119,7 +119,7 @@ export default function IpTool() {
 
   return (
     <div className="devtool-split devtool-split--left">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <div className="devtool-net-field">
           <label className="form-label" htmlFor="ip-query">
             IP 地址（IPv4 / IPv6；留空查询本机出口 IP）
@@ -165,7 +165,7 @@ export default function IpTool() {
         {status && !error && !info ? <p className="devtool-hint devtool-status">{status}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">查询结果</h2>
         {info ? (
           <>

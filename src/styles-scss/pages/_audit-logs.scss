@@ -56,19 +56,15 @@
 }
 
 // 「只看我相关的」勾选项 —— 服务端 GET 表单里的原生 <input type="checkbox">。
-//
-// 不能直接用 AdminPick：那是客户端组件（要 onChange），而这里是纯服务端表单。
-// 所以用 appearance:none 把原生勾选框画成一枚圆形指示器：未选中是内容底色，
-// 选中转品牌实底；它仍然是原生 checkbox（键盘可达、随表单提交，不靠 JS）。
-// 焦点光晕挂在圆点上，与全站字段的聚焦反馈一致。
+// 与全站样式 2 复选框拉齐（5px 圆角 + 白勾 + 品牌开启光晕），保持纯服务端表单可达。
 .admin-filter-check {
   display: inline-flex;
   align-items: center;
   gap: 8px;
   min-height: 44px;
-  padding: 4px 14px 4px 10px;
+  padding: 4px 14px 4px 12px;
   border-radius: 999px;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-secondary);
   font-size: 0.85rem;
   white-space: nowrap;
@@ -76,28 +72,43 @@
   user-select: none;
   transition: background-color v.$feedback-duration v.$feedback-easing;
 
-  &:hover {
-    background: var(--color-background-subtle);
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background: var(--color-surface-tint);
+    }
   }
 
   input[type='checkbox'] {
     appearance: none;
+    -webkit-appearance: none;
     flex: none;
     width: 18px;
     height: 18px;
     margin: 0;
-    border-radius: 50%;
-    background: var(--color-background-content);
+    border: none;
+    border-radius: v.$radius-small;
+    background-color: var(--color-control-idle);
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: 12px 12px;
     cursor: pointer;
     transition: background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
 
+    @media (hover: hover) and (pointer: fine) {
+      &:hover:not(:disabled):not(:checked) {
+        background-color: var(--color-brand-secondary);
+      }
+    }
+
     &:checked {
-      background: var(--color-brand-primary);
+      background-color: var(--color-brand-primary);
+      background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.4L6.6 11.6L12.8 4.8' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
+      box-shadow: var(--shadow-glow-brand);
     }
 
     &:focus-visible {
-      outline: none;
-      box-shadow: var(--shadow-focus-brand);
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
     }
   }
 }
@@ -187,7 +198,7 @@
 // 详情里的对象 ID / 动作码：等宽 + 淡底，和 .obj-id 的 code 同一档。
 .audit-detail-list code {
   padding: 1px 6px;
-  border-radius: 6px;
+  border-radius: v.$radius-small;
   background: var(--color-background-card);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
@@ -283,10 +294,10 @@
     user-select: all;
     font-size: 0.85rem;
     color: var(--color-text-primary);
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
     padding: 2px 6px;
-    border-radius: 4px;
-    border: 1px solid var(--color-border);
+    border-radius: v.$radius-small;
+    border: none;
   }
 }
 

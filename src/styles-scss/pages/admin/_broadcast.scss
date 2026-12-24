@@ -1,4 +1,5 @@
 // ─────────────────────────────────────────────────────────────────────────────
+@use '../../abstracts/mixins' as m;
 @use '../../abstracts/variables' as v;
 
 // 通知发送中心（/admin/broadcast）
@@ -27,9 +28,9 @@
   gap: 10px;
   min-width: 0;
   padding: 14px;
-  // 面板本身是卡片色，内层子块压深一档（§6.2 的卡内子块档）。
+  // 面板本身是卡片色，内层子块压深一档（L2）。
   background: var(--color-background-content);
-  border-radius: 22px;
+  border-radius: v.$radius-field;
 }
 
 .admin-broadcast-picker__head {
@@ -42,11 +43,15 @@
 
 // `.admin-search` 是为**横向**工具栏写的（flex: 1 1 220px 指的是宽度）。
 // 放进这条纵向 flex 列里时，flex-basis 会作用在高度上 —— 搜索框长成 220px 高的
-// 椭圆。这里把它钉回一行高（44px），宽度占满。
+// 椭圆。这里把它钉回一行高（44px），宽度占满；且它位于 L2 子块内，底色提回 L1 卡片色。
 .admin-broadcast-picker .admin-search {
   flex: 0 0 auto;
   width: 100%;
   height: 44px;
+}
+
+.admin-broadcast-picker .admin-search__input {
+  background: var(--color-background-card);
 }
 
 .admin-broadcast-picker__title {
@@ -58,6 +63,7 @@
 
 // 用户列表：固定最大高度内滚，不把整页撑高，也不出横向滚动条。
 .admin-user-list {
+  @include m.custom-scrollbar;
   display: flex;
   flex-direction: column;
   gap: 3px;
@@ -91,7 +97,7 @@
   width: 100%;
   padding: 9px 10px;
   border: none;
-  border-radius: 14px;
+  border-radius: v.$radius-large;
   background: transparent;
   color: var(--color-text-primary);
   font-family: inherit;
@@ -101,7 +107,7 @@
   transition: background-color v.$feedback-duration v.$feedback-easing;
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 
   &:focus-visible {

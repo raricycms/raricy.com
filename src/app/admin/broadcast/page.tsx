@@ -15,6 +15,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { Check, Megaphone, Search } from 'lucide-react';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
+import ExpandSelect from '@/app/components/ExpandSelect';
 // 目标用户组与路由 / service 共用一份常量（不能从 broadcast-service 取：那是服务端
 // 模块，会把 Prisma 拖进浏览器包）。新增组名只改 broadcast-groups.ts 一处。
 import { TARGET_GROUPS } from '@/lib/broadcast-groups';
@@ -362,19 +363,25 @@ export default function AdminBroadcastPage() {
                   <label className="admin-field__label" htmlFor="notificationAction">
                     通知类型
                   </label>
-                  <select
-                    className="form-select admin-field__control"
+                  <ExpandSelect
                     id="notificationAction"
+                    className="admin-field__control"
+                    ariaLabel="通知类型"
                     value={userAction}
-                    onChange={(e) => setUserAction(e.target.value)}
-                  >
-                    <option value="系统公告">系统公告</option>
-                    <option value="维护通知">维护通知</option>
-                    <option value="功能更新">功能更新</option>
-                    <option value="用户提醒">用户提醒</option>
-                    <option value="警告通知">警告通知</option>
-                    <option value="活动通知">活动通知</option>
-                  </select>
+                    onChange={setUserAction}
+                    groups={[
+                      {
+                        options: [
+                          { value: '系统公告', label: '系统公告' },
+                          { value: '维护通知', label: '维护通知' },
+                          { value: '功能更新', label: '功能更新' },
+                          { value: '用户提醒', label: '用户提醒' },
+                          { value: '警告通知', label: '警告通知' },
+                          { value: '活动通知', label: '活动通知' },
+                        ],
+                      },
+                    ]}
+                  />
                 </div>
 
                 <div className="admin-field">
@@ -397,18 +404,18 @@ export default function AdminBroadcastPage() {
                     <label className="admin-field__label" htmlFor="objectType">
                       关联对象类型（可选）
                     </label>
-                    <select
-                      className="form-select admin-field__control"
+                    <ExpandSelect
                       id="objectType"
+                      className="admin-field__control"
+                      ariaLabel="关联对象类型"
                       value={userObjectType}
-                      onChange={(e) => setUserObjectType(e.target.value)}
-                    >
-                      {OBJECT_TYPES.map((o) => (
-                        <option key={o.value} value={o.value}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={setUserObjectType}
+                      groups={[
+                        {
+                          options: OBJECT_TYPES.map((o) => ({ value: o.value, label: o.label })),
+                        },
+                      ]}
+                    />
                   </div>
                   <div className="admin-field">
                     <label className="admin-field__label" htmlFor="objectId">
@@ -443,19 +450,19 @@ export default function AdminBroadcastPage() {
                   <label className="admin-field__label" htmlFor="targetGroup">
                     目标用户群
                   </label>
-                  <select
-                    className="form-select admin-field__control"
+                  <ExpandSelect
                     id="targetGroup"
+                    className="admin-field__control"
+                    ariaLabel="目标用户群"
                     value={targetGroup}
-                    onChange={(e) => setTargetGroup(e.target.value)}
+                    onChange={setTargetGroup}
                     disabled={busy}
-                  >
-                    {TARGET_GROUPS.map((g) => (
-                      <option key={g.value} value={g.value}>
-                        {g.label}
-                      </option>
-                    ))}
-                  </select>
+                    groups={[
+                      {
+                        options: TARGET_GROUPS.map((g) => ({ value: g.value, label: g.label })),
+                      },
+                    ]}
+                  />
                   <small className="admin-broadcast-hint">选择要接收通知的用户群体</small>
                 </div>
 
@@ -479,19 +486,19 @@ export default function AdminBroadcastPage() {
                   <label className="admin-field__label" htmlFor="broadcastObjectType">
                     关联对象类型（可选）
                   </label>
-                  <select
-                    className="form-select admin-field__control"
+                  <ExpandSelect
                     id="broadcastObjectType"
+                    className="admin-field__control"
+                    ariaLabel="关联对象类型"
                     value={objectType}
-                    onChange={(e) => setObjectType(e.target.value)}
+                    onChange={setObjectType}
                     disabled={busy}
-                  >
-                    {OBJECT_TYPES.map((o) => (
-                      <option key={o.value} value={o.value}>
-                        {o.label}
-                      </option>
-                    ))}
-                  </select>
+                    groups={[
+                      {
+                        options: OBJECT_TYPES.map((o) => ({ value: o.value, label: o.label })),
+                      },
+                    ]}
+                  />
                 </div>
                 <div className="admin-field">
                   <label className="admin-field__label" htmlFor="broadcastObjectId">

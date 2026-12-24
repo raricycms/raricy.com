@@ -6,6 +6,7 @@
 // 不抛「无法格式化」）。字符串 / 模板串 / 正则 / 注释在词法阶段被整段跳过，内容不改；
 // HTML 的 pre / textarea / script / style 内部原文整段保留。这不是 Prettier。
 import { useMemo, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import { CODE_LANGUAGES, formatCode, type CodeLanguage } from '@/lib/dev-tools/code-format';
 
 const INDENT_OPTIONS = [2, 4] as const;
@@ -57,41 +58,33 @@ export default function CodeTool() {
         <label className="form-label" htmlFor="code-language">
           语言
         </label>
-        <select
+        <ExpandSelect
           id="code-language"
-          className="form-select devtool-field--select"
+          className="devtool-field--select"
+          ariaLabel="语言"
           value={language}
-          onChange={(event) => {
-            setLanguage(event.target.value as CodeLanguage);
+          onChange={(val) => {
+            setLanguage(val as CodeLanguage);
             setStatus('');
           }}
-        >
-          {CODE_LANGUAGES.map((entry) => (
-            <option value={entry.value} key={entry.value}>
-              {entry.label}
-            </option>
-          ))}
-        </select>
+          groups={[{ options: CODE_LANGUAGES.map((entry) => ({ value: entry.value, label: entry.label })) }]}
+        />
 
         <label className="form-label" htmlFor="code-indent">
           缩进
         </label>
-        <select
+        <ExpandSelect
           id="code-indent"
-          className="form-select devtool-field--select"
-          value={indentSize}
-          onChange={(event) => {
-            setIndentSize(event.target.value === '4' ? 4 : 2);
+          className="devtool-field--select"
+          ariaLabel="缩进"
+          value={String(indentSize)}
+          onChange={(val) => {
+            setIndentSize(val === '4' ? 4 : 2);
             // 缩进影响结果：旧状态（如「已复制」）立即失效（R3-483）。
             setStatus('');
           }}
-        >
-          {INDENT_OPTIONS.map((size) => (
-            <option value={size} key={size}>
-              {size} 空格
-            </option>
-          ))}
-        </select>
+          groups={[{ options: INDENT_OPTIONS.map((size) => ({ value: String(size), label: `${size} 空格` })) }]}
+        />
 
         <span className="devtool-bar__spacer" />
         <button

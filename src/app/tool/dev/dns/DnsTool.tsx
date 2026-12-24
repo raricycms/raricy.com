@@ -10,6 +10,7 @@
 // 【必须标注】查询经第三方 DoH 服务；域名会发送给它们。
 
 import { useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import { asRecord, errorText, readNumber, readString } from '@/lib/dev-tools/response-read';
 
 const DNS_TYPES = ['A', 'AAAA', 'CNAME', 'MX', 'NS', 'TXT', 'SOA', 'CAA', 'SRV'] as const;
@@ -241,7 +242,7 @@ export default function DnsTool() {
 
   return (
     <div className="devtool-split devtool-split--right">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <div className="devtool-net-field">
           <label className="form-label" htmlFor="dns-name">
             域名
@@ -261,18 +262,12 @@ export default function DnsTool() {
               }}
               placeholder="例如 raricy.com"
             />
-            <select
-              className="form-select"
-              aria-label="记录类型"
+            <ExpandSelect
+              ariaLabel="记录类型"
               value={type}
-              onChange={(e) => setType(e.target.value as DnsType)}
-            >
-              {DNS_TYPES.map((item) => (
-                <option key={item} value={item}>
-                  {item}
-                </option>
-              ))}
-            </select>
+              onChange={(val) => setType(val as DnsType)}
+              groups={[{ options: DNS_TYPES.map((item) => ({ value: item, label: item })) }]}
+            />
             <button type="button" className="btn btn-primary" onClick={() => void lookup()} disabled={busy}>
               {busy ? '查询中…' : '查询'}
             </button>
@@ -288,7 +283,7 @@ export default function DnsTool() {
         {message && !error ? <p className="devtool-hint">{message}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">查询结果</h2>
         {queried ? (
           <p className="devtool-hint">

@@ -93,9 +93,9 @@
 // ── 兼容层：栏目管理仍在用 .article-card 这一族。
 // 新页面的行卡请直接用 .admin-row（见 _common.scss）；这一页重做后本段可删。
 .article-card {
-  padding: 16px 18px;
+  padding: 20px 24px;
   background: var(--color-background-card);
-  border-radius: 22px;
+  border-radius: v.$radius-card;
   animation: admin-rise v.$motion-duration v.$motion-easing backwards;
 
   + .article-card {
@@ -153,6 +153,11 @@
 }
 
 @media (max-width: 768px) {
+  .article-card {
+    padding: 16px;
+    border-radius: v.$radius-field;
+  }
+
   .article-card__header {
     flex-direction: column;
     gap: 12px;

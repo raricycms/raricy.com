@@ -11,7 +11,7 @@
 //  直接用，不重写。
 //
 //  【涨跌配色】涨 = --color-success-primary（绿），跌 = --color-warning-primary（红）。
-//  站内没有 --color-danger-*，--fd-danger 就是 warning 的别名，别去新造一个。
+//  站内没有 --color-danger-*，红色危险语义统一用 --color-warning-*，别去新造一个。
 //  mixin `trade-up-down` 住在 abstracts/_mixins.scss —— 统计页（_fish-trade-stats.scss）
 //  也要用它，BEM 前缀却不同，所以它是共享 mixin（frontend-styles §8.2）。
 //

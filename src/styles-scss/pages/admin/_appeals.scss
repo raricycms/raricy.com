@@ -28,9 +28,9 @@
 
 // ---- 单条申诉 ----
 .admin-appeal {
-  padding: 16px 18px;
+  padding: 20px 24px;
   background: var(--color-background-card);
-  border-radius: 22px;
+  border-radius: v.$radius-card;
   animation: admin-rise v.$motion-duration v.$motion-easing backwards;
   // 逐条错开入场；--i 由页面按列表下标给（与 .admin-row 同一节奏）。
   animation-delay: calc(var(--i, 0) * 26ms);
@@ -73,7 +73,7 @@
 .admin-appeal__content {
   margin: 0;
   padding: 12px 14px;
-  border-radius: 16px;
+  border-radius: v.$radius-field;
   background: var(--color-background-content);
   color: var(--color-text-primary);
   font-size: 0.9rem;
@@ -111,8 +111,8 @@
 .admin-appeal__decision {
   margin: 12px 0 0;
   padding: 10px 14px;
-  border-radius: 14px;
-  background: var(--color-background-subtle);
+  border-radius: v.$radius-large;
+  background: var(--color-background-content);
   color: var(--color-text-secondary);
   font-size: 0.84rem;
   line-height: 1.6;
@@ -122,8 +122,8 @@
 // ---- 响应式 ----
 @media (max-width: 768px) {
   .admin-appeal {
-    padding: 14px;
-    border-radius: 20px;
+    padding: 16px;
+    border-radius: v.$radius-field;
   }
 
   // 头部两组在窄屏各占一行：徽标一行、meta 紧跟其下左对齐（不再推到右边缘）。

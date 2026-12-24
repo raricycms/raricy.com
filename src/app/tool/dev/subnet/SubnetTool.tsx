@@ -49,7 +49,7 @@ export default function SubnetTool() {
 
   return (
     <div className="devtool-split devtool-split--left">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <div className="devtool-net-field">
           <label className="form-label" htmlFor="subnet-input">
             CIDR 或「IP + 前缀」（IPv4 / IPv6）
@@ -101,7 +101,7 @@ export default function SubnetTool() {
         {error ? <p className="devtool-error">{error}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">计算结果</h2>
         {result && result.version === 4 ? (
           <>

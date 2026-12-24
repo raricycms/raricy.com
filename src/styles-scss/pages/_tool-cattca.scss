@@ -71,11 +71,11 @@
   min-width: 0;
   padding: $space-6;
   background: var(--color-background-card);
-  border-radius: 20px; // 对齐 .story-cattca__game 的圆角语言
-  // 无边框、无常态阴影：卡片层级只靠卡片底色与页面底色的深浅差表达。
+  border-radius: $radius-card;
 
   @include bp.down(bp.$bp-md) {
     padding: $space-4;
+    border-radius: $radius-field;
   }
 }
 
@@ -107,7 +107,7 @@
   padding: 12px 16px;
   border: none;
   border-radius: 20px;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   color: var(--color-text-primary);
   font-family: var(--font-mono);
   font-size: 0.875rem;

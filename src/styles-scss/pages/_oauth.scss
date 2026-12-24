@@ -7,7 +7,7 @@
 //   - /oauth/authorize   第三方授权页（fd-* Fluent 命名）
 //   - /admin/oauth       OAuth 应用管理（管理员及站长）
 //   - /settings          设置页「已绑定的应用」列表
-// 全部走 _root.scss 的 --color-* / --fd-* 令牌，自动适配深浅主题。
+// 全部走 _root.scss 的 --color-* 令牌，自动适配深浅主题。
 // ============================================================
 
 // ---------- 授权页布局 ----------
@@ -175,7 +175,7 @@
   justify-content: space-between;
   gap: $space-3;
   padding: $space-4;
-  border-radius: 14px;
+  border-radius: $radius-field;
   background: var(--color-background-content);
 
   &__main {

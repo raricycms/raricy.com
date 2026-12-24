@@ -8,6 +8,7 @@
 // 否则最容易出现「预览对、下载错一位」这种不报错的坏法。
 
 import { useEffect, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import {
   BARCODE_FORMATS,
   BARCODE_QUIET_MODULES,
@@ -100,30 +101,25 @@ export default function BarcodeTool() {
 
   return (
     <div className="devtool-split devtool-split--left">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <div className="devtool-net-field">
           <label className="form-label" htmlFor="barcode-format">
             格式
           </label>
-          <select
+          <ExpandSelect
             id="barcode-format"
-            className="form-select"
+            ariaLabel="格式"
             value={format}
-            onChange={(e) => {
-              const next = e.target.value as BarcodeFormat;
+            onChange={(val) => {
+              const next = val as BarcodeFormat;
               setFormat(next);
               // 预览 / 下载必须跟着格式走：不清 symbol 会继续导出上一个格式的图（R3-483）。
               setSymbol(null);
               setError('');
               setStatus('');
             }}
-          >
-            {BARCODE_FORMATS.map((item) => (
-              <option key={item.id} value={item.id}>
-                {item.label}
-              </option>
-            ))}
-          </select>
+            groups={[{ options: BARCODE_FORMATS.map((item) => ({ value: item.id, label: item.label })) }]}
+          />
           <p className="devtool-hint">{def.hint}</p>
           <p className="devtool-hint">校验规则：{def.checkDigit}</p>
         </div>
@@ -170,7 +166,7 @@ export default function BarcodeTool() {
         {status && !error ? <p className="devtool-hint devtool-status">{status}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">预览</h2>
         {symbol && bars ? (
           <>

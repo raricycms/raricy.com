@@ -15,7 +15,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { test, expect } from '@playwright/test';
-import { registerFreshUser } from './helpers';
+import { chooseExpandSelect, registerFreshUser } from './helpers';
 import { DEV_TOOLS } from '../../src/lib/dev-tools/registry';
 
 const TOOLS = ['url', 'html', 'qp', 'hash', 'aes'] as const;
@@ -154,7 +154,7 @@ test('AES-CTR：counter 是 16 字节，往返能还原（12 字节会直接 Ope
   await page.goto('/tool/aes');
   const ta = page.locator('textarea');
   await ta.first().fill('hello world');
-  await page.locator('select').first().selectOption('CTR');
+  await chooseExpandSelect(page, 'aes-mode', 'CTR');
   await page.locator('input.form-control.mono').first().fill('secret');
   await page.getByRole('button', { name: /加密/ }).click();
 
@@ -173,7 +173,7 @@ test('AES-CBC：密文只补一层 PKCS#7（43 字节明文 → 48 字节密文�
   await page.goto('/tool/aes');
   const ta = page.locator('textarea');
   await ta.first().fill('The quick brown fox jumps over the lazy dog');
-  await page.locator('select').first().selectOption('CBC');
+  await chooseExpandSelect(page, 'aes-mode', 'CBC');
   await page.locator('input.form-control.mono').first().fill('secret');
   await page.getByRole('button', { name: /加密/ }).click();
 
@@ -192,7 +192,7 @@ test('AES-GCM：每次加密换新 nonce（同 key 同 nonce 是致命的）', a
   await page.goto('/tool/aes');
   const ta = page.locator('textarea');
   await ta.first().fill('same plaintext');
-  await page.locator('select').first().selectOption('GCM');
+  await chooseExpandSelect(page, 'aes-mode', 'GCM');
   await page.locator('input.form-control.mono').first().fill('secret');
   const ivInput = page.locator('input.form-control.mono').nth(1);
 

@@ -9,6 +9,7 @@
 // SVG 下载则直接落 `renderQr()` 返回的矢量源码。
 
 import { useEffect, useState } from 'react';
+import ExpandSelect from '@/app/components/ExpandSelect';
 import {
   QR_ERROR_LEVELS,
   QR_ERROR_LEVEL_LABELS,
@@ -130,7 +131,7 @@ export default function QrTool() {
 
   return (
     <div className="devtool-split devtool-split--left">
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <label className="form-label" htmlFor="qr-text">
           内容（链接 / 文本 / 中文都可以）
         </label>
@@ -156,21 +157,23 @@ export default function QrTool() {
           <label className="form-label" htmlFor="qr-level">
             纠错级别
           </label>
-          <select
+          <ExpandSelect
             id="qr-level"
-            className="form-select"
+            ariaLabel="纠错级别"
             value={level}
-            onChange={(e) => {
-              setLevel(e.target.value as QrErrorLevel);
+            onChange={(val) => {
+              setLevel(val as QrErrorLevel);
               invalidateResult();
             }}
-          >
-            {QR_ERROR_LEVELS.map((value) => (
-              <option key={value} value={value}>
-                {QR_ERROR_LEVEL_LABELS[value]}
-              </option>
-            ))}
-          </select>
+            groups={[
+              {
+                options: QR_ERROR_LEVELS.map((val) => ({
+                  value: val,
+                  label: QR_ERROR_LEVEL_LABELS[val],
+                })),
+              },
+            ]}
+          />
         </div>
 
         <div className="devtool-net-field">
@@ -231,7 +234,7 @@ export default function QrTool() {
         {status && !error ? <p className="devtool-hint devtool-status">{status}</p> : null}
       </div>
 
-      <div className="tool-panel p-3">
+      <div className="tool-panel">
         <h2 className="devtool-net-heading">预览</h2>
         {result ? (
           <>

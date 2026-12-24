@@ -658,8 +658,7 @@
   padding: 0 2px;
   cursor: pointer;
 
-  // 站内没有 --color-danger；红色语义令牌就是 --color-warning-primary
-  // （base/_root.scss 里那几条 --fd-danger 也都指向它）
+  // 站内没有 --color-danger；红色语义令牌统一为 --color-warning-primary
   &:hover {
     color: var(--color-warning-primary);
   }

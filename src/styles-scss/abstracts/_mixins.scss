@@ -312,7 +312,7 @@
 // 所以它是参数化的共享 mixin，不是某页的私有物（frontend-styles §8.2）。
 // 生成的是 `&--up` / `&--down`，挂在哪个基类上由调用方决定。
 //
-// ⚠️ 站内**没有** `--color-danger-*`（`--fd-danger` 就是 warning 的别名），别去新造一个。
+// ⚠️ 站内**没有** `--color-danger-*`（红色危险语义统一用 `--color-warning-*`），别去新造一个。
 @mixin trade-up-down {
   &--up {
     color: var(--color-success-primary);
