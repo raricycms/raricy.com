@@ -422,17 +422,13 @@
 }
 
 .image-hosting-admin-filename {
-  color: var(--color-brand-primary);
-  text-decoration: none;
+  @include m.inline-link(3px, 10px);
+  margin-inline: -10px;
   max-width: 280px;
   overflow: hidden;
   text-overflow: ellipsis;
   display: inline-block;
   vertical-align: middle;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 // ---- Responsive ----

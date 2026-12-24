@@ -181,13 +181,13 @@ td.tstats-table__num {
 
 // 回练手盘的链接（空态里那一个与页脚那一个是同一个类）。
 .tstats-back {
-  color: var(--color-brand-primary);
-  font-weight: 600;
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  font-size: 0.9rem;
   text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 .tstats-back-line {

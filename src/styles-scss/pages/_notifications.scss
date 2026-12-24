@@ -72,13 +72,7 @@ body {
   margin-bottom: 0.5em;
 }
 .content-wrapper .legal-card a {
-  color: var(--color-brand-primary);
-  text-decoration: none;
-  text-underline-offset: 0.18em;
-  text-decoration-thickness: 1px;
-}
-.content-wrapper .legal-card a:hover {
-  text-decoration: underline;
+  @include m.inline-link;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════

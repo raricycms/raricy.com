@@ -217,7 +217,7 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
 
   .rmd-chart-legend-item#{$theme-owned} {
     border: 0;
-    border-radius: v.$radius-large;
+    border-radius: v.$radius-field;
     padding-inline: v.$space-3;
 
     .rmd-chart-legend-label {
@@ -233,14 +233,14 @@ $owned: ':not([data-rmd-appearance="custom"])#{$theme-owned}';
   }
 
   .rmd-diagram-zoom#{$owned} {
-    // 外框和按钮的侧边圆角按同一内距配对，文字和焦点环不碰到卡角。
+    // 外框和按钮均为单行胶囊，同心嵌套。
     --rmd-site-zoom-inset: #{v.$space-1};
-    border-radius: calc(#{v.$radius-large} + var(--rmd-site-zoom-inset));
+    border-radius: v.$radius-max;
     padding: var(--rmd-site-zoom-inset);
     background: var(--surface-subtle);
 
     > button#{$theme-owned} {
-      border-radius: v.$radius-large;
+      border-radius: v.$radius-max;
       padding-inline: v.$space-3;
     }
   }

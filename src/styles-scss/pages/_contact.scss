@@ -82,19 +82,32 @@
     display: inline-flex;
     align-items: center;
     min-height: 44px;
+    padding: 0 12px;
+    margin-left: -12px;
+    border-radius: $radius-max;
     font-size: 0.95rem;
     font-weight: 500;
     color: var(--color-brand-primary);
     text-decoration: none;
     overflow-wrap: anywhere;
+    transition: color $feedback-duration $feedback-easing,
+                background-color $feedback-duration $feedback-easing;
 
     &--plain {
+      padding: 0;
+      margin-left: 0;
       color: var(--color-text-primary);
       font-family: var(--font-mono);
     }
 
-    &:hover {
-      text-decoration: underline;
+    &:not(&--plain):hover {
+      background-color: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    &:not(&--plain):active {
+      background-color: var(--color-brand-primary);
+      color: #fff;
     }
   }
 

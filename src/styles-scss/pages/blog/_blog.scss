@@ -41,22 +41,31 @@ a {
 }
 
 .read-hero {
-    margin-bottom: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    margin-bottom: 36px;
     text-align: center;
 
     h1 {
-        margin: 0 0 24px;
-        font-size: clamp(1.75rem, 3.4vw, 2.625rem);
+        margin: 0 0 16px;
+        font-size: clamp(1.85rem, 3.6vw, 2.5rem);
         font-weight: 700;
-        line-height: 1.4;
-        letter-spacing: -0.02em;
+        line-height: 1.28;
+        letter-spacing: -0.025em;
         color: var(--color-text-primary);
         overflow-wrap: anywhere;
         text-wrap: balance;
     }
 
-    .blog-timestamps__summary {
+    // 标题顶格 → 作者署名 → 灰色时间胶囊收底衔接正文，与自然 DOM / Tab 顺序一致。
+    > .blog-meta {
+        display: flex;
+        flex-direction: column;
+        align-items: center;
         justify-content: center;
+        gap: 10px;
+        width: 100%;
     }
 }
 
@@ -65,42 +74,55 @@ a {
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 4px 24px;
+    justify-content: flex-start;
+    gap: 8px;
     min-width: 0;
 }
 
 .read-hero__author {
+    @include m.hit-target-44(-4px);
+    position: relative;
     display: inline-flex;
     align-items: center;
-    gap: 12px;
+    gap: 9px;
     min-width: 0;
     max-width: 100%;
-    min-height: 44px;
+    min-height: 36px;
+    padding: 5px 14px 5px 8px;
+    border-radius: v.$radius-max;
+    background: transparent;
     color: var(--color-text-primary);
-    border-radius: 5px;
+    text-decoration: none;
+    transition: color v.$feedback-duration v.$feedback-easing,
+                background-color v.$feedback-duration v.$feedback-easing;
 
-    &:hover,
-    &:focus-visible {
+    &:hover {
+        background: var(--color-brand-secondary);
         color: var(--color-brand-primary);
+    }
+
+    &:active {
+        background: var(--color-brand-primary);
+        color: #fff;
     }
 
     &:focus-visible {
         outline: 2px solid var(--color-brand-primary);
-        outline-offset: 6px;
+        outline-offset: 2px;
     }
 }
 
 .read-hero__author-name {
-    font-size: 1rem;
-    font-weight: 500;
-    line-height: 1.5;
+    font-size: 0.9rem;
+    font-weight: 600;
+    line-height: 1.4;
     overflow-wrap: anywhere;
 }
 
 .read-hero__avatar {
-    width: 32px;
-    height: 32px;
+    width: 26px;
+    height: 26px;
+    flex: none;
 
     > img.avatar__img {
         width: 100%;
@@ -148,23 +170,21 @@ a {
         code {
             background: none;
             padding: 0;
+            margin-inline: 0;
+            border-radius: 0;
         }
     }
     code {
         background: var(--color-surface-tint);
-        padding: 2px 6px;
-        border-radius: v.$radius-small;
+        padding: 2px 10px;
+        margin-inline: 2px;
+        border-radius: v.$radius-max;
         font-size: 0.9em;
+        -webkit-box-decoration-break: clone;
+        box-decoration-break: clone;
     }
-    a {
-        color: var(--color-brand-primary);
-        text-decoration: none;
-        text-underline-offset: 0.18em;
-        text-decoration-thickness: 1px;
-        &:hover {
-            color: var(--color-brand-primary);
-            text-decoration: underline;
-        }
+    a:not(.btn):not(.button):not(.favorite-embed__more):not(.favorite-embed__item):not(.vote-embed-link):not(.vote-embed-fallback):not(.rich-user-ref) {
+        @include m.inline-link;
     }
     blockquote {
         border-left: 4px solid var(--color-text-secondary);
@@ -316,18 +336,22 @@ a {
 .blog-content-container .highlight code {
     background: none;
     padding: 0;
+    margin-inline: 0;
     border-radius: 0;
     font-size: inherit;
 }
 
 /* 行内代码样式 */
-.blog-content-container code:not(.highlight code) {
+.blog-content-container code:not(.highlight code):not(pre code) {
     background: var(--color-surface-tint);
-    padding: 2px 6px;
-    border-radius: v.$radius-small;
+    padding: 2px 10px;
+    margin-inline: 2px;
+    border-radius: v.$radius-max;
     font-size: 0.9em;
     font-family: var(--font-mono);
     color: var(--color-text-primary);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
 }
 
 
@@ -719,10 +743,10 @@ a {
     }
 
     .read-hero {
-        margin-bottom: 24px;
+        margin-bottom: 28px;
 
         h1 {
-            margin-bottom: 20px;
+            margin: 0 0 14px;
         }
     }
 

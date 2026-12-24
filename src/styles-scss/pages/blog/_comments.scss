@@ -434,15 +434,8 @@
 
 // 正文里的链接（Markdown 链接与裸 URL 自动识别，类名由 comment-markdown.ts 的后处理添加）
 .comment-link {
-    color: var(--color-brand-primary);
-    text-decoration: none;
-    text-underline-offset: 0.18em;
-    text-decoration-thickness: 1px;
+    @include m.inline-link;
     word-break: break-all;
-}
-
-.comment-link:hover {
-    text-decoration: underline;
 }
 
 /* 操作行：点赞 / 回复 / 删除全部走「次级档」胶囊，图标 + 短文案；**右端**是折叠箭头。

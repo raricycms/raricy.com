@@ -83,14 +83,15 @@
 }
 
 .image-picker-empty__link {
-  display: inline-block;
-  margin-top: 10px;
-  color: var(--color-brand-primary);
+  @include m.btn-primary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  margin-top: 12px;
+  padding: 8px 18px;
+  font-size: 0.9rem;
   text-decoration: none;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 .image-picker-hint {

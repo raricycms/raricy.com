@@ -102,16 +102,17 @@
   text-align: left;
 }
 
-// 收款人：未选中 = 无边框 L2 胶囊/圆角触发钮；已选中 = 卡片内的一行身份条
+// 收款人：未选中 = 无边框 L2 胶囊触发钮；已选中 = 卡片内的一行胶囊身份条
 .market-recipient-pick {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  padding: $space-4;
+  padding: $space-3 18px;
+  min-height: 44px;
   border: none;
-  border-radius: $radius-field;
+  border-radius: $radius-max;
   background: var(--color-background-content);
   color: var(--color-text-secondary);
   font-size: 0.95rem;
@@ -135,8 +136,8 @@
   display: flex;
   align-items: center;
   gap: $space-3;
-  padding: $space-3 $space-4;
-  border-radius: $radius-field;
+  padding: $space-2 $space-4;
+  border-radius: $radius-max;
   background: var(--color-background-content);
 }
 
@@ -390,9 +391,9 @@
   align-items: center;
   gap: $space-3;
   width: 100%;
-  padding: $space-2 $space-3;
+  padding: $space-2 14px;
   border: none;
-  border-radius: $radius-large;
+  border-radius: $radius-max;
   background: transparent;
   color: var(--color-text-primary);
   font-size: 0.95rem;

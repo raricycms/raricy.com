@@ -16,6 +16,7 @@ const UPDATED = '2026-10-02T00:03:00.000Z';
 describe('文章时间展示', () => {
   beforeEach(() => {
     vi.useFakeTimers();
+    // 真实 UTC 2026-10-11T12:00:00Z = 北京时间 2026-10-11 20:00:00
     vi.setSystemTime(new Date('2026-10-11T12:00:00.000Z'));
   });
   afterEach(() => vi.useRealTimers());
@@ -30,10 +31,13 @@ describe('文章时间展示', () => {
     }
   });
 
-  it('详情默认显示日期，折叠面板保留北京时间的完整秒数和正确瞬间', () => {
+  it('详情常态显示智能时间+发布，展开面板保留完整秒数与发布于/最后编辑于', () => {
     const root = render(new Date(PUBLISHED), new Date(UPDATED), true);
     expect(root.querySelector('details')?.open).toBe(false);
-    expect(root.querySelector('summary time')?.textContent).toBe('2026-10-01');
+    expect(root.querySelector('summary time')?.textContent).toBe('10月1日');
+    expect(root.querySelector('summary')?.textContent).toBe('10月1日发布已编辑');
+    const labels = [...root.querySelectorAll('.blog-timestamps__panel .blog-timestamps__label')].map((n) => n.textContent);
+    expect(labels).toEqual(['发布于', '最后编辑于']);
     const times = root.querySelectorAll<HTMLTimeElement>('.blog-timestamps__panel time');
     expect(times[0].textContent).toBe('2026-10-01 23:58:00');
     expect(times[1].textContent).toBe('2026-10-02 00:03:00');
@@ -41,11 +45,30 @@ describe('文章时间展示', () => {
     expect(times[1].title).toContain('北京时间');
   });
 
-  it('同日编辑只露一份日期和已编辑提示，即使在同一分钟内也不丢失更新事实', () => {
+  it('详情常态按社交化智能时间分段展示（刚刚/分钟/小时/昨天/几天前/今年/跨年）', () => {
+    // 当前北京时间：2026-10-11 20:00:00
+    expect(render('2026-10-11T19:59:30.000Z', null, true).querySelector('summary')?.textContent).toBe('刚刚发布');
+    expect(render('2026-10-11T19:45:00.000Z', null, true).querySelector('summary')?.textContent).toBe('15分钟前发布');
+    expect(render('2026-10-11T17:10:00.000Z', null, true).querySelector('summary')?.textContent).toBe('2小时前发布');
+    expect(render('2026-10-10T16:51:00.000Z', null, true).querySelector('summary')?.textContent).toBe('昨天 16:51 发布');
+    expect(render('2026-10-08T12:00:00.000Z', null, true).querySelector('summary')?.textContent).toBe('3天前发布');
+    expect(render('2026-10-01T23:58:00.000Z', null, true).querySelector('summary')?.textContent).toBe('10月1日发布');
+    expect(render('2025-12-24T12:00:00.000Z', null, true).querySelector('summary')?.textContent).toBe('2025年12月24日发布');
+  });
+
+  it('编辑时间距今不足 1 天展示相对编辑时间，满 1 天收束为「已编辑」', () => {
+    // 当前北京时间：2026-10-11 20:00:00
+    expect(render(PUBLISHED, '2026-10-11T19:59:40.000Z', true).querySelector('.blog-timestamps__item--secondary')?.textContent).toBe('刚刚编辑');
+    expect(render(PUBLISHED, '2026-10-11T19:48:00.000Z', true).querySelector('.blog-timestamps__item--secondary')?.textContent).toBe('12分钟前编辑');
+    expect(render(PUBLISHED, '2026-10-11T15:00:00.000Z', true).querySelector('.blog-timestamps__item--secondary')?.textContent).toBe('5小时前编辑');
+    expect(render(PUBLISHED, '2026-10-10T20:00:00.000Z', true).querySelector('.blog-timestamps__item--secondary')?.textContent).toBe('已编辑');
+  });
+
+  it('同日编辑只露一份时间与编辑胶囊，即使在同一分钟内也不丢失更新事实', () => {
     for (const updated of ['2026-10-01T23:59:00.000Z', '2026-10-01T23:58:00.500Z']) {
       const root = render(PUBLISHED, updated, true);
       expect(root.querySelectorAll('summary time')).toHaveLength(1);
-      expect(root.querySelector('summary')?.textContent).toBe('发布于2026-10-01已编辑');
+      expect(root.querySelector('summary')?.textContent).toBe('10月1日发布已编辑');
       expect(root.querySelector('.blog-timestamps__item--secondary')?.getAttribute('title')).toContain(updated.slice(0, 19).replace('T', ' '));
     }
   });

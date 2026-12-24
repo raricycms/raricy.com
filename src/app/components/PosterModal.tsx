@@ -90,7 +90,7 @@ export default function PosterModal({
                     <div className="poster-state" role="alert">
                       <p>生成失败，请重试。</p>
                       <button type="button" className="button button-secondary" onClick={() => { setState('loading'); setAttempt(value => value + 1); }}>重试</button>{' '}
-                      <a href="/contact">反馈问题</a>
+                      <a className="button button-secondary" href="/contact">反馈问题</a>
                     </div>
                   )}
                 </div>

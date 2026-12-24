@@ -57,15 +57,7 @@ export default async function AudioGalleryPage() {
         >
           <GuidePill href="/audio/guide" />
           {owner && (
-            <a
-              href="/audio/admin"
-              style={{
-                fontSize: '0.8125rem',
-                color: 'var(--color-text-secondary)',
-                textDecoration: 'none',
-                alignSelf: 'center',
-              }}
-            >
+            <a className="btn btn-secondary btn-sm" href="/audio/admin">
               管理所有音频
             </a>
           )}

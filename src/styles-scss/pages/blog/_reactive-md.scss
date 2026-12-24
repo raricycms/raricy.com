@@ -123,16 +123,8 @@
     text-align: justify;
   }
 
-  a {
-    color: var(--color-brand-primary);
-    text-decoration: none;
-    text-underline-offset: 0.18em;
-    text-decoration-thickness: 1px;
-
-    &:hover {
-      color: var(--color-brand-primary);
-      text-decoration: underline;
-    }
+  a:not(.btn):not(.button):not(.favorite-embed__more):not(.favorite-embed__item):not(.vote-embed-link):not(.vote-embed-fallback):not(.rich-user-ref) {
+    @include m.inline-link;
   }
 
   ul,
@@ -197,17 +189,21 @@
   }
 
   .md-inline-code {
-    padding: 2px 6px;
-    border-radius: v.$radius-small;
+    padding: 2px 10px;
+    margin-inline: 2px;
+    border-radius: v.$radius-max;
     background: var(--color-surface-tint);
     color: var(--color-text-primary);
     font-size: 0.9em;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   // 压过博客的通用 code 规则及全局 hljs 主题；行内代码仍保留自己的背景。
   .md-code-block > .md-code > code,
   .md-code > code {
     padding: 0;
+    margin-inline: 0;
     border-radius: 0;
     background: transparent;
     color: var(--code-ink);

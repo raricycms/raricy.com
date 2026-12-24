@@ -13,6 +13,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 @use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
 
 @mixin rich-markdown($cls) {
   .#{$cls} {
@@ -81,23 +82,19 @@
     border-left: 3px solid var(--color-border);
     color: var(--color-text-secondary);
   }
-  .#{$cls} a:not(.rich-user-ref) {
-    color: var(--color-brand-primary);
-    text-decoration: none;
-    text-underline-offset: 0.18em;
-    text-decoration-thickness: 1px;
-
-    &:hover {
-      text-decoration: underline;
-    }
+  :where(.#{$cls}) a:not(.rich-user-ref) {
+    @include m.inline-link;
   }
   .#{$cls} code {
-    padding: 1px 5px;
-    border-radius: v.$radius-small;
+    padding: 2px 9px;
+    margin-inline: 2px;
+    border-radius: v.$radius-max;
     background: var(--color-surface-tint);
     font-family: var(--font-mono);
     font-size: 0.86em;
     word-break: break-all;
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
   .#{$cls} pre {
     margin: 0 0 0.5em;
@@ -111,6 +108,8 @@
   }
   .#{$cls} pre code {
     padding: 0;
+    margin-inline: 0;
+    border-radius: 0;
     background: none;
     word-break: normal;
   }

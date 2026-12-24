@@ -281,7 +281,7 @@
     position: absolute;
     inset: 0;
     background: var(--color-border);
-    border-radius: 26px;
+    border-radius: $radius-max;
     transition: background $feedback-duration $feedback-easing;
 
     &::before {
@@ -335,12 +335,8 @@
 // 那一节的说明文字（#avatar-frame 的 settings-card__desc）—— 所以类名前缀是
 // frame-panel__ 而不是 settings-card__。
 .frame-panel__hint-link {
-  color: var(--color-brand-primary);
+  @include m.inline-link;
   font-weight: 600;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 .frame-panel__current {

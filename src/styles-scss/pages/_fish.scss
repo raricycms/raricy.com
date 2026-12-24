@@ -471,21 +471,18 @@
 }
 
 .fish-recent__all {
+  @include m.btn-secondary;
   display: inline-flex;
   align-items: center;
   gap: 2px;
-  min-height: 44px;
-  color: var(--color-brand-primary);
+  min-height: 40px;
+  padding: 6px 12px 6px 14px;
   font-size: 0.85rem;
   text-decoration: none;
 
   svg {
     width: 16px;
     height: 16px;
-  }
-
-  &:hover {
-    text-decoration: underline;
   }
 }
 
@@ -766,7 +763,7 @@
 .feed-modal__amount-btn {
   width: 56px;
   height: 56px;
-  border-radius: $radius-field;
+  border-radius: $radius-max;
   border: none;
   background: var(--color-background-content);
   color: var(--color-text-primary);

@@ -1,4 +1,9 @@
-// 列表只露一枚短日期；详情的原生折叠面板让鼠标、键盘与触屏都能查看完整时间。
+@use '../abstracts/breakpoints' as bp;
+@use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
+
+// 列表只露一枚短日期；详情页收束为居中单行灰色胶囊，
+// 点击后以单舞台定心水平变形切换为精确到秒的发布/编辑时间（不挤压下方标题）。
 .blog-timestamps {
   display: flex;
   flex-wrap: wrap;
@@ -13,7 +18,7 @@
   &__item {
     display: inline-flex;
     align-items: baseline;
-    gap: 6px;
+    gap: 5px;
     white-space: nowrap;
   }
 
@@ -21,99 +26,273 @@
     font-weight: 400;
   }
 
-  &__item--secondary {
-    &::before {
-      content: '·';
-      margin-right: 2px;
-    }
-  }
-
   time {
+    font-family: var(--font-numeric);
     font-variant-numeric: tabular-nums;
   }
 
   &--detail {
+    width: 100%;
     max-width: 100%;
+    justify-content: center;
     font-size: 0.85rem;
 
-    .blog-timestamps__item--primary time {
-      color: var(--color-text-primary);
+    .blog-timestamps__item--primary {
+      align-items: baseline;
+      gap: 0;
+      color: var(--color-text-secondary);
+      font-family: var(--font-numeric);
+      font-variant-numeric: tabular-nums;
       font-weight: 500;
+      line-height: 1.4;
+      transition: color v.$feedback-duration v.$feedback-easing;
+    }
+
+    // 「已编辑」独立内嵌胶囊（6% 自适应微灰，零中点分隔符，与主时间共用数字栈与 500 字重）。
+    .blog-timestamps__item--secondary {
+      align-items: center;
+      padding: 2px 9px;
+      border-radius: v.$radius-max;
+      background: var(--color-surface-tint);
+      color: var(--color-text-secondary);
+      font-family: var(--font-numeric);
+      font-variant-numeric: tabular-nums;
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.35;
+      transition: color v.$feedback-duration v.$feedback-easing,
+                  background-color v.$feedback-duration v.$feedback-easing;
     }
   }
 
+  // 单胶囊外壳：固定 4px 内距让右侧 26×26 箭头圆钮全程与 34px 胶囊半圆弧同心、零跳动；
+  // 展开/收起由实测宽高在 720ms 内对称伸缩，圆角取 $radius-field（20px）兼顾单行胶囊与窄屏折行。
   &__details {
     position: relative;
-    min-width: 0;
+    display: inline-flex;
+    flex-direction: row-reverse;
+    align-items: center;
+    justify-content: space-between;
     max-width: 100%;
+    min-height: 34px;
+    padding: 4px;
+    overflow: hidden;
+    border-radius: v.$radius-field;
+    background: transparent;
+    transition: width v.$motion-duration v.$motion-easing,
+                height v.$motion-duration v.$motion-easing,
+                background-color v.$feedback-duration v.$feedback-easing;
+
+    &.is-open {
+      background: var(--color-background-content);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:not(.is-open):not(.is-animating):hover {
+        background: var(--color-brand-secondary);
+
+        .blog-timestamps__summary,
+        .blog-timestamps__item--primary {
+          color: var(--color-brand-primary);
+        }
+
+        .blog-timestamps__item--secondary {
+          background: color-mix(in srgb, var(--color-brand-primary) 14%, transparent);
+          color: var(--color-brand-primary);
+        }
+      }
+    }
   }
 
+  // position: static 保留，使过渡期绝对定位的 __summary-inner 直接以 __details 为参考系。
   &__summary {
-    display: flex;
-    flex-wrap: wrap;
+    display: inline-flex;
     align-items: center;
-    gap: 4px 10px;
-    min-height: 44px;
-    padding: 8px 0;
+    justify-content: flex-end;
+    flex: none;
+    min-height: 26px;
+    padding: 0;
     list-style: none;
     cursor: pointer;
-    border-radius: 5px;
+    border-radius: v.$radius-max;
+    color: var(--color-text-secondary);
+    line-height: 1.4;
+    transition: color v.$feedback-duration v.$feedback-easing;
 
     &::-webkit-details-marker {
       display: none;
     }
 
-    &:hover {
-      color: var(--color-brand-primary);
-    }
-
     &:focus-visible {
       outline: 2px solid var(--color-brand-primary);
-      outline-offset: 4px;
+      outline-offset: 2px;
+    }
+  }
+
+  &__summary-stage {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  &__summary-inner {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    width: max-content;
+    padding: 0 2px 0 10px;
+    white-space: nowrap;
+    opacity: 1;
+    transition: opacity 240ms v.$feedback-easing 180ms;
+  }
+
+  // 只要进入展开或过渡态，摘要舞台立刻切为相对于胶囊的定心叠层（与静态位置 0px 重合），
+  // 全程保持在内容区中央静止淡出/淡入，绝不被左侧新内容推挤。
+  &__details.is-open &__summary-stage,
+  &__details.is-animating &__summary-stage {
+    position: absolute;
+    inset: 4px 30px 4px 4px;
+    overflow: hidden;
+    pointer-events: none;
+  }
+
+  &__details.is-open &__summary-inner {
+    opacity: 0;
+    // 展开起始迅速清场（120ms），为新时间留出干净空隙再淡入，避免新旧重影。
+    transition: opacity 120ms v.$feedback-easing;
+  }
+
+  // 动画中与展开稳态的 <summary> 仅包裹右侧 26×26 圆钮，确保点击与聚焦环同心无遮挡。
+  &__details.is-open > &__summary,
+  &__details.is-animating > &__summary {
+    width: 26px;
+    height: 26px;
+  }
+
+  &__toggle-icon {
+    @include m.hit-target-44(-9px);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 26px;
+    flex: none;
+    border-radius: 50%;
+    color: currentColor;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+                color v.$feedback-duration v.$feedback-easing;
+  }
+
+  &__details.is-open &__toggle-icon {
+    color: var(--color-brand-primary);
+    background: var(--color-brand-secondary);
+  }
+
+  // 仅在展开定稳后且指针直接停在收起圆钮本体上才亮实蓝，避免展开收缩期间指针滑过误触发。
+  @media (hover: hover) and (pointer: fine) {
+    &__details.is-open:not(.is-animating) &__toggle-icon:hover {
+      background: var(--color-brand-primary);
+      color: #fff;
     }
   }
 
   &__chevron {
     flex: none;
-    width: 6px;
-    height: 6px;
-    margin: -3px 3px 0 2px;
-    border-right: 1.5px solid currentColor;
-    border-bottom: 1.5px solid currentColor;
-    transform: rotate(45deg);
+    transition: transform v.$motion-duration v.$motion-easing;
   }
 
-  &__details[open] &__chevron {
-    transform: rotate(225deg);
-    margin-top: 3px;
+  &__details.is-open &__chevron {
+    transform: rotate(180deg);
   }
 
+  // 完整时间层：稳态走正常流撑开胶囊；过渡期同样定心悬浮在内容区正中，
+  // 展开在摘要清场后（150ms）从容淡入，收起先于尺寸压缩（120ms）干脆淡隐。
   &__panel {
-    position: absolute;
-    z-index: 5;
-    top: calc(100% + 8px);
-    left: 0;
-    display: grid;
-    gap: 10px;
-    width: max-content;
-    max-width: calc(100vw - 32px);
-    padding: 16px 20px;
-    background: var(--color-background-card);
-    border-radius: 16px;
-    box-shadow: var(--shadow-card-brand);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    outline: none;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 120ms v.$feedback-easing;
+  }
 
-    .blog-timestamps__item {
-      gap: 16px;
-      justify-content: space-between;
+  &__details.is-animating > &__panel {
+    position: absolute;
+    inset: 4px 30px 4px 4px;
+    overflow: hidden;
+  }
+
+  &__details.is-open > &__panel {
+    opacity: 1;
+    pointer-events: auto;
+    transition: opacity 260ms v.$feedback-easing 150ms;
+  }
+
+  &__details.is-opening > &__panel {
+    pointer-events: none;
+  }
+
+  &__track {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 18px;
+    width: max-content;
+    min-height: 26px;
+    padding: 0 10px 0 12px;
+    white-space: nowrap;
+
+    @include bp.down(bp.$bp-sm) {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 4px;
+      padding: 4px 8px 4px 12px;
+    }
+  }
+
+  &__node {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 6px;
+    line-height: 1.4;
+
+    .blog-timestamps__label {
+      color: var(--color-text-secondary);
+      font-size: 0.8rem;
+      font-weight: 500;
     }
 
     time {
-      color: var(--color-text-primary);
+      color: var(--color-text-secondary);
+      font-size: 0.85rem;
+      font-weight: 500;
     }
   }
 
-  &__zone {
-    margin: 0 0 2px;
-    font-size: 0.75rem;
+  &__dot {
+    align-self: center;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    flex: none;
+    background: color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+
+    &--live {
+      background: var(--color-brand-primary);
+      box-shadow: var(--shadow-glow-brand);
+    }
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .blog-timestamps__details,
+  .blog-timestamps__summary,
+  .blog-timestamps__summary-inner,
+  .blog-timestamps__toggle-icon,
+  .blog-timestamps__chevron,
+  .blog-timestamps__panel {
+    transition: none;
   }
 }

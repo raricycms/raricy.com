@@ -13,7 +13,7 @@ async function expectDetail(page: Page, createdAt: string, updatedAt: string) {
   await expectTimestamps(timestamps);
   const summary = timestamps.locator('summary');
   await expect(summary.locator('time')).toHaveCount(1);
-  await expect(summary).toContainText('已编辑');
+  await expect(summary).toContainText(/编辑/);
   await summary.click();
   const panel = timestamps.locator('.blog-timestamps__panel');
   await expect(panel).toBeVisible();

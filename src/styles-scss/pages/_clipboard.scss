@@ -267,8 +267,8 @@
           code {
             background: var(--color-background-content);
             border: none;
-            border-radius: $radius-small;
-            padding: 2px 8px;
+            border-radius: $radius-max;
+            padding: 2px 10px;
             font-size: 0.8rem;
             font-family: var(--font-mono);
             color: var(--color-text-primary);

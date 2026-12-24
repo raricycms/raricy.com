@@ -157,8 +157,8 @@
 }
 
 .devtool-color__swatch-label {
-  padding: 2px 8px;
-  border-radius: v.$radius-small;
+  padding: 2px 10px;
+  border-radius: v.$radius-max;
   background: var(--color-background-card);
   color: var(--color-text-primary);
   font-size: 0.8rem;
@@ -175,8 +175,8 @@
   display: flex;
   align-items: center;
   gap: v.$space-3;
-  padding: 6px 8px;
-  border-radius: v.$radius-small;
+  padding: 6px 12px;
+  border-radius: v.$radius-field;
 
   &:hover {
     background: var(--color-surface-tint);

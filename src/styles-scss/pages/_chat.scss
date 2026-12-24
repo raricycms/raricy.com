@@ -553,21 +553,19 @@
 }
 
 .chat-main__profile-link {
+  @include m.btn-secondary;
   margin-left: auto;
   display: inline-flex;
   align-items: center;
   gap: 4px;
+  padding: 6px 12px;
   font-size: 0.8rem;
-  color: var(--color-brand-primary);
   white-space: nowrap;
+  text-decoration: none;
 
   svg {
     width: 14px;
     height: 14px;
-  }
-
-  &:hover {
-    text-decoration: underline;
   }
 
   &:focus-visible {
@@ -587,9 +585,8 @@
 }
 
 .chat-main__focus-link {
-  color: var(--color-brand-primary);
-  font-weight: 700;
-  text-decoration: underline;
+  @include m.inline-link;
+  font-weight: 600;
 }
 
 .chat-list {
@@ -994,12 +991,8 @@ html:not(.vt-active)::view-transition-new(root) {
 
 // 正文里自动识别的链接（linkify）：只认 http(s)，rel/target 在组件里写死
 .chat-msg__link {
-  color: var(--color-brand-primary);
-  text-decoration: underline;
+  @include m.inline-link;
   word-break: break-all;
-}
-.chat-msg__link:hover {
-  text-decoration: none;
 }
 
 // ── Markdown 正文（ChatMarkdown）──────────────────────────────────────────────
@@ -1448,14 +1441,14 @@ html:not(.vt-active)::view-transition-new(root) {
   // 浮层：去边框、去黑阴影，改用品牌蓝光晕与卡面拉层级。
   box-shadow: var(--shadow-card-brand);
 }
-// 菜单项走次级档的三态（§5.1）：空闲无底色、悬停品牌淡底 + 品牌字、按下品牌实底。
+// 菜单项走次级档的三态（§5.1）与单行胶囊（与 ExpandSelect / 提及菜单拉齐）：空闲无底色、悬停品牌淡底 + 品牌字、按下品牌实底。
 .chat-menu__item {
   @include m.btn-secondary;
   display: flex;
   align-items: center;
   width: 100%;
-  padding: 7px 12px;
-  border-radius: 16px;
+  padding: 7px 14px;
+  border-radius: v.$radius-max;
   color: var(--color-text-primary);
   font-size: 0.85rem;
   font-family: inherit;
@@ -2258,11 +2251,12 @@ html:not(.vt-active)::view-transition-new(root) {
 }
 .saved-page__more a,
 .saved-page__back a {
-  color: var(--color-brand-primary);
-
-  &:hover {
-    text-decoration: underline;
-  }
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
+  padding: 8px 16px;
+  text-decoration: none;
 
   &:focus-visible {
     outline: 2px solid var(--color-brand-primary);

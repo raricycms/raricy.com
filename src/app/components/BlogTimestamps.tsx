@@ -1,5 +1,6 @@
 import { isoWithOffset, nowForDb } from '@/lib/db-time';
-import { ymd, ymdhms } from '@/lib/format';
+import { ymdhms } from '@/lib/format';
+import BlogTimestampsDetail from './BlogTimestampsDetail';
 
 interface Props {
   createdAt: Date | string | null | undefined;
@@ -15,8 +16,41 @@ function asDate(value: Props['createdAt']): Date | null {
 }
 
 /**
- * 文章详情页与两个列表（站内 `/blog`、对外 `/explore`）共用；服务端直传、无客户端
- * 列表消费者（个人主页不渲染它）。传入的字符串仍是库内墙上时间。
+ * 详情页常态的社交化智能时间（以库内 UTC+8 墙上时间与 nowForDb() 对比）：
+ * 刚刚 → N分钟前 → N小时前（当天）→ 昨天 HH:MM → N天前（2–6 天）→ M月D日 → YYYY年M月D日。
+ */
+function formatSmartTime(date: Date, now: Date): string {
+  const diffMs = now.getTime() - date.getTime();
+  if (diffMs >= -60_000 && diffMs < 60_000) return '刚刚';
+  if (diffMs >= 60_000 && diffMs < 3_600_000) return `${Math.floor(diffMs / 60_000)}分钟前`;
+
+  const todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+  const dateUtc = Date.UTC(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+  const dayDiff = Math.round((todayUtc - dateUtc) / 86_400_000);
+
+  if (diffMs >= 3_600_000 && dayDiff === 0) return `${Math.floor(diffMs / 3_600_000)}小时前`;
+  if (dayDiff === 1) return `昨天 ${date.toISOString().slice(11, 16)}`;
+  if (dayDiff >= 2 && dayDiff <= 6) return `${dayDiff}天前`;
+
+  const year = date.getUTCFullYear();
+  return `${year === now.getUTCFullYear() ? '' : `${year}年`}${date.getUTCMonth() + 1}月${date.getUTCDate()}日`;
+}
+
+/**
+ * 详情页编辑微胶囊文案：距今不足 24 小时展示精确相对时间（刚刚 / N分钟前 / N小时前编辑），
+ * 超过 1 天收束为静默的「已编辑」。
+ */
+function formatEditBadge(modified: Date, now: Date): string {
+  const diffMs = now.getTime() - modified.getTime();
+  if (diffMs >= -60_000 && diffMs < 60_000) return '刚刚编辑';
+  if (diffMs >= 60_000 && diffMs < 3_600_000) return `${Math.floor(diffMs / 60_000)}分钟前编辑`;
+  if (diffMs >= 3_600_000 && diffMs < 86_400_000) return `${Math.floor(diffMs / 3_600_000)}小时前编辑`;
+  return '已编辑';
+}
+
+/**
+ * 文章详情页与两个列表（站内 `/blog`、对外 `/explore`）共用；列表模式保持纯服务端
+ * 零客户端 JS，详情模式挂轻量客户端交互壳实现单胶囊水平展开。
  */
 export default function BlogTimestamps({ createdAt, updatedAt, detail = false, sort = 'created' }: Props) {
   const published = asDate(createdAt);
@@ -27,11 +61,12 @@ export default function BlogTimestamps({ createdAt, updatedAt, detail = false, s
 
   const updateFirst = !published || (!detail && sort === 'updated' && showModified);
   const primary = updateFirst ? modified! : published!;
+  const now = nowForDb();
 
   if (!detail) {
     // 库内日期与「今年」都按本站墙上时间读，避免 UTC 跨年时多出/丢掉年份。
     const year = primary.getUTCFullYear();
-    const label = `${year === nowForDb().getUTCFullYear() ? '' : `${year}年`}${primary.getUTCMonth() + 1}月${primary.getUTCDate()}日`;
+    const label = `${year === now.getUTCFullYear() ? '' : `${year}年`}${primary.getUTCMonth() + 1}月${primary.getUTCDate()}日`;
     const tooltip = [
       published && `发布时间：${ymdhms(published)}`,
       showModified && `更新时间：${ymdhms(modified)}`,
@@ -54,66 +89,68 @@ export default function BlogTimestamps({ createdAt, updatedAt, detail = false, s
   }
 
   const secondary = showModified && published ? (updateFirst ? published : modified) : null;
-  // 同日的两份日期没有辨识价值；编辑事实保留，完整时间仍在提示/详情里。
-  const sameDay = secondary && ymd(primary) === ymd(secondary);
-  const renderTime = (date: Date, full = false) => (
+  const smartPrimary = formatSmartTime(primary, now);
+  // 仅以数字结尾（如「昨天 16:51」）在「发布」前留自然空格，其余保持连续中文短语。
+  const actionSuffix = `${/\d$/.test(smartPrimary) ? ' ' : ''}${updateFirst ? '编辑' : '发布'}`;
+  const renderFullTime = (date: Date) => (
     <time
       dateTime={isoWithOffset(date) ?? undefined}
       title={`${date === published ? '发布时间' : '更新时间'}：${ymdhms(date)}（北京时间）`}
     >
-      {full ? ymdhms(date) : ymd(date)}
+      {ymdhms(date)}
     </time>
   );
-  const overview = (
+
+  // 常态展示连续智能时间短语 + 可选编辑微胶囊；展开态在同一胶囊内水平切换为
+  // 精确到秒的「发布于 / 最后编辑于」完整时间戳（零冗余、不推动下方标题）。
+  const summaryContent = (
     <>
       <span className="blog-timestamps__item blog-timestamps__item--primary">
-        <span className="blog-timestamps__label">{updateFirst ? '更新于' : '发布于'}</span>
-        {renderTime(primary)}
+        <time
+          dateTime={isoWithOffset(primary) ?? undefined}
+          title={`${primary === published ? '发布时间' : '更新时间'}：${ymdhms(primary)}（北京时间）`}
+          aria-label={`${updateFirst ? '更新' : '发布'}于${ymdhms(primary)}（北京时间）`}
+        >
+          {smartPrimary}
+        </time>
+        {actionSuffix}
       </span>
-      {secondary && (!sameDay || !updateFirst) && (
+      {secondary && (
         <span
           className="blog-timestamps__item blog-timestamps__item--secondary"
           title={`${updateFirst ? '发布时间' : '更新时间'}：${ymdhms(secondary)}（北京时间）`}
         >
-          {sameDay ? '已编辑' : (
-            <>
-              <span className="blog-timestamps__label">{updateFirst ? '发布于' : '更新于'}</span>
-              {renderTime(secondary)}
-            </>
-          )}
+          {formatEditBadge(secondary, now)}
         </span>
       )}
     </>
   );
 
+  const panelContent = (
+    <div className="blog-timestamps__track">
+      {published && (
+        <span className="blog-timestamps__node">
+          <span
+            className={`blog-timestamps__dot${showModified ? '' : ' blog-timestamps__dot--live'}`}
+            aria-hidden="true"
+          />
+          <span className="blog-timestamps__label">发布于</span>
+          {renderFullTime(published)}
+        </span>
+      )}
+      {showModified && (
+        <span className="blog-timestamps__node">
+          <span className="blog-timestamps__dot blog-timestamps__dot--live" aria-hidden="true" />
+          <span className="blog-timestamps__label">最后编辑于</span>
+          {renderFullTime(modified)}
+        </span>
+      )}
+    </div>
+  );
+
   return (
-    <div
-      className={detail ? 'blog-timestamps blog-timestamps--detail' : 'blog-timestamps'}
-      aria-label="文章时间"
-    >
-      {detail ? (
-        <details className="blog-timestamps__details">
-          <summary className="blog-timestamps__summary" title="查看完整时间（北京时间）">
-            {overview}
-            <span className="blog-timestamps__chevron" aria-hidden="true" />
-          </summary>
-          <div className="blog-timestamps__panel">
-            <p className="blog-timestamps__zone">北京时间 · UTC+8</p>
-            {published && (
-              <span className="blog-timestamps__item">
-                <span className="blog-timestamps__label">发布</span>
-                {renderTime(published, true)}
-              </span>
-            )}
-            {showModified && (
-              <span className="blog-timestamps__item">
-                <span className="blog-timestamps__label">更新</span>
-                {renderTime(modified, true)}
-              </span>
-            )}
-          </div>
-        </details>
-      ) : overview}
+    <div className="blog-timestamps blog-timestamps--detail" aria-label="文章时间">
+      <BlogTimestampsDetail summaryContent={summaryContent} panelContent={panelContent} />
     </div>
   );
 }

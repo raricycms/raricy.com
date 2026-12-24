@@ -50,7 +50,7 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
   }
 
   :is(.md-status, .md-badge)#{$owned} {
-    border-radius: v.$radius-large;
+    border-radius: v.$radius-field;
 
     &, .md-badge-label#{$theme-owned} {
       white-space: normal;

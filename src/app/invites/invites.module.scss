@@ -139,7 +139,7 @@
 .row,
 .empty {
   padding: v.$space-3 v.$space-4;
-  border-radius: 18px;
+  border-radius: v.$radius-field;
   background: var(--color-background-content);
 }
 

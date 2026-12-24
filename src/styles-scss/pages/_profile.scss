@@ -913,7 +913,7 @@
   gap: 4px;
   flex-wrap: wrap;
   padding: 6px;
-  border-radius: 14px;
+  border-radius: $radius-field;
   background: var(--color-background-card);
   box-shadow: var(--shadow-card-brand);
   z-index: 3;
@@ -1473,9 +1473,9 @@
   justify-content: space-between;
   gap: $space-3;
   width: 100%;
-  padding: 10px 14px;
+  padding: 10px 18px;
   border: none;
-  border-radius: 14px;
+  border-radius: $radius-max;
   background: var(--color-background-subtle);
   color: var(--bento-ink);
   font-size: 0.9rem;

@@ -18,6 +18,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 @use '../abstracts/variables' as v;
+@use '../abstracts/mixins' as m;
 
 @mixin doc-prose($cls) {
   // 卡片容器：不描边（全站口径），靠 --color-background-card 的浅底与页面色拉开层级 ——
@@ -70,11 +71,14 @@
 
   .#{$cls} code {
     background: var(--color-surface-tint);
-    padding: 0.15rem 0.35rem;
-    border-radius: v.$radius-small;
+    padding: 2px 10px;
+    margin-inline: 2px;
+    border-radius: v.$radius-max;
     font-family: var(--font-mono);
     font-size: 0.875em;
     color: var(--color-text-primary);
+    -webkit-box-decoration-break: clone;
+    box-decoration-break: clone;
   }
 
   .#{$cls} pre {
@@ -90,6 +94,8 @@
   .#{$cls} pre code {
     background: none;
     padding: 0;
+    margin-inline: 0;
+    border-radius: 0;
     color: var(--color-text-primary);
     font-size: inherit;
   }
@@ -138,32 +144,34 @@
     color: var(--color-text-primary);
   }
 
-  .#{$cls} a {
-    color: var(--color-brand-primary);
-    text-decoration: none;
-    text-underline-offset: 0.18em;
-    text-decoration-thickness: 1px;
-
-    &:hover {
-      text-decoration: underline;
-    }
+  :where(.#{$cls}) a {
+    @include m.inline-link;
   }
 
   /* 反引号文档路径被渲染层链上之后是 `<a><code>`（见 `docs-service.ts` 的
-     `linkifyDocRefs`）。⚠️ 这条规则**必须**有：上面那条 `.#{$cls} code` 同样命中
-     链接里的 `<code>`，块级 `code` 那支会照吃琥珀色 `--color-star-primary`，
-     于是链接与旁边的普通代码**长得一模一样** —— 功能做完了，读者看不出它能点。
-     （`a > code` 特异度 0-1-2，压得过 `code` 那支的 0-1-1，与书写顺序无关。）
-     加下划线是这一处的例外：全站链接只靠颜色区分，而代码块自带底色，
-     单改颜色会被读成「另一种代码」而不是「能点」。 */
+     `linkifyDocRefs`）。用品牌淡蓝底 + 品牌蓝字与普通行内代码拉开语义，悬停反转为
+     实蓝白字，不靠下划线区分且不叠两层胶囊背景。 */
+  .#{$cls} a:has(> code) {
+    padding: 0;
+    margin-inline: 0;
+
+    &:hover,
+    &:active {
+      background-color: transparent;
+    }
+  }
+
   .#{$cls} a > code {
     color: var(--color-brand-primary);
-    text-decoration: underline;
-    text-underline-offset: 0.15em;
+    background: var(--color-brand-secondary);
+    text-decoration: none;
+    transition: color v.$feedback-duration v.$feedback-easing,
+                background-color v.$feedback-duration v.$feedback-easing;
   }
 
   .#{$cls} a:hover > code {
-    text-decoration-thickness: 2px;
+    background: var(--color-brand-primary);
+    color: #fff;
   }
 
   .#{$cls} hr {

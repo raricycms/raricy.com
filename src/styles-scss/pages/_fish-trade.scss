@@ -506,8 +506,8 @@
 /* 光标停在轴上的那一枚读数：实底反白（两套主题下都成立，同「实底按钮 + 白字」的配方） */
 .trade-chart__badge {
   position: absolute;
-  padding: 1px 6px;
-  border-radius: $radius-small;
+  padding: 2px 8px;
+  border-radius: $radius-max;
   background: var(--color-text-primary);
   color: var(--color-background-card);
   font-size: 0.75rem;
@@ -1256,17 +1256,15 @@
   color: var(--color-text-primary);
 }
 
-/* 通往统计页（完整战绩）。概览块末尾给一条去处的链接，与副标题里那条同款。 */
+/* 通往统计页（完整战绩）。独立区块操作入口统一走无边框次级胶囊。 */
 .trade-settled__more {
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  padding: 6px 14px;
   font-size: 0.8rem;
-  font-weight: 600;
-  color: var(--color-brand-primary);
   text-decoration: none;
   white-space: nowrap;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }
 
 .trade-settled__empty {

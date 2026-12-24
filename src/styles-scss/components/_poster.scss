@@ -75,8 +75,9 @@
 
   code {
     font-size: 0.85em;
-    padding: 1px 5px;
-    border-radius: 4px;
+    padding: 2px 10px;
+    margin-inline: 2px;
+    border-radius: 999px;
     background: var(--color-background-content);
   }
 }

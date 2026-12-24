@@ -226,6 +226,46 @@
   }
 }
 
+/// 行内 / 元信息文字链接：无下划线轻胶囊，沿用全站三阶同色梯度
+/// （透明品牌蓝 → 品牌淡蓝胶囊 → 实蓝白字）。
+/// - 纵向内距必须取整数 `px`（默认 `2px`），避免小数 `em` 在 1.25×/1.5× DPR 下
+///   引发 Blink 行内盒像素对齐偏差导致文字相对正文上移 1px；
+/// - 显式清零 `background-image` / `background-size`，压过上游 reactive-md 用
+///   `linear-gradient` 画的 1px 模拟底线；
+/// - `box-decoration-break: clone` 保证折行链接每段都有完整胶囊端帽。
+@mixin inline-link($pad-y: 2px, $pad-x: 10px) {
+  color: var(--color-brand-primary);
+  text-decoration: none;
+  background-image: none;
+  background-size: 0;
+  padding: $pad-y $pad-x;
+  margin-inline: 0;
+  border-radius: v.$radius-max;
+  -webkit-box-decoration-break: clone;
+  box-decoration-break: clone;
+  transition: color v.$feedback-duration v.$feedback-easing,
+              background-color v.$feedback-duration v.$feedback-easing;
+
+  &:hover {
+    background-image: none;
+    background-size: 0;
+    background-color: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+    text-decoration: none;
+  }
+
+  &:active {
+    background-image: none;
+    background-color: var(--color-brand-primary);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+}
+
 // ── 字段表面 / 展开面板 ─────────────────────────────────────────────────────
 //
 // 单行字段（`input.form-control` / `select.form-select` / 自定义下拉的触发钮）共用

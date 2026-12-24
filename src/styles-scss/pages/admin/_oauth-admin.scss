@@ -10,6 +10,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 @use '../../abstracts/variables' as v;
+@use '../../abstracts/mixins' as m;
 
 // ---- 创建表单 ----
 // 两列（名称 / 说明 / 主页各占一格，回调 URI 整行）；窄屏单列。
@@ -120,11 +121,7 @@
   overflow-wrap: anywhere;
 
   a {
-    color: var(--color-brand-primary);
-
-    &:hover {
-      text-decoration: underline;
-    }
+    @include m.inline-link;
   }
 }
 
@@ -154,8 +151,8 @@
 .admin-app-row__code {
   flex: 1 1 0;
   min-width: 0;
-  padding: 3px 8px;
-  border-radius: v.$radius-small;
+  padding: 3px 10px;
+  border-radius: v.$radius-field;
   background: var(--color-surface-tint);
   color: var(--color-text-primary);
   font-family: var(--font-mono);

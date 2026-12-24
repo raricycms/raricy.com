@@ -279,8 +279,8 @@
   display: flex;
   align-items: flex-start;
   gap: v.$space-2;
-  padding: 5px 8px;
-  border-radius: v.$radius-small;
+  padding: 6px 12px;
+  border-radius: v.$radius-field;
 
   &:hover {
     background: var(--color-surface-tint);

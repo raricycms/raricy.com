@@ -29,13 +29,14 @@
   align-items: center;
   gap: 10px;
   width: 100%;
-  padding: 8px 10px;
+  padding: 8px 14px;
   border: none;
-  border-radius: 10px;
+  border-radius: v.$radius-max;
   background: transparent;
   color: var(--color-text-primary);
   cursor: pointer;
   text-align: left;
+  transition: background-color v.$feedback-duration v.$feedback-easing;
 }
 
 .user-picker__item:hover {

@@ -74,7 +74,7 @@ export default async function FavoriteMineDetailPage({
       )}
 
       <p style={{ marginTop: '1.5rem' }}>
-        <Link href="/favorite">← 我的收藏夹</Link>
+        <Link className="btn btn-secondary" href="/favorite">← 我的收藏夹</Link>
       </p>
     </div>
   );

@@ -26,9 +26,8 @@ a {
     color: var(--color-text-secondary);
 
     a {
-        color: var(--color-text-secondary);
+        @include m.inline-link;
         font-weight: 600;
-        text-decoration: underline;
     }
 }
 
@@ -237,7 +236,7 @@ a {
     background: rgba(255, 255, 255, 0.2) !important;
     color: white;
     padding: 8px 16px;
-    border-radius: 20px;
+    border-radius: v.$radius-max;
 }
 
 /* 主布局 */

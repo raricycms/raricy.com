@@ -148,17 +148,12 @@
   }
 }
 
-// 折叠开关（「查看详细投票情况」）：无底色、无边框的链接式按钮
+// 折叠开关（「查看详细投票情况」）：无边框次级胶囊按钮（淘汰旧式下划线链接）
 .btn--quiet {
-  padding: 0;
-  background: none;
-  border: none;
-  color: var(--color-brand-primary);
+  @include m.btn-secondary;
+  padding: 6px 14px;
+  min-height: 36px;
   font-size: 0.85rem;
-
-  &:hover:not(:disabled) {
-    text-decoration: underline;
-  }
 }
 
 // 操作按钮行（投票详情页底部）：窄屏换行时保持间距

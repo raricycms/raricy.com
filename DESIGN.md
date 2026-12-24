@@ -146,11 +146,11 @@
 
 | 令牌 | 取值 | 语义与唯一落点 |
 | --- | --- | --- |
-| `$radius-max` | `999px` | **一切单行可操作物与标签**：主/次/切页按钮、单行输入、搜索框、下拉触发、分段滑块、分页、栏目/状态胶囊、Toast、滚动条 |
+| `$radius-max` | `999px` | **一切固定单行可操作物、单行列表/选择行、行内代码与标签**：主/次/切页按钮、单行输入与只读单行框、搜索框、下拉触发、分段滑块、分页、单行榜单/选人/菜单项、单行附件条、无下划线轻胶囊链接、行内 `<code>`（配整数 `2px` 纵距 + `8–10px` 横距防错位防拥挤）、栏目/状态/读数胶囊、开关轨道、Toast、滚动条 |
 | `$radius-card` | `30px` | **所有桌面端主卡片与容器**：博客卡、通知卡、剪贴板卡、投票卡、收藏夹卡、图床/音频卡、设置卡、表单卡、管理面板、模态弹窗（`≤768px` 统一降一档为 `20px`；首页桌面 4 功能卡 `36px` 为舞台特例） |
-| `$radius-field` | `20px` | **多行字段、内层容器与贴边浮层**：`textarea`、`RichComposer`、楼中楼子评论卡、卡内嵌套子卡、移动端主卡、贴边弹出菜单 / 表情面板 / `@` 提及浮层 |
-| `$radius-large` | `10px` | **次级块与媒体容器**：提示条（`.alert`）、正文引用卡/代码容器、图片缩略图、3 个内容/图片查看器（由 `8px` 收编）、弹窗内 `.list-group` |
-| `$radius-small` | `5px` | **内联微元素与复选框**：行内 `<code>`、`<kbd>`、复选框外框、极小焦点框 |
+| `$radius-field` | `20px` | **多行字段、内层容器、贴边浮层与限幅胶囊**：`textarea`、`RichComposer`、楼中楼子评论卡、卡内嵌套子卡、移动端主卡、贴边弹出菜单 / 表情面板 / `@` 提及浮层；以及**默认单行但长文案可能折行的条目**（投票选项、收藏/规则勾选行、开发者工具结果行、Reactive MD 状态徽标/图例——单行 `≤44px` 时几何等价于完整胶囊，折行时自动封顶防畸变） |
+| `$radius-large` | `10px` | **次级多行块与媒体容器**：提示条（`.alert`）、两行列表项（标题+摘要/邮箱/副标题）、正文引用卡、图片缩略图、3 个内容/图片查看器（由 `8px` 收编）、弹窗内 `.list-group` |
+| `$radius-small` | `5px` | **内联微元素与复选框**：`<kbd>` 键盘按键、复选框外框、极小焦点框 |
 | 同壳展开 | `height / 2` | 展开后锁死半高：`42px → 21px`、`48px → 24px` |
 | 身份形状 | `8%` / `50%` | `8%` **仅用于头像**；`50%` **仅用于淡底图标底座、单选框与所有纯图标按钮**（含顶栏汉堡 `.site-navbar-toggler`、关闭钮、删除/已读图标钮、富文本工具条钮、折叠箭头钮） |
 
@@ -295,9 +295,9 @@
 统一 `_blog.scss`、`_doc-prose.scss`、`_markdown-body.scss` 的阅读质感与细节：
 - `_doc-prose` 主内容卡圆角由 `8px` 升级为 `30px`（窄屏 `20px`）；
 - 代码块统一 `20px` 圆角（`$radius-field`）、`L2` 底色与右上角就地 `Copy → ✓` 复制按钮（遵循 `btn-secondary` 常态透明无补丁，`28px` 高 + `top/right: 6px` 与 `20px` 外圆弧精确同心契合）；
-- 行内 `<code>` 统一 `5px` 圆角 + `--color-surface-tint`（`6%` 自适应半透底），从 `_doc-prose.scss` 移出 `--color-star-primary`；
+- 行内 `<code>` 统一 `$radius-max (999px)` 胶囊 + `--color-surface-tint`（`6%` 自适应半透底）+ `2px 10px`（紧凑区 `2px 9px`）充裕内距，从 `_doc-prose.scss` 移出 `--color-star-primary`；
 - 评论/讨论内联图片去掉 `1px` 边框，统一 `10px` 圆角；
-- 正文 `h1–h6` 补全 `scroll-margin-top: 96px` 避让固定顶栏；正文链接悬停呈现细下划线（`text-underline-offset`）。
+- 正文 `h1–h6` 补全 `scroll-margin-top: 96px` 避让固定顶栏；全站正文与元信息链接统一走无下划线轻胶囊（`@mixin inline-link`：常态品牌蓝、悬停品牌淡蓝胶囊、按下实蓝白字，支持多行折行，独立行动入口走 `@mixin btn-secondary` 胶囊）。
 
 ### 6.5 外壳、表格、抽屉与移动端适配
 
@@ -326,7 +326,7 @@
    - `base.js`（多波追击雾化 `900ms/440px` + 无缝 Apple 同心圆动画 1 + 捕获期指针保护）、`TurnstileWidget.tsx`（深浅同步）、桌面轻量胶囊 Tooltip 工具。
 2. **阶段 B — 核心 UX 基建与高频业务页大统一**
    - 公共 UX 原语：统一 `720ms` 升落 `Modal` + `ConfirmModal`（替换全站 16 处原生 `confirm()`/`alert()`）、`RaricyLoader`（`logo-loader-demo.html` 落地）+ `src/app/loading.tsx` + `src/app/error.tsx` + 内容错峰入场、`<EmptyState>`、就地 `Copy → ✓` 组件/工具、9 处密码显隐眼、20 处 `<details>/<summary>`、搜索框 `×` 清空、键盘可达 `MediaDropZone`、移动端可点信号、Toast 校验自动聚焦。
-   - 正文与浮层：统一 `_blog.scss` / `_doc-prose.scss`（去星色 + `30/20px`）/ `_markdown-body.scss`（代码块 `20px` + 同心复制圆钮、内联图去框 `10px`、`h1-h6` `scroll-margin-top: 96px`、链接细下划线）；统一贴边浮层（`_sticker-picker.scss` / `_composer.scss` / `_markdown-editor.scss` / `BlogManageMenu`）。
+   - 正文与浮层：统一 `_blog.scss` / `_doc-prose.scss`（去星色 + `30/20px`）/ `_markdown-body.scss`（代码块 `20px` + 同心复制圆钮、内联图去框 `10px`、`h1-h6` `scroll-margin-top: 96px`、无下划线轻胶囊链接 `@mixin inline-link`）；统一贴边浮层（`_sticker-picker.scss` / `_composer.scss` / `_markdown-editor.scss` / `BlogManageMenu`）。
    - 高频业务页第一批：**通知中心完整重构**（840px 博客对齐 + 吸顶白胶囊 + 0 阴影 iOS 纸面叠层 + 2×2 卡片）、**投票箱（`_vote.scss`）**、**收藏夹（`_favorite.scss`）**、**云剪贴板（`_clipboard.scss`）**。
    - 高频业务页第二批：**鱼干生态（`_fish*.scss`）**、**图床与音频床（`_image-hosting.scss` / `_audio-hosting.scss`）**、**每日一言（`_daily-quote.scss`）**、**讨论区（`_chat.scss`）**。
 3. **阶段 C — 工具箱、管理端、全站 `<select>` 迁移与沙盒清退**

@@ -191,8 +191,8 @@
   display: flex;
   align-items: center;
   gap: 8px;
-  padding: 8px 10px;
-  border-radius: v.$radius-large;
+  padding: 8px 14px;
+  border-radius: v.$radius-field;
   cursor: pointer;
   transition: background-color v.$feedback-duration v.$feedback-easing;
 

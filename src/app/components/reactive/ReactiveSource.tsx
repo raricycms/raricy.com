@@ -104,7 +104,7 @@ function SourceSession({
         ) : (
           <div role="alert">
             <p>正文暂时无法显示。</p>
-            <button type="button" onClick={() => setAttempt(value => value + 1)}>重试</button>
+            <button type="button" className="btn btn-secondary" onClick={() => setAttempt(value => value + 1)}>重试</button>
           </div>
         )}
       </div>

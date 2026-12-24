@@ -70,24 +70,22 @@
   }
 
   &__item {
-    color: var(--color-brand-primary);
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
+    @include m.inline-link(4px, 12px);
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin-inline: -12px;
+    border-radius: v.$radius-field;
   }
 
   &__more {
-    display: inline-block;
+    @include m.btn-secondary;
+    display: inline-flex;
+    align-items: center;
     margin-top: 0.5rem;
-    font-size: 0.9rem;
-    color: var(--color-brand-primary);
+    padding: 6px 14px;
+    font-size: 0.85rem;
     text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
   }
 }
 
@@ -267,12 +265,7 @@
   }
 
   a {
-    color: var(--color-brand-primary);
-    text-decoration: none;
-
-    &:hover {
-      text-decoration: underline;
-    }
+    @include m.inline-link;
   }
 }
 
@@ -307,8 +300,8 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.5rem 0.75rem;
-  border-radius: v.$radius-large;
+  padding: 0.5rem 0.875rem;
+  border-radius: v.$radius-field;
   cursor: pointer;
   transition: background-color v.$feedback-duration v.$feedback-easing;
 
@@ -401,14 +394,14 @@
   }
 }
 
-/* 选择器页脚通往管理页 —— 会点开选择器的人，正是想整理收藏夹的人。 */
+/* 选择器页脚通往管理页 —— 弹窗页脚独立行动入口统一走无边框次级胶囊。 */
 .favorite-picker__manage {
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  min-height: 40px;
   margin-left: auto;
-  color: var(--color-brand-primary);
+  padding: 8px 16px;
   text-decoration: none;
   font-size: 0.9rem;
-
-  &:hover {
-    text-decoration: underline;
-  }
 }

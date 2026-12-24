@@ -30,6 +30,8 @@
 //     贴底规则处理（docs/archive/chat-reactive-streaming-design.md §7）。
 // ─────────────────────────────────────────────────────────────────────────────
 
+@use '../../abstracts/mixins' as m;
+
 @mixin chat-rmd {
   // ── 文档根 ────────────────────────────────────────────────────────────────
   // 上游把 `.md-document` 当独立文档页：720px 居中、自己的字号 / 行高 / 底色。
@@ -166,16 +168,11 @@
   }
 
   // ── 链接 ──────────────────────────────────────────────────────────────────
-  // RMD 链接没有旧管线的 .chat-msg__link 类；复现同一档：品牌色 + 下划线、
-  // 长地址在气泡内折行。名片是胶囊链接（_markdown-body 有整套外观），排除。
+  // RMD 链接没有旧管线的 .chat-msg__link 类；统一走无下划线轻胶囊链接，
+  // 长地址在气泡内折行。名片是独立胶囊（_markdown-body 有整套外观），排除。
   .chat-msg__md .md-document a:not(.rich-user-ref):not(.chat-rmd-clipboard-link) {
-    color: var(--color-brand-primary);
-    text-decoration: underline;
+    @include m.inline-link;
     overflow-wrap: anywhere;
-  }
-
-  .chat-msg__md .md-document a:not(.rich-user-ref):not(.chat-rmd-clipboard-link):hover {
-    text-decoration: none;
   }
 
   // ── 公式 ──────────────────────────────────────────────────────────────────
@@ -290,14 +287,10 @@
   }
 
   .chat-msg__md .chat-rmd-clipboard-link {
+    @include m.inline-link(2px, 10px);
     display: inline-block;
-    margin-top: 2px;
-    color: var(--color-brand-primary);
-    text-decoration: underline;
-  }
-
-  .chat-msg__md .chat-rmd-clipboard-link:hover {
-    text-decoration: none;
+    margin-top: 4px;
+    margin-inline: 0;
   }
 
   // ── 单图 / 单表情气泡 ─────────────────────────────────────────────────────

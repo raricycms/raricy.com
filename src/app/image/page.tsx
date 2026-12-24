@@ -52,15 +52,7 @@ export default async function ImageGalleryPage() {
         >
           <GuidePill href="/image/guide" />
           {owner && (
-            <a
-              href="/image/admin"
-              style={{
-                fontSize: '0.8125rem',
-                color: 'var(--color-text-secondary)',
-                textDecoration: 'none',
-                alignSelf: 'center',
-              }}
-            >
+            <a className="btn btn-secondary btn-sm" href="/image/admin">
               管理所有图片
             </a>
           )}
