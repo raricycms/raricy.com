@@ -166,7 +166,7 @@
 1. **顶栏用户菜单**：高 `48px` / 圆角 `24px`，向下展开并错峰浮现菜单项。
 2. **博客栏目下拉（`BlogCategorySelect`）**：高 `42px` / 圆角 `21px`，按内容宽度横向伸缩，支持二级子栏目嵌套展开。
 3. **通用字段下拉（`ExpandSelect`）**：全站已清零原生 `<select>` 并统一迁移为 `ExpandSelect`（等宽 `42px / 21px`、空间不足自动向上 `.is-up`、完整键盘导航、`data-value` 与 `ariaDescribedBy` 支持）。
-4. **博客详情管理胶囊（`BlogManageMenu`）**：高 `48px` / 圆角 `24px`，齿轮旋转 `-180°` 并以 `grid-template-columns: 48px 0fr → 1fr` 向右同壳展开，展开态切 L1 + `--shadow-card-brand`。
+4. **博客详情管理胶囊（`BlogManageMenu`）**：高 `48px` / 圆角 `24px`，齿轮旋转 `-180°` 并以 `grid-template-columns: 48px 0fr → 1fr` 在底栏内原地向右同壳展开，全程保持 L2 底色与零阴影，不浮起。
 5. **窄屏个人悬浮球（`BlogPersonalSidebar`）**：右下角 `129×70` 胶囊原地向左上线性展开成 `280px` 面板，同壳同源对位变形。
 
 **贴边浮层菜单**（表情面板、提及补全、编辑器弹层）：统一 `$radius-field (20px)` + L1 卡底 + `--shadow-card-brand` + 零分割线 + `btn-tab` 胶囊选项 + `Esc`/外部点击关闭。
@@ -206,7 +206,7 @@
 | **反馈档** | `240ms` | `ease-out` | `$feedback-duration` / `$feedback-easing` / `FEEDBACK_MS` | 颜色、底色、光晕、透明度、遮罩显隐 |
 
 - **全局规则**：`base/_reset.scss` 仅对 `*` 过渡 `color` 与 `background-color`（`240ms`）；全站零 `transition: all` 与 `max-height` 猜高度；所有动效可随时打断。
-- **招牌深浅色切换（`base.js`）**：基于 View Transitions 实现从主题按钮中心扩散的**多波追击大雾化**（`900ms` 前快后舒展曲线 `cubic-bezier(0.16, 0.88, 0.30, 1)`、`80px` 起手预推、`440px` 羽化雾宽，连点持续放新波追击不倒流；配合 `.theme-instant-swap` 零跳闪、手型光标锁定与防双击选字）+ 同频**无缝双层同心反相圆图标**（内外反向旋流，零 `scale()`）；`TurnstileWidget` 实时跟随 `data-theme` 同步切换主题。
+- **招牌深浅色切换（`base.js`）**：站内内容页基于 View Transitions 实现从主题按钮中心扩散的**多波追击大雾化**（`1450ms` 轻缓入柔长缓出曲线 `cubic-bezier(0.28, 0.08, 0.22, 1)`、`48px` 起手柔晕、`560px` C1 平滑羽化雾宽，连点持续放新波追击不倒流；配合 `.theme-instant-swap` 零跳闪、手型光标锁定与防双击选字）；**首页 `/` 不拍冻结截屏**，直接走 `@property` 天空渐变与山景 SVG `1100ms` 全屏柔和色变 + 100% 活态日落月升（连点逆时针单向续转零重影）；全站共享同频**无缝双层同心反相圆图标**（内外反向旋流，零 `scale()`）；`TurnstileWidget` 实时跟随 `data-theme` 同步切换主题。
 - **减少动态效果**：`prefers-reduced-motion: reduce` 下所有过渡、`_reset.scss` 全局换色、顶栏呼吸点、Logo 加载动画与主题切换扩散均自动停用，终态与功能保持完整。
 
 ## 7. 基准页面与正文范式

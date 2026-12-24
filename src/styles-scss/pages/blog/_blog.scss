@@ -491,8 +491,8 @@ a {
     height: 48px;
     border-radius: 24px;
     background: var(--color-background-content);
-    // 收起方向用收起节奏；展开方向在 .is-open 里换成展开节奏，同步浮起为 L1 + 品牌蓝光晕。
-    transition: grid-template-columns v.$motion-duration v.$motion-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
+    // 收起方向用收起节奏；展开方向在 .is-open 里换成展开节奏。
+    transition: grid-template-columns v.$motion-duration v.$motion-easing;
 
     &__toggle {
         @include m.btn-secondary;
@@ -523,9 +523,7 @@ a {
 
     &.is-open {
         grid-template-columns: 48px 1fr;
-        background: var(--color-background-card);
-        box-shadow: var(--shadow-card-brand);
-        transition: grid-template-columns v.$motion-duration v.$motion-easing, background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
+        transition: grid-template-columns v.$motion-duration v.$motion-easing;
 
         .manage-control__panel {
             visibility: visible;

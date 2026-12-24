@@ -12,7 +12,7 @@ export default function LogoutLink() {
         if (logout) logout();
       }}
     >
-      <span className="icon icon-box-arrow-right" style={{ marginRight: '.5rem' }}></span>
+      <span className="icon icon-box-arrow-right" aria-hidden="true"></span>
       退出登录
     </a>
   );

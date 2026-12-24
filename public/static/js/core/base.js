@@ -393,18 +393,23 @@ function applyTheme(themeName) {
     if (tc) tc.setAttribute('content', resolved === 'dark' ? '#131517' : '#F8FAFC');
 }
 
-// ── 多波追击大雾化深浅切换（前快后舒展 900ms / 440px）+ 无缝 Apple 同心反向旋流（动画 1）──
-// 曲线对齐全站 $motion-easing 基因（0.16, 0.88, 0.30, 1）+ 80px 起手预推：
-// 点击 2 帧内即可在按钮周边泛开柔和雾波，兼顾瞬时跟手响应与大雾舒展收尾。
+// ── 多波追击大雾化深浅切换（轻缓入柔长缓出 1450ms / 560px）+ 无缝 Apple 同心反向旋流 ──
+// 全站统一采用略微缓入即刻起势、柔长缓出落定的 cubic-bezier(0.28, 0.08, 0.22, 1)，
+// 配合 560px C1 平滑雾边与 48px 起手柔晕，兼顾跟手响应与不刺眼的柔和过渡；
+// 首页不拍冻结截屏，直接走全屏柔和色变 + 100% 活态日落月升，与顶栏图标共享同一脉冲栈与同一曲线。
 const THEME_WAVE_SPEC = {
-    duration: 900,
-    p1x: 0.16,
-    p1y: 0.88,
-    p2x: 0.30,
+    duration: 1450,
+    p1x: 0.28,
+    p1y: 0.08,
+    p2x: 0.22,
     p2y: 1,
-    feather: 440,
-    startR: 80,
+    feather: 560,
+    startR: 48,
 };
+
+function isHomepageScene() {
+    return Boolean(document.querySelector('.home-stage .hero-scene'));
+}
 
 const THEME_VT_STATE_KEY = '__raricyThemeVt';
 function getThemeVtState() {
@@ -423,6 +428,7 @@ function getThemeVtState() {
             finishing: false,
             iconBaseTurns: initialTheme === 'dark' ? 1 : 0,
             iconPulses: [],
+            homeMorphTimer: 0,
         };
     }
     return window[THEME_VT_STATE_KEY];
@@ -443,6 +449,21 @@ function solveThemeCubicBezier(x, x1, y1, x2, y2) {
     return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t;
 }
 
+function evalHeroOrbOpacity(deg) {
+    const c = Math.cos((deg * Math.PI) / 180);
+    // 上半天幕与山脊升落弧（-90°..+90°）全程保持 1，沉入山体背面后再平滑淡出至 0，
+    // 既让日落月升完整可见，也杜绝天体从画幅下沿穿帮。
+    return Math.max(0, Math.min(1, (c + 0.35) / 0.35));
+}
+
+function renderHeroCelestials(angle) {
+    const root = document.documentElement;
+    const orbitDeg = -angle;
+    root.style.setProperty('--vt-hero-orbit', `${orbitDeg.toFixed(2)}deg`);
+    root.style.setProperty('--vt-hero-sun-opacity', evalHeroOrbOpacity(orbitDeg).toFixed(3));
+    root.style.setProperty('--vt-hero-moon-opacity', evalHeroOrbOpacity(orbitDeg + 180).toFixed(3));
+}
+
 function renderThemeIcon(now) {
     const st = getThemeVtState();
     const ts = typeof now === 'number' ? now : (typeof performance !== 'undefined' ? performance.now() : Date.now());
@@ -457,17 +478,33 @@ function renderThemeIcon(now) {
             continue;
         }
         remaining.push(w);
-        const p = solveThemeCubicBezier(Math.max(0, rawT), w.p1x, w.p1y, w.p2x, w.p2y);
-        angle += 180 * p;
+        angle += 180 * solveThemeCubicBezier(Math.max(0, rawT), w.p1x, w.p1y, w.p2x, w.p2y);
     }
     st.iconPulses = remaining;
+    renderHeroCelestials(angle);
     const btn = document.getElementById('themeToggle');
-    if (!btn) return remaining.length > 0;
-    const outer = btn.querySelector('.ap-outer');
-    const inner = btn.querySelector('.ap-inner');
-    if (outer) outer.setAttribute('transform', `rotate(${angle.toFixed(2)} 12 12)`);
-    if (inner) inner.setAttribute('transform', `rotate(${(-angle).toFixed(2)} 12 12)`);
+    if (btn) {
+        const outer = btn.querySelector('.ap-outer');
+        const inner = btn.querySelector('.ap-inner');
+        if (outer) outer.setAttribute('transform', `rotate(${angle.toFixed(2)} 12 12)`);
+        if (inner) inner.setAttribute('transform', `rotate(${(-angle).toFixed(2)} 12 12)`);
+    }
     return remaining.length > 0;
+}
+
+function startFallbackThemeIconLoop() {
+    const st = getThemeVtState();
+    if (st.activeTransition || st.rafId) return;
+    const tick = (now) => {
+        if (st.activeTransition) return;
+        const alive = renderThemeIcon(now);
+        if (alive) {
+            st.rafId = requestAnimationFrame(tick);
+        } else {
+            st.rafId = 0;
+        }
+    };
+    st.rafId = requestAnimationFrame(tick);
 }
 
 function flushThemeIcon() {
@@ -483,7 +520,9 @@ function evalThemeWave(r, innerR, outerR) {
     if (r <= innerR) return 1;
     if (r >= outerR) return 0;
     const u = (r - innerR) / (outerR - innerR);
-    return Math.pow(1 - u, 1.85);
+    const s = 1 - u;
+    // C1 平滑步进（smoothstep）：内外雾边导数均为 0，彻底消除亮度过渡折痕。
+    return s * s * (3 - 2 * s);
 }
 
 function buildMultiWaveGradient(ox, oy, maxR, waves, now) {
@@ -682,6 +721,32 @@ function transitionTheme(themeName, triggerEl) {
         startR: THEME_WAVE_SPEC.startR,
     };
 
+    // 首页：走全屏柔和色变 + 100% 活态日落月升（不拍 View Transition 冻结截屏，高速连点零重影零穿帮）。
+    if (isHomepageScene()) {
+        if (st.activeTransition) abortActiveThemeSession();
+        const root = document.documentElement;
+        if (!isReducedMotion()) {
+            root.classList.add('home-theme-morph');
+            if (st.homeMorphTimer) clearTimeout(st.homeMorphTimer);
+            st.homeMorphTimer = setTimeout(() => {
+                root.classList.remove('home-theme-morph');
+                st.homeMorphTimer = 0;
+            }, 1150);
+        }
+        st.logicalTheme = resolved;
+        st.domTheme = resolved;
+        applyTheme(resolved);
+        if (isReducedMotion()) {
+            st.iconPulses = [];
+            st.iconBaseTurns += 1;
+            renderThemeIcon();
+        } else {
+            st.iconPulses.push({ ...waveSpec });
+            startFallbackThemeIconLoop();
+        }
+        return;
+    }
+
     // 已有波在扩散：直接顺着同一中心放出新同心波向前追击，绝不倒流回收。
     if (st.activeTransition) {
         const pulse = { ...waveSpec };
@@ -694,10 +759,21 @@ function transitionTheme(themeName, triggerEl) {
     const supportsVT = typeof document.startViewTransition === 'function';
     if (!supportsVT || isReducedMotion()) {
         applyThemeInstant(resolved);
-        st.iconPulses = [];
-        st.iconBaseTurns += 1;
-        renderThemeIcon();
+        if (isReducedMotion()) {
+            st.iconPulses = [];
+            st.iconBaseTurns += 1;
+            renderThemeIcon();
+        } else {
+            st.iconPulses.push({ ...waveSpec });
+            startFallbackThemeIconLoop();
+        }
         return;
+    }
+
+    // 若从首页刚切过来仍有回退 rAF 在跑，交接给 View Transitions 渲染循环。
+    if (st.rafId) {
+        cancelAnimationFrame(st.rafId);
+        st.rafId = 0;
     }
 
     const vw = Math.max(window.innerWidth || 0, document.documentElement.clientWidth || 0);
@@ -753,8 +829,8 @@ function transitionTheme(themeName, triggerEl) {
             );
             if (st.activeWaves.length > 0) {
                 const readyNow = performance.now();
-                // 只做轻微首帧对齐（上限 24ms），避免截图耗时把起手动画整体延后。
-                const delta = Math.min(Math.max(0, readyNow - st.activeWaves[0].start), 24);
+                // 按真实 ready 耗时整体平移在途脉冲，避免复杂页面截图耗时吃掉起手动画导致首帧跳步。
+                const delta = Math.max(0, readyNow - st.activeWaves[0].start);
                 for (let i = 0; i < st.activeWaves.length; i++) {
                     st.activeWaves[i].start += delta;
                     if (st.activeWaves[i].iconPulse) st.activeWaves[i].iconPulse.start += delta;
@@ -1164,6 +1240,9 @@ function initSiteChrome() {
                 st.logicalTheme = next;
                 st.domTheme = next;
                 applyTheme(next);
+                st.iconBaseTurns = next === 'dark' ? 1 : 0;
+                st.iconPulses = [];
+                renderThemeIcon();
             }
         }, { signal });
     } else {

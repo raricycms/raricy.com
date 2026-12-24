@@ -260,7 +260,7 @@
 - **标签 / 徽标**：一律 `$radius-max (999px)` + 无边框 + 淡底彩字（常规灰用 `--color-background-content` + `--color-text-secondary`，分类/状态用对应 `-soft / -secondary` + 主色），淘汰 `.tool-card .tag` / `.devtool-badge` / `.favorite-handle` 的 `5px–6px` 描边方框。
 - **提示条（`.alert`）**：无边框、`$radius-large (10px)`、四态淡底同色字（补全 **`.alert-success`**，与 info 蓝 / warning 琥珀 / danger 红齐备），全系列统一左侧 `lucide-react` 语义图标。
 - **进度条（`.progress`）**：移除旧式斜条纹装饰，改为 `L2`（`--color-background-content`）轨道上的纯净无边框胶囊进度条。
-- **贴边浮层与弹出菜单**（`_sticker-picker.scss`、`_composer.scss`、`_markdown-editor.scss`、`BlogManageMenu` 等）：统一 `$radius-field (20px)` + `L1` 卡底 + `--shadow-card-brand` + 零分割线 + `btn-tab` 胶囊选项 + `Escape`/外部点击关闭；`.md-editor` 外壳底色由 `L0` 收编至 `L2`。
+- **贴边浮层与弹出菜单**（`_sticker-picker.scss`、`_composer.scss`、`_markdown-editor.scss` 等）：统一 `$radius-field (20px)` + `L1` 卡底 + `--shadow-card-brand` + 零分割线 + `btn-tab` 胶囊选项 + `Escape`/外部点击关闭；`.md-editor` 外壳底色由 `L0` 收编至 `L2`（文章页底部 `BlogManageMenu` 为操作条内原地横向展开的 `L2` 胶囊，保持 `L2` 零阴影，不浮起）。
 - **分页（`SitePager` 与 `AdminPager` 拉齐）**：保持 `btn-tab` 胶囊页码 + 胶囊跳页输入，统一 `44px` 触控热区与 `tabular-nums` 等宽页码。
 - **Toast 与就地微反馈**：
   - 保持右上角长胶囊 + `color-mix(card 78%, accent 16%)` + `blur(14px)`，无阴影无边框；
@@ -286,7 +286,7 @@
 
 ### 6.3 招牌深浅色切换动效与图标（定稿于 `docs/theme-transition-demo.html`）
 
-- **多波追击大雾化 View Transitions**：定档 **`900ms` 前快后舒展曲线（`0.16, 0.88, 0.30, 1`）+ `80px` 起手预推 / `440px` 羽化雾宽**；连续点击持续从按钮中心释放新的同心柔雾波向前追击，绝不将已发出的波倒流回收；配合 `.theme-instant-swap` 与 `mask-size: 100%` 彻底消除切换末尾的内容颜色跳闪；捕获阶段保持连点时的手型光标锁定、抑制连点触发双击选字，并放行滚动与 `resize`。
+- **多波追击大雾化 View Transitions + 首页活态日落月升**：站内内容页定档 **`1450ms` 轻缓入柔长缓出曲线（`0.28, 0.08, 0.22, 1`）+ `48px` 起手柔晕 / `560px` C1 平滑羽化雾宽**，连续点击持续从按钮中心释放新的同心柔雾波向前追击，绝不倒流回收；配合 `.theme-instant-swap` 与 `mask-size: 100%` 彻底消除切换末尾的颜色跳闪；捕获阶段保持手型光标锁定、抑制连点双击选字，并放行滚动与 `resize`。**首页 `/` 不拍 View Transition 冻结截屏**，直接走 `@property` 天空渐变 + SVG 山景 `1100ms` 原生柔和色变，并由同一脉冲栈与同一曲线逐帧驱动 100% 活态日落月升（高速连点全程逆时针续转，零重影零穿帮）。
 - **无缝 Apple 双层同心反相圆图标（仅留动画 1）**：内外反向旋流，时长与缓动与页面波完全同频；外弧 `r=9.45` 埋入外环、内弧 `4.78/4.98` 微叠消除任何亚像素缝隙；主题按钮保持独立顶层活态渲染，且严格零 `scale()`。
 - **第三方组件同步**：`TurnstileWidget.tsx` 实时监听 `data-theme`，同步切换 `light` / `dark` 主题。
 
@@ -323,10 +323,10 @@
    - `_root.scss` / `_variables.scss` / `_mixins.scss` / `_reset.scss`：三阶实色灰（`#F3F5F8 / #1E2227` + 收编 `--color-background-subtle` + `--color-surface-tint` 6% / `--color-control-idle` 10%）、废除 `#FFFDF0`、补 `$space-5` 与局部层级变量、系统中文回退栈、四档字重、autofill / `::selection` / `:disabled` 0.45 / 共享滚动条 mixin、`_reset.scss` 的 `*` 过渡纳入减动效。
    - 修复 `privacy` / `terms` / `Footer` 误用 `--color-text-tertiary` 与 `_reactive-md-controls.scss` 的 `--text-sm`；清退全部 25 处 `transition: all`；替裸写遮罩为 `$scrim-modal`；收编 3 个看图器圆角 `8px→10px` 与 2 处头像 `8%`。
    - 基础组件样式：`_button.scss`（100% 无边框 + `primary-solid` / `danger-solid` + 圆形 `.btn-close`）、`_form-controls.scss`（样式 2 单复选、无边框 range、`--shadow-focus-brand`）、`_file-picker.scss`（`L2` + 44px）、`_card.scss`（`30/20px`）、`_table.scss`（6% 悬停 + `tabular-nums` + 宽表渐隐）、`_alert.scss`（`.alert-success` + 图标）、`_progress.scss`（纯净胶囊）、`_toast.scss`（5 项优化）、`_segmented.scss`（桌面主墨悬停）、`_expand-select.scss`（外壳蓝光 + `btn-tab` 字色）、`_pagination.scss` + `SitePager`/`AdminPager`、`_header.scss`（50% 汉堡、3 处 `transition: all`、3 处 `pulse` 减动效、Apple 同心圆按钮）、`_footer.scss`（移动卫生）。
-   - `base.js`（多波追击雾化 `900ms/440px` + 无缝 Apple 同心圆动画 1 + 捕获期指针保护）、`TurnstileWidget.tsx`（深浅同步）、桌面轻量胶囊 Tooltip 工具。
+   - `base.js`（站内页多波追击雾化 `1450ms/560px` + 首页全屏柔和色变与活态日落月升 + 无缝 Apple 同心圆动画 1 + 捕获期指针保护）、`TurnstileWidget.tsx`（深浅同步）、桌面轻量胶囊 Tooltip 工具。
 2. **阶段 B — 核心 UX 基建与高频业务页大统一**
    - 公共 UX 原语：统一 `720ms` 升落 `Modal` + `ConfirmModal`（替换全站 16 处原生 `confirm()`/`alert()`）、`RaricyLoader`（`logo-loader-demo.html` 落地）+ `src/app/loading.tsx` + `src/app/error.tsx` + 内容错峰入场、`<EmptyState>`、就地 `Copy → ✓` 组件/工具、9 处密码显隐眼、20 处 `<details>/<summary>`、搜索框 `×` 清空、键盘可达 `MediaDropZone`、移动端可点信号、Toast 校验自动聚焦。
-   - 正文与浮层：统一 `_blog.scss` / `_doc-prose.scss`（去星色 + `30/20px`）/ `_markdown-body.scss`（代码块 `20px` + 同心复制圆钮、内联图去框 `10px`、`h1-h6` `scroll-margin-top: 96px`、无下划线轻胶囊链接 `@mixin inline-link`）；统一贴边浮层（`_sticker-picker.scss` / `_composer.scss` / `_markdown-editor.scss` / `BlogManageMenu`）。
+   - 正文与浮层：统一 `_blog.scss` / `_doc-prose.scss`（去星色 + `30/20px`）/ `_markdown-body.scss`（代码块 `20px` + 同心复制圆钮、内联图去框 `10px`、`h1-h6` `scroll-margin-top: 96px`、无下划线轻胶囊链接 `@mixin inline-link`）；统一贴边浮层（`_sticker-picker.scss` / `_composer.scss` / `_markdown-editor.scss`）。
    - 高频业务页第一批：**通知中心完整重构**（840px 博客对齐 + 吸顶白胶囊 + 0 阴影 iOS 纸面叠层 + 2×2 卡片）、**投票箱（`_vote.scss`）**、**收藏夹（`_favorite.scss`）**、**云剪贴板（`_clipboard.scss`）**。
    - 高频业务页第二批：**鱼干生态（`_fish*.scss`）**、**图床与音频床（`_image-hosting.scss` / `_audio-hosting.scss`）**、**每日一言（`_daily-quote.scss`）**、**讨论区（`_chat.scss`）**。
 3. **阶段 C — 工具箱、管理端、全站 `<select>` 迁移与沙盒清退**
@@ -344,6 +344,6 @@
 1. **三阶灰 + 0 常态阴影**：`L0 #F8FAFC/#131517` 仅页底、`L1 #FFFFFF/#181A1D`、`L2 #F3F5F8/#1E2227` 收编 subtle + `6%/10%` 半透；严守 0 常态投影、0 黑影、仅 3 束官方蓝光、0 `scale()`/`translateY()`。
 2. **核心控件与表单**：主卡含紧凑列表 `30/20px`；样式 2 单选(`50%`)/复选(`5px`)；100% 无边框按钮 + 方案 B 每表单/弹窗至多 1 枚 `primary-solid` / `danger-solid`；全站原生 `<select>` 统一走 `ExpandSelect` 并拉齐博客下拉；`.segmented` 仅桌面悬停主墨色；4 类隐藏控件与 autofill/`::selection`/`:disabled 0.45` 同步补齐。
 3. **弹窗、反馈与空态**：统一 `720ms` 升落弹窗替换原生 `confirm`/`alert`；移动端专属可点信号；Toast 自动聚焦首错格 + 5 项打磨；复制一律就地 `Copy → ✓`；通用 `<EmptyState>`；宽表横滑渐隐 + 抽屉统一（不加回顶浮钮）。
-4. **招牌动效与加载**：不做骨架屏，用原彩零位移 Logo 加载 + `loading.tsx`/`error.tsx`；深浅切换定档 `900ms / 440px` 多波追击雾化 + 无缝反相圆图标动画 1 + Turnstile 深浅同步。
+4. **招牌动效与加载**：不做骨架屏，用原彩零位移 Logo 加载 + `loading.tsx`/`error.tsx`；深浅切换在站内页走 `1450ms / 560px` 柔顺多波追击雾化、在首页走全屏柔和色变 + 活态日落月升，全站统一无缝反相圆图标动画 1 + Turnstile 深浅同步。
 5. **正文、外壳与列表版式**：正文三套排版统一；贴边浮层 `20px + L1 + 蓝光`；顶栏汉堡 `50%` + 分页/页脚/表格/提示条/进度条全面拉齐；通知页及同源列表页对齐博客 `840px` + 白胶囊吸顶工具条 + 0 阴影 iOS 纸面叠层 + 格式塔 5 档间距。
 6. **清退与工程纪律**：删除 `/captcha-demo` 与 `--fd-*`；移出文档行内代码星色；遵守 `CLAUDE.md`（本地 `main` 直开、无装饰副标题、纯样式不写守卫/快照、`1440/768/390` + 明暗 + 减动效目视验收）。

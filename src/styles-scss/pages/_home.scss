@@ -27,6 +27,36 @@
 .home-btn--outline-info { color: var(--color-brand-primary); background: var(--color-brand-secondary); }
 .home-btn--outline-success { color: var(--color-success-primary); background: var(--color-success-secondary); }
 
+/* 注册天空色令牌为 <color>，使 .hero-section 的径向渐变背景在首页深浅色切换时原生平滑插值。 */
+@property --hero-sky {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+@property --hero-sky-blue {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #ffffff;
+}
+
+$hero-theme-duration: 1100ms;
+$hero-theme-easing: cubic-bezier(0.28, 0.08, 0.22, 1);
+
+/* 首页切主题期间让顶栏、底栏与首屏按钮同步走 1100ms 柔顺色变，消除 240ms 抢跑断层；
+   结束后摘除该类，恢复所有交互控件 240ms 轻快悬停反馈。 */
+html.home-theme-morph {
+  .site-navbar,
+  .site-navbar *,
+  .site-nav::before,
+  .site-footer,
+  .site-footer *,
+  .hero-explore {
+    transition-duration: $hero-theme-duration;
+    transition-timing-function: $hero-theme-easing;
+  }
+}
+
 /* 品牌蓝主导山体，Logo 红太阳与青绿山谷提供冷暖对比；局部变量只描述插画材质。 */
 .hero-section {
   --hero-orbit-angle: 0deg;
@@ -57,6 +87,9 @@
   --hero-forest-light: color-mix(in srgb, var(--color-accent-cyan) 30%, var(--color-text-primary));
   background: radial-gradient(ellipse at 85% 15%, var(--hero-sky-blue), transparent 65%), var(--hero-sky);
   color: var(--hero-ink);
+  transition: --hero-sky $hero-theme-duration $hero-theme-easing,
+              --hero-sky-blue $hero-theme-duration $hero-theme-easing,
+              color $hero-theme-duration $hero-theme-easing;
   position: relative;
   isolation: isolate;
   /* 默认行程：一屏展示 + 0.65 屏的推进与视差。卡片视图在这段里固定在视口，
@@ -141,6 +174,7 @@
   -webkit-backdrop-filter: blur(0);
   backdrop-filter: blur(0);
   transition:
+    background-color $hero-theme-duration $hero-theme-easing,
     opacity v.$feedback-duration v.$feedback-easing,
     backdrop-filter v.$motion-duration v.$motion-easing,
     -webkit-backdrop-filter v.$motion-duration v.$motion-easing;
@@ -191,6 +225,14 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   pointer-events: none;
   overflow: visible;
 
+  // 首页切换主题不走冻结截屏，山体 / 湖面 / 雪顶 / 林木 / 日月原生平滑渐变，与日落月升同频。
+  path,
+  circle,
+  use {
+    transition: fill $hero-theme-duration $hero-theme-easing,
+                stroke $hero-theme-duration $hero-theme-easing;
+  }
+
   &__layer {
     transform-box: view-box;
     // 关于画幅中心缩放：滚动视差与镜头推进共用这一个原点，构图才可预测。
@@ -226,33 +268,33 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   &__moon {
     transform-box: view-box;
     transform-origin: 1375px 480px;
-    // 与 public/static/js/core/base.js 的 theme-colors 时间线**同一条**（那里
-    // `KeyframeEffect(…, { duration: 720, easing: 'cubic-bezier(0.16, 1, 0.3, 1)' })`）：
-    // 日月转过半圈的同时底色/文字/山体也在换色，两边差一截就会出现
-    // 「景已经换完了、天还在转」的割裂。**改一处要改两处。**
-    // 起始就有速度、末段平滑落定，半圈行程读起来是「翻过去」而不是「滑过去」。
-    transition: transform v.$motion-duration v.$motion-easing,
-                opacity v.$feedback-duration v.$feedback-easing;
+    // 日月轨道旋转与地平线可见度由 public/static/js/core/base.js 的主题脉冲栈
+    // 逐帧同频驱动（1450ms / cubic-bezier(0.28, 0.08, 0.22, 1)），不挂 CSS transition，
+    // 高速连点全程逆时针丝滑续转；下方静态规则仅作无 JS / SSR 首帧兜底。
+    transition: none;
 
-    // circle 的 fill/stroke 与 base.js 那条换色动画同档（反馈档 240ms / ease-out），
-    // 留长了自己这份过渡会在 WAAPI 动画结束后再拖一截。
     // 入场从零放大：原点取各自圆心（fill-box 的 center），圆点在原地长出来；
     // 时长与五层插图的全程对齐（$hero-orb-duration）。外层的 rotate 走 transform，
     // 这层只动 scale，两者互不覆盖。
     circle {
       transform-box: fill-box;
       transform-origin: center;
-      transition: fill v.$feedback-duration v.$feedback-easing, stroke v.$feedback-duration v.$feedback-easing;
       animation: hero-orb-in $hero-orb-duration v.$motion-easing $hero-orb-start backwards;
     }
   }
 
-  &__sun { transform: rotate(var(--hero-orbit-angle)); opacity: 1; }
-  &__moon { transform: rotate(calc(var(--hero-orbit-angle) + 180deg)); opacity: 0; }
+  &__sun {
+    transform: rotate(var(--vt-hero-orbit, var(--hero-orbit-angle)));
+    opacity: var(--vt-hero-sun-opacity, 1);
+  }
+  &__moon {
+    transform: rotate(calc(var(--vt-hero-orbit, var(--hero-orbit-angle)) + 180deg));
+    opacity: var(--vt-hero-moon-opacity, 0);
+  }
 }
 
-[data-theme='dark'] .hero-scene__sun { opacity: 0; }
-[data-theme='dark'] .hero-scene__moon { opacity: 1; }
+[data-theme='dark'] .hero-scene__sun { opacity: var(--vt-hero-sun-opacity, 0); }
+[data-theme='dark'] .hero-scene__moon { opacity: var(--vt-hero-moon-opacity, 1); }
 
 /* 世界层只是标记：镜头推进由 HeroLandscape 逐个元素写入 transform ——
    每层的放大率 = 1 + depth×1.8，近层大、远层小，才读得出纵深。 */
@@ -375,6 +417,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   font-size: 1.05rem;
   font-weight: 600;
   letter-spacing: 0.14em;
+  transition: color $hero-theme-duration $hero-theme-easing;
 }
 
 .hero-title {
@@ -384,6 +427,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   font-weight: 800;
   letter-spacing: -0.065em;
   line-height: 1.15;
+  transition: color $hero-theme-duration $hero-theme-easing;
 }
 
 .hero-tagline {
@@ -393,6 +437,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   font-weight: 500;
   letter-spacing: 0.08em;
   line-height: 1.5;
+  transition: color $hero-theme-duration $hero-theme-easing;
 }
 
 .hero-description {
@@ -400,6 +445,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   color: var(--hero-muted);
   font-size: 1rem;
   line-height: 1.9;
+  transition: color $hero-theme-duration $hero-theme-easing;
 }
 
 .hero-explore {
@@ -499,6 +545,14 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   // 只清掉入场动画与平移；transform 留给脚本 —— 减少动态效果下镜头仍要停在
   // 「推进后」的构图，只是不再有过渡。天空层的 translate 是日月定位，不能一起清。
   .hero-scene__layer[data-depth]:not([data-depth='0.12']) { animation: none; translate: none; }
+  .hero-section,
+  .hero-scene path,
+  .hero-scene circle,
+  .hero-scene use,
+  .hero-eyebrow,
+  .hero-title,
+  .hero-tagline,
+  .hero-description,
   .hero-scene__world { transition: none; }
   .hero-scene__sun,
   .hero-scene__moon,
@@ -525,7 +579,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
    不是浮在背景上的浮层，压一圈阴影只会让四块各自「浮」起来、把首页切碎。
    鼠标悬浮时才亮起主题蓝光晕（--shadow-card-brand，与顶栏常驻阴影同色系），
    即「指到哪儿哪儿才浮起来」。 */
-.feature-card { display: block; transition: box-shadow v.$feedback-duration v.$feedback-easing; cursor: pointer;  border-radius: 30px; overflow: hidden; position: relative; height: 100%; background-color: var(--color-background-card); box-shadow: none; border: none;  }
+.feature-card { display: block; transition: box-shadow v.$feedback-duration v.$feedback-easing, background-color $hero-theme-duration $hero-theme-easing; cursor: pointer;  border-radius: 30px; overflow: hidden; position: relative; height: 100%; background-color: var(--color-background-card); box-shadow: none; border: none;  }
 .feature-card:hover { box-shadow: 0 2px 25px var(--card-glow); }
 
 .feature-card .card-body { padding: 36px 26px 32px; position: relative; z-index: 2; display: flex; flex-direction: column; align-items: center; height: 100%; border: none; }

@@ -278,6 +278,11 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
     font-size: 1rem;
     cursor: pointer;
     white-space: nowrap;
+
+    &:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: -2px;
+    }
   }
 
   &-chevron {
@@ -285,7 +290,8 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
     height: 18px;
     flex: none;
     color: var(--color-text-secondary);
-    transition: transform v.$motion-duration v.$motion-easing;
+    transition: transform v.$motion-duration v.$motion-easing,
+                color v.$feedback-duration v.$feedback-easing;
   }
 
   // 固定顶栏只占第一行的高度；同一个外壳在其下延伸，避免挤动整条导航。
@@ -313,7 +319,7 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
       transform: translateY(-8px);
       transition: opacity v.$feedback-duration v.$feedback-easing, transform v.$motion-duration v.$motion-easing;
 
-      &:last-child { padding-bottom: 8px; }
+      &:last-child { padding-bottom: 10px; }
     }
   }
 
@@ -329,7 +335,8 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
       opacity: 1;
       transform: translateY(0);
 
-      @for $i from 1 through 5 {
+      // 覆盖管理员 6 项菜单并留余量，避免末尾「退出登录」漏出循环落回 0ms 抢跑。
+      @for $i from 1 through 8 {
         &:nth-child(#{$i}) { transition-delay: 55ms + ($i - 1) * 28ms; }
       }
     }
@@ -374,31 +381,36 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
 }
 
 .site-dropdown {
-  &-item { 
-    @include m.btn-secondary;
+  &-item {
+    @include m.btn-secondary($pointer-hover-only: true);
     display: flex;
     align-items: center;
     justify-content: flex-start;
+    gap: 0.5rem;
     min-height: 40px;
     padding: 8px 14px;
-    background-color: var(--color-background-card);
     color: var(--color-text-primary);
     font-size: 0.9rem;
     white-space: nowrap;
-    text-decoration: none; 
+    text-decoration: none;
 
-    &.site-text-danger { 
-      color: var(--color-warning-primary); 
+    // 统一锁定 .icon 与 Lucide SVG 的槽宽，确保全部菜单项文本左基线严格对齐。
+    > .icon,
+    > svg.lucide {
+      width: 1.2rem;
+      height: 1.2rem;
+      flex: none;
+    }
 
-      &:hover:not(:disabled) {
-        background-color: var(--color-warning-secondary);
-        color: var(--color-warning-primary);
-      }
+    &:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: -2px;
+    }
 
-      &:active:not(:disabled) {
-        background-color: var(--color-warning-primary);
-        color: #fff;
-      }
+    &.site-text-danger {
+      --color-brand-primary: var(--color-warning-primary);
+      --color-brand-secondary: var(--color-warning-secondary);
+      color: var(--color-warning-primary);
     }
   }
 }
@@ -607,6 +619,8 @@ html.vt-active .theme-toggle-button {
   /* --color-bg-primary 从未定义（边界情况：border-color 退回 currentColor），
      该点是顶栏卡片上的角标，压边应取卡片底色。 */
   border: 1.5px solid var(--color-background-card);
+  transition: border-color v.$feedback-duration v.$feedback-easing,
+              background-color v.$feedback-duration v.$feedback-easing;
   display: flex;
   align-items: center;
   justify-content: center;

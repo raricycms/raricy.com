@@ -88,18 +88,7 @@ export default function HeroLandscape() {
     let lensTarget = 0;
     let lensFrom = 0;
     let lensStart = -Infinity;
-    let currentTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-    let orbitAngle = currentTheme === 'dark' ? -180 : 0;
-    hero.style.setProperty('--hero-orbit-angle', `${orbitAngle}deg`);
-    // 每次切换都逆时针续转半圈，避免切回浅色时沿原轨迹倒放。
-    const themeObserver = new MutationObserver(() => {
-      const nextTheme = document.documentElement.dataset.theme === 'dark' ? 'dark' : 'light';
-      if (nextTheme === currentTheme) return;
-      currentTheme = nextTheme;
-      orbitAngle -= 180;
-      hero.style.setProperty('--hero-orbit-angle', `${orbitAngle}deg`);
-    });
-    themeObserver.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+    // 日月轨道旋转与可见度由 base.js 写入 <html> 的 --vt-hero-* 变量统一驱动，此处无需再维护独立观察器。
 
     function paint() {
       const isMobile = mobileViewport.matches;
@@ -362,9 +351,7 @@ export default function HeroLandscape() {
       disposed = true;
       if (frame) cancelAnimationFrame(frame);
       observer.disconnect();
-      themeObserver.disconnect();
       stageObserver.disconnect();
-      hero.style.removeProperty('--hero-orbit-angle');
       delete hero.dataset.sceneReady;
       hero.removeEventListener('pointermove', onPointerMove);
       hero.removeEventListener('pointerleave', onPointerLeave);

@@ -169,22 +169,22 @@ export default function Navbar({
                         <ul className="site-user-dropdown-menu" role="menu" id="userDropdownMenu" aria-labelledby="userDropdownToggle">
                           <li role="none">
                             <Link className="site-dropdown-item" role="menuitem" href={`/u/${user.id}`}>
-                              <span className="icon icon-person" style={{ marginRight: '.5rem' }}></span>个人资料
+                              <span className="icon icon-person" aria-hidden="true"></span>个人资料
                             </Link>
                           </li>
                           <li role="none">
                             <Link className="site-dropdown-item" role="menuitem" href="/settings">
-                              <span className="icon icon-gear" style={{ marginRight: '.5rem' }}></span>账号设置
+                              <span className="icon icon-gear" aria-hidden="true"></span>账号设置
                             </Link>
                           </li>
                           <li role="none">
                             <Link className="site-dropdown-item" role="menuitem" href="/invites" prefetch={false}>
-                              <Ticket size={16} style={{ marginRight: '.5rem' }} aria-hidden="true" />我的邀请码
+                              <Ticket strokeWidth={1.75} aria-hidden="true" />我的邀请码
                             </Link>
                           </li>
                           <li role="none">
                             <Link className="site-dropdown-item" role="menuitem" href="/fish">
-                              <span className="icon icon-fish" style={{ marginRight: '.5rem' }} aria-hidden="true"></span>小鱼干
+                              <span className="icon icon-fish" aria-hidden="true"></span>小鱼干
                             </Link>
                           </li>
                           {/* 「我的收藏夹」原先挂在这里 —— 它是「创建/改名/删除/导出/导入」的
@@ -196,7 +196,7 @@ export default function Navbar({
                           {hasAdminRights(user) && (
                             <li role="none">
                               <Link className="site-dropdown-item" role="menuitem" href="/admin">
-                                <span className="icon icon-gear-fill" style={{ marginRight: '.5rem' }}></span>管理面板
+                                <span className="icon icon-gear-fill" aria-hidden="true"></span>管理面板
                               </Link>
                             </li>
                           )}

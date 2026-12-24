@@ -187,7 +187,7 @@
   --navbar-height: calc(62px + var(--safe-top));
 }
 
-/* ── View Transitions：多波追击大雾化深浅切换（1250ms / 440px）───────────────
+/* ── View Transitions：多波追击大雾化深浅切换（1450ms / 560px）───────────────
    严格挂在 html.vt-active 下，与讨论区切频道（_chat.scss 的 chat-list）互不干扰。 */
 html.vt-active {
   user-select: none;

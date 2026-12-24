@@ -8,7 +8,7 @@
    规则整条失效，且没有任何 TSX 用它。需要弱化文字用下面的 .u-text-muted / .text-muted。 */
 
 /* Utilities (no Bootstrap) */
-.site-text-danger { color: var(--color-warning-primary) !important; }
+.site-text-danger { color: var(--color-warning-primary); }
 
 // Bootstrap-like alias
 .text-muted { color: var(--color-text-secondary) !important; }
