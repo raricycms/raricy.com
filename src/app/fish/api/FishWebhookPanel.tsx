@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { Webhook } from 'lucide-react';
 import CopyButton from '@/app/components/CopyButton';
+import EmptyState from '@/app/components/EmptyState';
 import PasswordInput from '@/app/components/PasswordInput';
 import { ymdhm } from '@/lib/format';
 
@@ -243,7 +245,7 @@ export default function FishWebhookPanel({
 
           <h3 className="fish-api-subhead">最近投递</h3>
           {deliveries.length === 0 ? (
-            <p className="fish-api-empty">还没有投递记录。</p>
+            <EmptyState variant="compact" icon={Webhook} title="还没有投递记录" />
           ) : (
             <div className="fish-api-list">
               {deliveries.map((d) => (

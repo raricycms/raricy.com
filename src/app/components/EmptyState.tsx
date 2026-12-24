@@ -27,11 +27,14 @@ export default function EmptyState({
 }: EmptyStateProps) {
   let iconNode: ReactNode = null;
   if (icon) {
-    if (typeof icon === 'function') {
+    if (isValidElement(icon)) {
+      iconNode = icon;
+    } else if (
+      typeof icon === 'function' ||
+      (typeof icon === 'object' && '$$typeof' in icon)
+    ) {
       const IconComp = icon as LucideIcon;
       iconNode = <IconComp strokeWidth={1.75} aria-hidden="true" />;
-    } else if (isValidElement(icon)) {
-      iconNode = icon;
     }
   }
 

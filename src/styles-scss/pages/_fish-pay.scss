@@ -15,11 +15,11 @@
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: $space-1;
-  margin-bottom: $space-4;
-  padding: $space-3 $space-4;
+  gap: $space-2;
+  margin-bottom: $space-5;
+  padding: $space-4 $space-5;
   background: var(--color-background-highlight);
-  border-radius: $radius-large;
+  border-radius: $radius-field;
   text-align: center;
 }
 
@@ -66,7 +66,7 @@
   margin: 0;
   padding: $space-3 $space-4;
   background: var(--color-background-content);
-  border-radius: $radius-large;
+  border-radius: $radius-field;
   color: var(--color-text-primary);
   font-size: 0.95rem;
   word-break: break-word;
@@ -111,7 +111,7 @@
 .pay-result__amount {
   margin: 0 0 $space-1;
   font-size: 2.25rem;
-  font-weight: 800;
+  font-weight: 700;
   line-height: 1;
   color: var(--color-brand-primary);
   font-variant-numeric: tabular-nums;

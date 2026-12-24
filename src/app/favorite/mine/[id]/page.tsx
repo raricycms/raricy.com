@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Bookmark } from 'lucide-react';
 import { requireCoreUser } from '@/lib/guard';
 import { getOwnFavorite } from '@/lib/favorite-service';
+import EmptyState from '@/app/components/EmptyState';
 import FavoriteDetailActions from '../../FavoriteDetailActions';
 
 // 所有者的收藏夹管理页（公开 / 私密都在这里）。
@@ -56,15 +58,17 @@ export default async function FavoriteMineDetailPage({
       />
 
       {fav.items.length === 0 ? (
-        <div className="favorite-list__empty">
-          这个收藏夹还是空的。阅读文章时点收藏按钮，就能把文章收进来。
-        </div>
+        <EmptyState
+          icon={Bookmark}
+          title="这个收藏夹还是空的"
+          description="阅读文章时点收藏按钮，就能把文章收进来。"
+        />
       ) : (
         <div className="favorite-detail__items">
           {fav.items.map((item) => (
-            <div className="favorite-detail__item" key={item.blogId}>
-              <Link href={`/blog/${item.blogId}`}>{item.title}</Link>
-            </div>
+            <Link className="favorite-detail__item" key={item.blogId} href={`/blog/${item.blogId}`}>
+              <span>{item.title}</span>
+            </Link>
           ))}
         </div>
       )}

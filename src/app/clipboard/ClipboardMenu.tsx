@@ -3,8 +3,11 @@
 import { useCallback, useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { Clipboard } from 'lucide-react';
+import { AlertCircle, Check, Clipboard, Copy } from 'lucide-react';
 import { showToast } from '@/app/components/toast';
+import { useCopyFeedback } from '@/app/components/CopyButton';
+import EmptyState from '@/app/components/EmptyState';
+import RaricyLoader from '@/app/components/RaricyLoader';
 
 // 云剪贴板菜单
 interface ClipItem {
@@ -16,28 +19,30 @@ interface ClipItem {
 
 // 点击 ID 直接复制（在 Link 内 preventDefault + stopPropagation，避免触发跳转，对齐 VoteCopyButton）
 function ClipIdCopyButton({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback(1500);
 
-  const copy = (e: React.MouseEvent) => {
+  const handleCopy = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard
-        .writeText(id)
-        .then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        })
-        .catch(() => showToast('复制失败：' + id, 'error'));
-    } else {
-      showToast('剪贴板ID：' + id, 'info');
-    }
+    void copy(id, '复制失败：' + id);
   };
 
   return (
-    <button type="button" className="clipboard-item__id" title="点击复制ID" onClick={copy}>
+    <button
+      type="button"
+      className={`clipboard-item__id${copied ? ' is-copied' : ''}`}
+      title="点击复制ID"
+      onClick={handleCopy}
+    >
       <code>{id}</code>
-      <span className="clipboard-item__id-hint">{copied ? '已复制' : '复制'}</span>
+      <span className="clipboard-item__id-hint">
+        {copied ? (
+          <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+        ) : (
+          <Copy size={12} strokeWidth={1.75} aria-hidden="true" />
+        )}
+        {copied ? '已复制' : '复制'}
+      </span>
     </button>
   );
 }
@@ -98,6 +103,9 @@ export default function ClipboardMenu() {
             placeholder="请输入目的地编号……"
             value={targetId}
             onChange={(e) => setTargetId(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter' && !e.nativeEvent.isComposing) gotoClip();
+            }}
           />
           <button type="button" className="search-button" onClick={gotoClip}>
             前往
@@ -113,27 +121,26 @@ export default function ClipboardMenu() {
         </div>
       </div>
 
-      {loadingList && (
-        <div className="clipboard-list__empty">
-          <div className="clipboard-list__empty-text">加载中…</div>
-        </div>
-      )}
+      {loadingList && <RaricyLoader label="加载剪贴板…" />}
       {!loadingList && loadError && (
-        <div className="clipboard-list__empty">
-          <div className="clipboard-list__empty-text">{loadError}</div>
-          {needLogin ? (
-            <Link href="/login" className="action-button primary">
-              去登录
-            </Link>
-          ) : (
-            <button type="button" className="read-btn" onClick={() => void loadList()}>
-              重试
-            </button>
-          )}
-        </div>
+        <EmptyState
+          icon={AlertCircle}
+          title={loadError}
+          action={
+            needLogin ? (
+              <Link href="/login" className="btn btn-primary-solid">
+                去登录
+              </Link>
+            ) : (
+              <button type="button" className="btn btn-primary" onClick={() => void loadList()}>
+                重试
+              </button>
+            )
+          }
+        />
       )}
       {!loadingList && !loadError && clips.length > 0 && (
-        <div className="clipboard-list">
+        <div className="clipboard-list stagger-enter">
           {clips.map((c) => (
             <Link key={c.id} href={`/clipboard/${c.id}`} className="clipboard-item">
               <div className="clipboard-item__title">{c.title}</div>
@@ -143,13 +150,16 @@ export default function ClipboardMenu() {
         </div>
       )}
       {!loadingList && !loadError && clips.length === 0 && (
-        <div className="clipboard-list__empty">
-          <div className="clipboard-list__empty-icon" aria-hidden="true">
-            <Clipboard />
-          </div>
-          <div className="clipboard-list__empty-text">还没有剪贴板</div>
-          <div className="clipboard-list__empty-subtext">点击上方按钮创建你的第一个剪贴板。</div>
-        </div>
+        <EmptyState
+          icon={Clipboard}
+          title="还没有剪贴板"
+          description="点击上方按钮创建你的第一个剪贴板。"
+          action={
+            <Link href="/clipboard/upload" className="btn btn-primary">
+              创建剪贴板
+            </Link>
+          }
+        />
       )}
     </div>
   );

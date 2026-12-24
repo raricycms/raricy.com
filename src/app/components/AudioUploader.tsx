@@ -2,8 +2,11 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check, Copy, ExternalLink, Music, Trash2 } from 'lucide-react';
 import MediaDropZone from '@/app/components/MediaDropZone';
 import UploadProgress from '@/app/components/UploadProgress';
+import EmptyState from '@/app/components/EmptyState';
+import { copyToClipboard } from '@/app/components/CopyButton';
 import { showToast } from '@/app/components/toast';
 import { confirmDialog } from '@/app/components/confirm';
 import { maxBytesLabel, useMediaUpload } from '@/app/components/useMediaUpload';
@@ -92,7 +95,11 @@ export function AudioGallery({ items }: { items: GalleryAudio[] }) {
   }, [items]);
 
   function copyId(audioId: string) {
-    navigator.clipboard.writeText(audioId).then(() => {
+    void copyToClipboard(audioId).then((ok) => {
+      if (!ok) {
+        showToast('复制失败，请手动复制', 'error');
+        return;
+      }
       setCopiedId(audioId);
       setTimeout(() => setCopiedId((cur) => (cur === audioId ? null : cur)), 1500);
     });
@@ -128,21 +135,11 @@ export function AudioGallery({ items }: { items: GalleryAudio[] }) {
     <div className="image-hosting-grid" id="audio-grid">
       {list.length === 0 ? (
         <div className="image-hosting-grid__empty">
-          <svg
-            viewBox="0 0 24 24"
-            width="48"
-            height="48"
-            fill="none"
-            stroke="currentColor"
-            strokeWidth="1.5"
-            opacity="0.3"
-          >
-            <path d="M9 18V5l12-2v13" />
-            <circle cx="6" cy="18" r="3" />
-            <circle cx="18" cy="16" r="3" />
-          </svg>
-          <p>还没有上传音频</p>
-          <p>点击上方区域开始上传</p>
+          <EmptyState
+            icon={Music}
+            title="还没有上传音频"
+            description="点击上方区域开始上传"
+          />
         </div>
       ) : (
         list.map((a) => (
@@ -165,19 +162,16 @@ export function AudioGallery({ items }: { items: GalleryAudio[] }) {
             </div>
             <div className="image-hosting-card__actions">
               <button
-                className="image-hosting-card__btn"
+                type="button"
+                className={`image-hosting-card__btn${copiedId === a.id ? ' is-copied' : ''}`}
                 onClick={() => copyId(a.id)}
-                title="复制音频ID"
+                aria-label={copiedId === a.id ? '已复制音频ID' : '复制音频ID'}
+                data-tooltip={copiedId === a.id ? '已复制' : '复制音频ID'}
               >
                 {copiedId === a.id ? (
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                    <polyline points="20 6 9 17 4 12" />
-                  </svg>
+                  <Check size={16} strokeWidth={2.2} aria-hidden="true" />
                 ) : (
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                    <rect x="9" y="9" width="13" height="13" rx="2" />
-                    <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
-                  </svg>
+                  <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
                 )}
               </button>
               <a
@@ -185,23 +179,19 @@ export function AudioGallery({ items }: { items: GalleryAudio[] }) {
                 href={`/api/audio/${a.id}/raw`}
                 target="_blank"
                 rel="noreferrer"
-                title="新窗口打开"
+                aria-label="新窗口打开"
+                data-tooltip="新窗口打开"
               >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" />
-                  <polyline points="15 3 21 3 21 9" />
-                  <line x1="10" y1="14" x2="21" y2="3" />
-                </svg>
+                <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
               </a>
               <button
+                type="button"
                 className="image-hosting-card__btn image-hosting-card__btn--danger"
                 onClick={() => deleteAudio(a.id)}
-                title="删除"
+                aria-label="删除"
+                data-tooltip="删除"
               >
-                <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" />
-                </svg>
+                <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
               </button>
             </div>
           </div>

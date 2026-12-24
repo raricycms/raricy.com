@@ -43,14 +43,15 @@
   // 搜索和导航区域
   &-navigation {
     /* 无边框总则：容器轮廓不用描边，层级由卡片色与页面底的明度差承担。
-       圆角走卡片档（30px），与博客目录 / 通知列表的卡片同一形状语言。 */
+       圆角走卡片档（30px），窄屏统一降一档为 20px。 */
     background: var(--color-background-card);
     border-radius: $radius-card;
-    padding: $space-4;
+    padding: $space-5;
     margin-bottom: $space-6;
-    
+
     @media (max-width: 768px) {
-      padding: $space-3;
+      border-radius: $radius-field;
+      padding: $space-4;
       margin-bottom: $space-4;
     }
     
@@ -127,35 +128,31 @@
   
   // 剪贴板项目
   &-item {
+    position: relative;
     /* 无边框总则：轮廓交给卡片色与页面底的明度差。
-       圆角走卡片档（30px）；窄屏按博客目录的紧凑列表卡收到 18px（见文件末尾）。 */
+       圆角走卡片档（30px）；窄屏统一降为 20px。 */
     background: var(--color-background-card);
     border-radius: $radius-card;
-    padding: $space-4;
-    /* 只过渡卡片自己的反馈属性。写 `all` 会把 outline 的颜色 / 宽度也带上，
-       聚焦环会从浏览器默认的黑色渐变到品牌色；圆角、内距一旦变化同样会跟着动。 */
-    transition: box-shadow $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing;
+    padding: $space-5;
+    /* 可点卡只过渡阴影：hover 只亮品牌蓝光晕，绝不换底色、不位移。 */
+    transition: box-shadow $feedback-duration $feedback-easing;
     cursor: pointer;
     text-decoration: none;
     color: inherit;
     display: block;
-    
-    /* 整块是 <Link> 的可点卡：hover 只加品牌蓝光晕，不位移、不换描边
-       —— 与博客首页 .blog-item 一致。 */
+    @include m.clickable-card-cue;
+
     &:hover {
       box-shadow: var(--shadow-card-brand);
-      background: var(--color-brand-secondary);
     }
-    
-    /* 键盘焦点用品牌光晕，不用 2px 描边：后者在鼠标点选后也会出现，
-       看起来像卡片多了一圈「选中边框」，与无边框总则冲突。 */
+
     &:focus-visible {
       outline: none;
       box-shadow: var(--shadow-focus-brand);
     }
-    
+
     &__title {
-      font-size: 1.0625rem;
+      font-size: 1.05rem;
       font-weight: 600;
       color: var(--color-text-primary);
       margin: 0;
@@ -170,16 +167,14 @@
       margin-top: $space-2;
       display: inline-flex;
       align-items: center;
-      gap: $space-2;
+      gap: 6px;
       max-width: 100%;
-      padding: 2px $space-2;
-      background: var(--color-background-page);
-      /* 单行按钮走胶囊档；不再描边 —— 卡内只有这一颗按钮可点，边框会把它读成
-         另一种「小卡片」，与无边框总则冲突。 */
+      padding: 3px 10px;
+      background: var(--color-background-content);
       border: none;
       border-radius: $radius-max;
       font-family: inherit;
-      font-size: 0.8125rem;
+      font-size: 0.8rem;
       color: var(--color-text-secondary);
       cursor: pointer;
       transition: background-color $feedback-duration $feedback-easing,
@@ -189,7 +184,7 @@
 
       code {
         font-family: var(--font-mono);
-        font-size: 0.8125rem;
+        font-size: 0.8rem;
         color: var(--color-text-primary);
         white-space: nowrap;
         overflow: hidden;
@@ -198,7 +193,10 @@
       }
 
       &-hint {
-        font-size: 0.6875rem;
+        display: inline-flex;
+        align-items: center;
+        gap: 3px;
+        font-size: 0.75rem;
         color: var(--color-brand-primary);
         flex-shrink: 0;
       }
@@ -207,7 +205,15 @@
         background: var(--color-brand-secondary);
       }
 
-      /* 键盘焦点：品牌光晕，替代浏览器默认的黑色描边。 */
+      &.is-copied,
+      &.is-copied:hover {
+        background: var(--color-success-secondary);
+
+        .clipboard-item__id-hint {
+          color: var(--color-success-primary);
+        }
+      }
+
       &:focus-visible {
         outline: none;
         box-shadow: var(--shadow-focus-brand);
@@ -259,39 +265,34 @@
           gap: $space-2;
 
           code {
-            background: var(--color-background-page);
-            border: 1px solid var(--color-border);
+            background: var(--color-background-content);
+            border: none;
             border-radius: $radius-small;
-            padding: 1px 6px;
-            font-size: 0.8125rem;
+            padding: 2px 8px;
+            font-size: 0.8rem;
+            font-family: var(--font-mono);
+            color: var(--color-text-primary);
           }
         }
       }
 
       &__inline-copy {
+        @include m.btn-secondary;
+        @include m.hit-target-44(-6px);
         display: inline-flex;
         align-items: center;
-        padding: 1px 8px;
-        background: var(--color-brand-secondary);
-        color: var(--color-brand-primary);
-        border: 1px solid transparent;
-        border-radius: $radius-small;
+        gap: 4px;
+        padding: 3px 10px;
         font-size: 0.75rem;
+        font-weight: 500;
         font-family: inherit;
-        cursor: pointer;
-        transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
         white-space: nowrap;
         user-select: none;
 
-        &:hover {
-          background: var(--color-brand-primary);
-          color: #fff;
-          border-color: var(--color-brand-primary);
-        }
-
-        &:disabled {
-          cursor: default;
-          opacity: 0.7;
+        &.is-copied,
+        &.is-copied:hover {
+          background-color: var(--color-success-secondary);
+          color: var(--color-success-primary);
         }
       }
     }
@@ -366,6 +367,12 @@
             color: #fff;
           }
         }
+
+        &.is-copied,
+        &.is-copied:hover {
+          background-color: var(--color-success-secondary);
+          color: var(--color-success-primary);
+        }
       }
     }
   }
@@ -378,6 +385,7 @@
     padding: $space-6;
     
     @media (max-width: 768px) {
+      border-radius: $radius-field;
       padding: $space-4;
     }
     
@@ -388,16 +396,16 @@
       padding: $space-3 $space-4;
       margin-bottom: $space-4;
       color: var(--color-brand-primary);
-      font-size: 0.875rem;
+      font-size: 0.85rem;
       line-height: 1.5;
 
       kbd {
         background: var(--color-background-card);
-        border: 1px solid var(--color-border);
-        border-radius: 3px;
-        padding: 1px 5px;
+        border: none;
+        border-radius: $radius-small;
+        padding: 1px 6px;
         font-family: var(--font-mono);
-        font-size: 0.8125rem;
+        font-size: 0.8rem;
       }
     }
 
@@ -409,55 +417,31 @@
         font-weight: 600;
         color: var(--color-text-primary);
         margin-bottom: $space-2;
-        font-size: 1rem;
+        font-size: 0.95rem;
       }
       
-      /* 与全站字段同一套外观：无边框 + 页面底色 + 品牌蓝聚焦光晕。
+      /* 与全站字段同一套外观：无边框 + L2 表面 + 品牌蓝聚焦光晕。
          圆角按内容是否单行分：单行输入框胶囊，多行 textarea 20px。 */
       input[type="text"] {
+        @include m.field-surface;
         width: 100%;
         padding: 10px 16px;
-        border: none;
-        border-radius: 999px;
-        background: var(--color-background-page);
-        color: var(--color-text-primary);
-        font-size: 1rem;
+        border-radius: $radius-max;
+        font-size: 0.95rem;
         box-sizing: border-box;
-        transition: box-shadow $feedback-duration $feedback-easing;
-
-        &:focus {
-          outline: none;
-          box-shadow: var(--shadow-focus-brand);
-        }
-
-        &::placeholder {
-          color: var(--color-text-secondary);
-        }
       }
 
       textarea {
+        @include m.field-surface;
         width: 100%;
         min-height: 200px;
         padding: 12px 16px;
-        border: none;
-        border-radius: 20px;
-        background: var(--color-background-page);
-        color: var(--color-text-primary);
-        font-size: 1rem;
+        border-radius: $radius-field;
+        font-size: 0.95rem;
         resize: vertical;
         font-family: inherit;
         line-height: 1.6;
         box-sizing: border-box;
-        transition: box-shadow $feedback-duration $feedback-easing;
-
-        &:focus {
-          outline: none;
-          box-shadow: var(--shadow-focus-brand);
-        }
-
-        &::placeholder {
-          color: var(--color-text-secondary);
-        }
       }
       
       &--checkbox {
@@ -466,59 +450,36 @@
         gap: $space-2;
         
         input[type="checkbox"] {
-          width: auto;
+          flex: none;
           margin: 0;
         }
         
         label {
           margin: 0;
-          font-weight: normal;
+          font-weight: 500;
+          cursor: pointer;
         }
       }
     }
 
-    /* 编辑器挂载点（原 &__editor / #clipboard-editor）**整块已删**：
-       编辑器外观由 .md-editor（components/_markdown-editor.scss）承担。
-       ⚠️ 别再把那条规则加回来：`#clipboard-editor` 这个 id 现在挂在 .md-editor
-       自己身上，而 id 选择器（1-0-0）会盖掉 .md-editor（0-1-0）的
-       `border: 1px solid` —— 编辑区会静默少一圈描边。 */
-
-    /* 编辑器初始化失败时的兜底文本框。
-       同上，不能落进 &__group。实际只补到 font-family —— 其余属性由
-       .clipboard-form__group textarea（0-1-1）接管，那份更具体、本来就在生效。 */
     &__fallback {
+      @include m.field-surface;
       width: 100%;
       padding: $space-3 $space-4;
-      border: none;
-      border-radius: 20px;
-      background: var(--color-background-page);
-      color: var(--color-text-primary);
-      font-size: 1rem;
+      border-radius: $radius-field;
+      font-size: 0.95rem;
       line-height: 1.6;
       font-family: var(--font-mono);
       box-sizing: border-box;
-      transition: box-shadow $feedback-duration $feedback-easing;
-
-      &:focus {
-        outline: none;
-        box-shadow: var(--shadow-focus-brand);
-      }
-
-      &::placeholder {
-        color: var(--color-text-secondary);
-      }
     }
 
     &__submit {
-      @include m.btn-primary;
-      padding: $space-3 $space-6;
-      font-size: 1rem;
-      font-weight: 600;
-
-      &:disabled {
-        background: var(--color-text-secondary);
-        color: var(--color-background-card);
-      }
+      @include m.btn-primary-solid;
+      margin-top: $space-4;
+      padding: 10px 28px;
+      min-height: 44px;
+      font-size: 0.95rem;
+      font-family: inherit;
     }
   }
 }
@@ -527,18 +488,17 @@
 @media (max-width: 768px) {
   .clipboard {
     &-item {
-      padding: $space-3;
-      /* 窄屏紧凑列表卡：与博客目录 ≤768px 的 18px 同档（docs/frontend-styles.md §3.3）。 */
-      border-radius: 18px;
+      padding: $space-4;
+      border-radius: $radius-field;
     }
     
     &-detail {
-      padding: $space-3;
-      /* &__content 不再有内距（见上面那条：它是纯间距包装），窄屏无需再压。 */
+      border-radius: $radius-field;
+      padding: $space-4;
     }
     
     &-form {
-      padding: $space-3;
+      padding: $space-4;
       
       textarea {
         min-height: 150px;

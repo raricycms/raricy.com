@@ -18,7 +18,7 @@ export default function PayError({
   hint: ReactNode;
 }) {
   return (
-    <div className="content-wrapper">
+    <div className="content-wrapper fish-page">
       <h1 className="page-title">{heading}</h1>
       <div className="market-card pay-error">
         <p className="pay-error__title">{title}</p>

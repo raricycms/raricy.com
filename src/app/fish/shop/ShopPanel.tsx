@@ -3,8 +3,10 @@
 import Link from 'next/link';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { ShoppingBag } from 'lucide-react';
 import Avatar from '@/app/components/Avatar';
 import ChatBubble from '@/app/components/ChatBubble';
+import EmptyState from '@/app/components/EmptyState';
 import type { BubbleKey } from '@/lib/bubble-refs';
 import { fmtFish } from '@/lib/fish-amount';
 import { frameUrl, type FrameKey } from '@/lib/frame-refs';
@@ -92,9 +94,16 @@ export default function ShopPanel({
   if (items.length === 0) {
     return (
       <div className="market-shop__empty">
-        <p className="market-shop__empty-title">当前没有在售商品</p>
-        <p className="market-shop__empty-text">现在没有可租用的头像框或聊天气泡。</p>
-        <Link className="market-shop__empty-link" href="/fish">返回账户</Link>
+        <EmptyState
+          icon={ShoppingBag}
+          title="当前没有在售商品"
+          description="现在没有可租用的头像框或聊天气泡。"
+          action={
+            <Link className="market-shop__empty-link" href="/fish">
+              返回账户
+            </Link>
+          }
+        />
       </div>
     );
   }
@@ -112,9 +121,20 @@ export default function ShopPanel({
       </div>
       {visible.length === 0 ? (
         <div className="market-shop__empty">
-          <p className="market-shop__empty-title">这个分类里没有商品</p>
-          <p className="market-shop__empty-text">另一类装扮里可能还有可租用的。</p>
-          <button type="button" className="market-shop__empty-link" onClick={() => setCategory('all')}>查看全部商品</button>
+          <EmptyState
+            icon={ShoppingBag}
+            title="这个分类里没有商品"
+            description="另一类装扮里可能还有可租用的。"
+            action={
+              <button
+                type="button"
+                className="market-shop__empty-link"
+                onClick={() => setCategory('all')}
+              >
+                查看全部商品
+              </button>
+            }
+          />
         </div>
       ) : (
         <div className="market-shop__grid">

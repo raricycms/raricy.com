@@ -32,10 +32,15 @@
 
 .image-hosting-quota {
   background: var(--color-background-card);
-  /* 去边框 + 去常态阴影：全站卡片改用卡片色深浅划分层级（本块不可点，不加 hover 光晕） */
-  border-radius: $radius-large;
-  padding: $space-4 $space-6;
+  /* 去边框 + 去常态阴影：全站主卡统一 30px / 窄屏 20px 圆角 */
+  border-radius: $radius-card;
+  padding: $space-5 $space-6;
   margin-bottom: $space-6;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+    padding: $space-4 $space-5;
+  }
 
   &__info {
     display: flex;
@@ -73,12 +78,16 @@
 .image-hosting-upload {
   background: var(--color-background-card);
   border: 2px dashed var(--color-border);
-  border-radius: $radius-field;
+  border-radius: $radius-card;
   padding: $space-8;
   text-align: center;
   cursor: pointer;
   transition: border-color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
   margin-bottom: $space-6;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+  }
 
   &:hover,
   &--drag {
@@ -116,15 +125,11 @@
   &__compress {
     display: inline-flex;
     align-items: center;
-    gap: $space-1;
+    gap: $space-2;
     margin-top: $space-3;
-    font-size: .8rem;
+    font-size: .85rem;
     color: var(--color-text-secondary);
     cursor: pointer;
-
-    input[type="checkbox"] {
-      accent-color: var(--color-brand-primary);
-    }
   }
 }
 
@@ -159,13 +164,6 @@
 
   &__empty {
     grid-column: 1 / -1;
-    text-align: center;
-    padding: $space-8;
-    color: var(--color-text-secondary);
-
-    p {
-      margin: $space-2 0 0;
-    }
   }
 }
 
@@ -173,12 +171,12 @@
 
 .image-hosting-card {
   background: var(--color-background-card);
-  border-radius: $radius-large;
+  border-radius: $radius-card;
   overflow: hidden;
-  /* 去边框 + 去常态阴影。整卡本体是 <div>（不可点 —— 可点的只是里面的 __preview
-     预览区），所以整条 hover 提阴影也删掉：不可点的容器不该有 hover 反馈。
-     随之把整条 transition 收掉 —— 它原先只剩 transform 一项，而这个元素任何地方
-     都没有 transform 变化，留着只会让人以为「hover 有位移」。 */
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+  }
 
   &__preview {
     aspect-ratio: 16 / 10;
@@ -194,7 +192,7 @@
   }
 
   &__info {
-    padding: $space-2 $space-3;
+    padding: $space-3 $space-4 $space-1;
     display: flex;
     justify-content: space-between;
     align-items: center;
@@ -202,7 +200,8 @@
   }
 
   &__name {
-    font-size: .8rem;
+    font-size: .85rem;
+    font-weight: 500;
     color: var(--color-text-primary);
     white-space: nowrap;
     overflow: hidden;
@@ -216,8 +215,8 @@
   }
 
   &__id {
-    padding: 0 $space-3 $space-2;
-    font-size: .7rem;
+    padding: 0 $space-4 $space-2;
+    font-size: .75rem;
     font-family: var(--font-mono);
     color: var(--color-text-secondary);
     user-select: all;
@@ -230,28 +229,31 @@
   }
 
   &__btn {
+    @include m.btn-secondary;
+    @include m.hit-target-44(-6px);
     display: inline-flex;
     align-items: center;
     justify-content: center;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--color-border);
-    border-radius: $radius-small;
-    background: var(--color-background-card);
-    color: var(--color-text-secondary);
-    cursor: pointer;
-    transition: background $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
+    padding: 0;
+    border-radius: 50%;
+    text-decoration: none;
 
-    &:hover {
-      background: var(--color-brand-secondary);
-      color: var(--color-brand-primary);
-      border-color: var(--color-brand-primary);
+    &.is-copied,
+    &.is-copied:hover {
+      background: var(--color-success-secondary);
+      color: var(--color-success-primary);
     }
 
     &--danger:hover {
       background: var(--color-warning-secondary);
       color: var(--color-warning-primary);
-      border-color: var(--color-warning-primary);
+    }
+
+    &--danger:active {
+      background: var(--color-warning-primary);
+      color: #fff;
     }
   }
 }
@@ -262,6 +264,7 @@
 
 .image-hosting-preview {
   @include m.modal-scrim($scrim-viewer);
+  @include m.modal-fade;
   z-index: $z-viewer;
   display: flex;
 
@@ -290,21 +293,57 @@
     font-size: .9rem;
   }
 
+  &__actions {
+    display: flex;
+    align-items: center;
+    gap: $space-2;
+    flex-shrink: 0;
+  }
+
+  &__btn {
+    @include m.btn-primary;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    min-height: 34px;
+    padding: 4px 14px;
+    font-size: 0.85rem;
+    font-family: inherit;
+    text-decoration: none;
+    white-space: nowrap;
+
+    &.is-copied,
+    &.is-copied:hover {
+      background: var(--color-success-secondary);
+      color: var(--color-success-primary);
+    }
+
+    &--secondary {
+      @include m.btn-secondary;
+    }
+  }
+
   &__close {
+    @include m.hit-target-44(-6px);
     position: absolute;
     top: $space-2;
     right: $space-2;
     width: 32px;
     height: 32px;
     border: none;
-    border-radius: $radius-max;
-    background: rgba(0, 0, 0, .5);
+    border-radius: 50%;
+    background: $scrim-modal;
     color: #fff;
     font-size: 1.2rem;
     cursor: pointer;
     display: flex;
     align-items: center;
     justify-content: center;
+    transition: background-color $feedback-duration $feedback-easing;
+
+    &:hover {
+      background: $scrim-viewer;
+    }
   }
 }
 
@@ -319,35 +358,26 @@
     max-width: 500px;
   }
 
-  /* 单行搜索 → 胶囊，与全站字段同一套外观 */
+  /* 单行搜索 → 胶囊，与全站字段同一套 L2 表面 */
   &__input {
+    @include m.field-surface;
     flex: 1;
     padding: 10px 16px;
-    border: none;
-    border-radius: 999px;
-    background: var(--color-background-page);
-    color: var(--color-text-primary);
+    border-radius: $radius-max;
     font-size: .9rem;
-    transition: box-shadow $feedback-duration $feedback-easing;
-
-    &::placeholder {
-      color: var(--color-text-secondary);
-    }
-
-    &:focus {
-      outline: none;
-      box-shadow: var(--shadow-focus-brand);
-    }
   }
 }
 
 // ---- Admin table ----
 
 .image-hosting-admin-table-wrap {
-  /* 去边框：改用内容底色与背景分层（原先靠 1px 描边勾轮廓） */
-  background: var(--color-background-content);
-  border-radius: $radius-large;
+  background: var(--color-background-card);
+  border-radius: $radius-card;
   overflow-x: auto;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+  }
 }
 
 .image-hosting-admin-table {
@@ -379,7 +409,7 @@
   }
 
   tbody tr:hover {
-    background: var(--color-background-content);
+    background: var(--color-surface-tint);
   }
 }
 
@@ -388,7 +418,7 @@
   height: 36px;
   object-fit: cover;
   border-radius: $radius-small;
-  border: 1px solid var(--color-border);
+  border: none;
 }
 
 .image-hosting-admin-filename {

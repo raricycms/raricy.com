@@ -1,5 +1,8 @@
 import Link from 'next/link';
+import { History } from 'lucide-react';
 import TradeNav from './TradeNav';
+import PageHeader from '@/app/components/PageHeader';
+import EmptyState from '@/app/components/EmptyState';
 import { redirect, forbidden } from 'next/navigation';
 import { getCurrentUser, isCoreUser } from '@/lib/auth';
 import { isFocusFishTradeBlocked } from '@/lib/focus-mode';
@@ -99,15 +102,15 @@ export default async function FishTradePage() {
   }));
 
   return (
-    <div className="content-wrapper">
-      <h1 className="page-title">
-        <span className="icon icon-market" aria-hidden="true" style={{ marginRight: '0.5rem' }}></span>
-        鱼干练手盘
-      </h1>
+    <div className="content-wrapper fish-page">
+      <PageHeader title="鱼干练手盘" back={{ href: '/fish', label: '返回账户' }} />
       <TradeNav current="trade" />
-      <details className="trade-subtitle"><summary>交易规则</summary>
-        <p>使用小鱼干做多或做空真实行情。杠杆放大盈亏，投入可能全部亏损；不产生欠款。
-        平仓手续费为名义本金的 {formatFeeRate(MARKET_FEE_RATE)}，成交时获取实时价格。</p>
+      <details className="trade-subtitle">
+        <summary>交易规则</summary>
+        <p>
+          使用小鱼干做多或做空真实行情。杠杆放大盈亏，投入可能全部亏损；不产生欠款。
+          平仓手续费为名义本金的 {formatFeeRate(MARKET_FEE_RATE)}，成交时获取实时价格。
+        </p>
       </details>
 
       <TradePanel
@@ -162,9 +165,7 @@ function SettledList({ rows, hasMore }: { rows: SettledPositionView[]; hasMore: 
         </Link>
       </div>
       {rows.length === 0 ? (
-        <p className="trade-settled__empty">
-          还没有已结清的交易。
-        </p>
+        <EmptyState variant="compact" icon={History} title="还没有已结清的交易" />
       ) : (
         <>
           <ul className="trade-settled__list">

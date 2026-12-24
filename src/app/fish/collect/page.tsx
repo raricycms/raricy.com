@@ -73,11 +73,8 @@ export default async function FishCollectPage({
   const balance = await getBalance(user.id);
 
   return (
-    <div className="content-wrapper">
-      <h1 className="page-title">
-        <span className="icon icon-fish" aria-hidden="true" style={{ marginRight: '0.5rem' }}></span>
-        收款
-      </h1>
+    <div className="content-wrapper fish-page">
+      <h1 className="page-title">收款</h1>
 
       <PayForm
         variant="collect"

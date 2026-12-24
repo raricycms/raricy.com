@@ -2,9 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check, Copy, ExternalLink, Image as ImageIcon, Trash2 } from 'lucide-react';
 import { IMAGE_ACCEPT, MAX_IMAGE_BYTES, prepareImageFile } from '@/lib/image-client';
 import MediaDropZone from '@/app/components/MediaDropZone';
 import UploadProgress from '@/app/components/UploadProgress';
+import EmptyState from '@/app/components/EmptyState';
+import { copyToClipboard } from '@/app/components/CopyButton';
 import { showToast } from '@/app/components/toast';
 import { confirmDialog } from '@/app/components/confirm';
 import { maxBytesLabel, useMediaUpload, type UploadPayload } from '@/app/components/useMediaUpload';
@@ -68,7 +71,14 @@ export default function ImageUploader() {
       >
         {/* 图床专属：压缩开关（音频不做转码，没有这一项） */}
         <label className="image-hosting-upload__compress" onClick={(e) => e.stopPropagation()}>
-          <input type="checkbox" id="compress-toggle" ref={compressRef} defaultChecked /> 压缩图片（减小文件体积，轻微损失画质）
+          <input
+            type="checkbox"
+            className="form-check-input"
+            id="compress-toggle"
+            ref={compressRef}
+            defaultChecked
+          />{' '}
+          压缩图片（减小文件体积，轻微损失画质）
         </label>
       </MediaDropZone>
 
@@ -125,7 +135,11 @@ export function ImageGallery({ images, isOwner = false }: { images: GalleryImage
   }, []);
 
   function copyLink(imageId: string) {
-    navigator.clipboard.writeText(imageId).then(() => {
+    void copyToClipboard(imageId).then((ok) => {
+      if (!ok) {
+        showToast('复制失败，请手动复制', 'error');
+        return;
+      }
       setCopiedId(imageId);
       setTimeout(() => setCopiedId((cur) => (cur === imageId ? null : cur)), 1500);
     });
@@ -133,7 +147,11 @@ export function ImageGallery({ images, isOwner = false }: { images: GalleryImage
 
   function copyPreviewLink() {
     if (!preview) return;
-    navigator.clipboard.writeText(preview.id).then(() => {
+    void copyToClipboard(preview.id).then((ok) => {
+      if (!ok) {
+        showToast('复制失败，请手动复制', 'error');
+        return;
+      }
       setPreviewCopied(true);
       setTimeout(() => setPreviewCopied(false), 1500);
     });
@@ -175,11 +193,11 @@ export function ImageGallery({ images, isOwner = false }: { images: GalleryImage
       <div className="image-hosting-grid" id="image-grid">
         {list.length === 0 ? (
           <div className="image-hosting-grid__empty">
-            <svg viewBox="0 0 24 24" width="48" height="48" fill="none" stroke="currentColor" strokeWidth="1.5" opacity="0.3">
-              <rect x="3" y="3" width="18" height="18" rx="2" /><circle cx="8.5" cy="8.5" r="1.5" /><polyline points="21 15 16 10 5 21" />
-            </svg>
-            <p>还没有上传图片</p>
-            <p>点击上方区域开始上传</p>
+            <EmptyState
+              icon={ImageIcon}
+              title="还没有上传图片"
+              description="点击上方区域开始上传"
+            />
           </div>
         ) : (
           list.map((img) => (
@@ -194,18 +212,37 @@ export function ImageGallery({ images, isOwner = false }: { images: GalleryImage
               </div>
               <div className="image-hosting-card__id" title="图片ID">{img.id}</div>
               <div className="image-hosting-card__actions">
-                <button className="image-hosting-card__btn" onClick={() => copyLink(img.id)} title="复制图片ID">
+                <button
+                  type="button"
+                  className={`image-hosting-card__btn${copiedId === img.id ? ' is-copied' : ''}`}
+                  onClick={() => copyLink(img.id)}
+                  aria-label={copiedId === img.id ? '已复制图片ID' : '复制图片ID'}
+                  data-tooltip={copiedId === img.id ? '已复制' : '复制图片ID'}
+                >
                   {copiedId === img.id ? (
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="20 6 9 17 4 12" /></svg>
+                    <Check size={16} strokeWidth={2.2} aria-hidden="true" />
                   ) : (
-                    <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><rect x="9" y="9" width="13" height="13" rx="2" /><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" /></svg>
+                    <Copy size={16} strokeWidth={1.75} aria-hidden="true" />
                   )}
                 </button>
-                <a className="image-hosting-card__btn" href={`/api/images/${img.id}/raw`} target="_blank" rel="noreferrer" title="新窗口打开">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>
+                <a
+                  className="image-hosting-card__btn"
+                  href={`/api/images/${img.id}/raw`}
+                  target="_blank"
+                  rel="noreferrer"
+                  aria-label="新窗口打开"
+                  data-tooltip="新窗口打开"
+                >
+                  <ExternalLink size={16} strokeWidth={1.75} aria-hidden="true" />
                 </a>
-                <button className="image-hosting-card__btn image-hosting-card__btn--danger" onClick={() => deleteImage(img.id)} title="删除">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" strokeWidth="2"><polyline points="3 6 5 6 21 6" /><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2" /></svg>
+                <button
+                  type="button"
+                  className="image-hosting-card__btn image-hosting-card__btn--danger"
+                  onClick={() => deleteImage(img.id)}
+                  aria-label="删除"
+                  data-tooltip="删除"
+                >
+                  <Trash2 size={16} strokeWidth={1.75} aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -222,20 +259,34 @@ export function ImageGallery({ images, isOwner = false }: { images: GalleryImage
       >
         <div className="image-hosting-preview__content" onClick={(e) => e.stopPropagation()}>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img id="preview-img" src={preview?.url ?? ''} alt={preview?.name ?? ''} />
+          {preview ? <img id="preview-img" src={preview.url} alt={preview.name} /> : null}
           <div className="image-hosting-preview__info">
             <span id="preview-name">{preview?.name ?? ''}</span>
-            <div>
-              <button className="image-hosting-card__btn" id="preview-copy-btn" onClick={copyPreviewLink}>
-                {previewCopied ? '已复制' : '复制图片ID'}
+            <div className="image-hosting-preview__actions">
+              <button
+                type="button"
+                className={`image-hosting-preview__btn${previewCopied ? ' is-copied' : ''}`}
+                id="preview-copy-btn"
+                onClick={copyPreviewLink}
+              >
+                {previewCopied ? (
+                  <Check size={14} strokeWidth={2.2} aria-hidden="true" />
+                ) : (
+                  <Copy size={14} strokeWidth={1.75} aria-hidden="true" />
+                )}
+                <span>{previewCopied ? '已复制' : '复制图片ID'}</span>
               </button>
               {/* owner 专属：图片管理（/image/admin 图床专属管理页）。 */}
               {isOwner && (
-                <a className="image-hosting-card__btn" href="/image/admin">图片管理</a>
+                <a className="image-hosting-preview__btn image-hosting-preview__btn--secondary" href="/image/admin">
+                  图片管理
+                </a>
               )}
             </div>
           </div>
-          <button className="image-hosting-preview__close" onClick={() => setPreview(null)}>&times;</button>
+          <button type="button" className="image-hosting-preview__close" aria-label="关闭预览" onClick={() => setPreview(null)}>
+            &times;
+          </button>
         </div>
       </div>
     </>

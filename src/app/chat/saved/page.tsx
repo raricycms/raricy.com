@@ -1,8 +1,10 @@
 import Link from 'next/link';
 import { forbidden } from 'next/navigation';
+import { Bookmark } from 'lucide-react';
 import { isCurrentlyBanned } from '@/lib/auth';
 import { ymdhms } from '@/lib/format';
 import { requireCoreUser } from '@/lib/guard';
+import EmptyState from '@/app/components/EmptyState';
 import {
   SAVED_MESSAGE_MAX,
   listSavedMessages,
@@ -102,9 +104,11 @@ export default async function SavedMessagesPage({
       </p>
 
       {page.items.length === 0 ? (
-        <div className="saved-page__empty">
-          还没有保存的消息。在私聊消息上右键（手机长按）→「保存」，就会出现在这里。
-        </div>
+        <EmptyState
+          icon={Bookmark}
+          title="还没有保存的消息"
+          description="在私聊消息上右键（手机长按）→「保存」，就会出现在这里。"
+        />
       ) : (
         <ul className="saved-msg-list">
           {page.items.map((item) => (

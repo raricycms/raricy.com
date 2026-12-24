@@ -11,8 +11,10 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check, Copy } from 'lucide-react';
 import { confirmDialog } from './confirm';
 import { showToast } from './toast';
+import { useCopyFeedback } from './CopyButton';
 
 interface OptionData {
   id: number;
@@ -160,31 +162,26 @@ export default function VoteEmbed({
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
-// VoteIdCopy — ID 行 + 复制按钮（写剪贴板 →"已复制" 1.5s 回退）
+// VoteIdCopy — ID 行 + 复制按钮（就地 Copy → ✓ 1.5s 回退，不刷 Toast）
 // ─────────────────────────────────────────────────────────────────────────────
 export function VoteIdCopy({ voteId }: { voteId: string }) {
-  const [copied, setCopied] = useState(false);
-
-  async function copy() {
-    try {
-      if (navigator.clipboard?.writeText) {
-        await navigator.clipboard.writeText(voteId);
-        setCopied(true);
-        setTimeout(() => setCopied(false), 1500);
-      } else {
-        showToast('投票ID：' + voteId, 'info');
-      }
-    } catch {
-      showToast('复制失败，请手动复制：' + voteId, 'error');
-    }
-  }
+  const { copied, copy } = useCopyFeedback(1500);
 
   return (
     <div className="vote-item__id" style={{ marginTop: 12 }}>
       <span>ID：</span>
       <code>{voteId}</code>
-      <button type="button" className="vote-item__copy-btn" onClick={copy}>
-        {copied ? '已复制' : '复制'}
+      <button
+        type="button"
+        className={`vote-item__copy-btn${copied ? ' is-copied' : ''}`}
+        onClick={() => void copy(voteId, '复制失败，请手动复制：' + voteId)}
+      >
+        {copied ? (
+          <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+        ) : (
+          <Copy size={12} strokeWidth={1.75} aria-hidden="true" />
+        )}
+        <span>{copied ? '已复制' : '复制'}</span>
       </button>
     </div>
   );

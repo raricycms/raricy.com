@@ -40,7 +40,7 @@
   padding: 1rem 1.25rem;
   /* 嵌在博客正文卡里，同色就看不见了 —— 取深一档的 content 色。 */
   background: var(--color-background-content);
-  border-radius: 16px;
+  border-radius: v.$radius-field;
 
   &__head {
     display: flex;
@@ -109,10 +109,15 @@
   align-items: center;
   gap: 1rem;
   flex-wrap: wrap;
-  padding: 1rem 1.25rem;
+  padding: v.$space-5 v.$space-6;
   /* 无边框总则：容器轮廓不用描边（本容器不可点，故无 hover 光晕）。 */
   background: var(--color-background-card);
-  border-radius: 0.5rem;
+  border-radius: v.$radius-card;
+
+  @media (max-width: 768px) {
+    border-radius: v.$radius-field;
+    padding: v.$space-4 v.$space-5;
+  }
 
   &__main {
     flex: 1;
@@ -120,6 +125,7 @@
   }
 
   &__title {
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--color-text-primary);
     text-decoration: none;
@@ -132,7 +138,7 @@
   &__meta {
     font-size: 0.85rem;
     color: var(--color-text-secondary);
-    margin-top: 0.25rem;
+    margin-top: 0.35rem;
     display: flex;
     align-items: center;
     gap: 0.5rem;
@@ -144,8 +150,9 @@
    这里不能写成「私密（id 隐藏）」之类，那会暗示它有个被藏起来的 id。 */
 .favorite-badge {
   font-size: 0.75rem;
-  padding: 2px 8px;
-  border-radius: 999px;
+  font-weight: 500;
+  padding: 2px 10px;
+  border-radius: v.$radius-max;
   white-space: nowrap;
 
   &--public {
@@ -154,7 +161,7 @@
   }
 
   &--private {
-    background: var(--color-background-subtle);
+    background: var(--color-background-content);
     color: var(--color-text-secondary);
   }
 }
@@ -162,19 +169,34 @@
 /* 公开收藏夹的 6 位句柄 —— 只在这颗 chip 上出现，且**只有公开收藏夹才有**。 */
 .favorite-handle {
   font-family: var(--font-mono);
-  font-size: 0.9rem;
-  letter-spacing: 0.05em;
-  padding: 3px 10px;
-  border-radius: 0.375rem;
-  background: var(--color-background-highlight);
+  font-size: 0.85rem;
+  letter-spacing: 0.04em;
+  padding: 2px 10px;
+  border-radius: v.$radius-max;
+  background: var(--color-brand-secondary);
   color: var(--color-brand-primary);
-  border: 1px solid var(--color-border);
+  border: none;
 }
 
 .favorite-actions {
   display: flex;
   flex-wrap: wrap;
   gap: 0.5rem;
+}
+
+.favorite-delete-btn {
+  @include m.btn-secondary;
+  color: var(--color-warning-primary);
+
+  &:hover:not(:disabled) {
+    background-color: var(--color-warning-secondary);
+    color: var(--color-warning-primary);
+  }
+
+  &:active:not(:disabled) {
+    background-color: var(--color-warning-primary);
+    color: #fff;
+  }
 }
 
 /* ── 详情页 ───────────────────────────────────────────────────────────────── */
@@ -187,9 +209,13 @@
 }
 
 .favorite-detail__title {
-  font-size: 1.5rem;
+  font-size: 1.75rem;
   font-weight: 700;
   color: var(--color-text-primary);
+
+  @media (max-width: 768px) {
+    font-size: 1.5rem;
+  }
 }
 
 .favorite-detail__meta {
@@ -205,19 +231,40 @@
 .favorite-detail__items {
   display: flex;
   flex-direction: column;
-  gap: 0.5rem;
+  gap: v.$space-3;
   margin: 1.25rem 0;
 }
 
 .favorite-detail__item {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 1rem;
-  padding: 0.75rem 1rem;
-  /* 无边框总则：容器轮廓不用描边（本容器不可点，故无 hover 光晕）。 */
+  padding: v.$space-4 v.$space-6;
+  /* 无边框总则：整卡可点，hover 仅亮品牌蓝光晕，不换底色、不位移。 */
   background: var(--color-background-card);
-  border-radius: 0.375rem;
+  border-radius: v.$radius-card;
+  color: var(--color-text-primary);
+  font-weight: 600;
+  text-decoration: none;
+  transition: box-shadow v.$feedback-duration v.$feedback-easing, color v.$feedback-duration v.$feedback-easing;
+  @include m.clickable-card-cue;
+
+  @media (max-width: 768px) {
+    border-radius: v.$radius-field;
+    padding: v.$space-4 v.$space-5;
+  }
+
+  &:hover {
+    box-shadow: var(--shadow-card-brand);
+    color: var(--color-brand-primary);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-brand);
+  }
 
   a {
     color: var(--color-brand-primary);
@@ -234,10 +281,11 @@
 .favorite-snapshot-note {
   font-size: 0.85rem;
   color: var(--color-text-secondary);
-  background: var(--color-background-subtle);
-  border-radius: 0.375rem;
-  padding: 0.5rem 0.75rem;
+  background: var(--color-background-content);
+  border-radius: v.$radius-large;
+  padding: v.$space-2 v.$space-3;
   margin: 0.5rem 0;
+  border: none;
 }
 
 /* ── 博客详情页的收藏选择器（弹窗内容）───────────────────────────────────── */
@@ -259,12 +307,13 @@
   display: flex;
   align-items: center;
   gap: 0.625rem;
-  padding: 0.5rem 0.625rem;
-  border-radius: 0.375rem;
+  padding: 0.5rem 0.75rem;
+  border-radius: v.$radius-large;
   cursor: pointer;
+  transition: background-color v.$feedback-duration v.$feedback-easing;
 
   &:hover {
-    background: var(--color-background-subtle);
+    background: var(--color-surface-tint);
   }
 
   input {
@@ -329,24 +378,26 @@
   }
 }
 
-/* 单行 → 胶囊，与全站字段同一套外观 */
+/* 单行 → 胶囊，与全站字段同一套外观（统一 L2 表面） */
 .favorite-picker__input {
+  @include m.field-surface;
   flex: 1;
   min-width: 8rem;
   padding: 10px 16px;
-  border: none;
-  border-radius: 999px;
-  background: var(--color-background-page);
-  color: var(--color-text-primary);
-  transition: box-shadow v.$feedback-duration v.$feedback-easing;
+  border-radius: v.$radius-max;
+  font-size: 0.95rem;
 
-  &:focus {
-    outline: none;
-    box-shadow: var(--shadow-focus-brand);
-  }
+  &[type="file"] {
+    padding: 6px 12px;
+    font-size: 0.85rem;
 
-  &::placeholder {
-    color: var(--color-text-secondary);
+    &::file-selector-button {
+      @include m.btn-primary;
+      margin-right: 10px;
+      padding: 6px 14px;
+      font-family: inherit;
+      font-size: 0.85rem;
+    }
   }
 }
 

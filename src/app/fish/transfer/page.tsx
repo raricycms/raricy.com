@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ArrowLeftRight } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import { loginUrlWithNext } from '@/lib/safe-url';
 import { getBalance, getTransactions } from '@/lib/fish-service';
@@ -8,6 +9,7 @@ import { ymdhm } from '@/lib/format';
 import { TRANSFER_NOTE_MAX } from '@/lib/fish-transfer-service';
 import { RULES } from '@/lib/rate-limit';
 import PageHeader from '@/app/components/PageHeader';
+import EmptyState from '@/app/components/EmptyState';
 import TransferPanel from '../market/TransferPanel';
 export const dynamic='force-dynamic';
 export const metadata={title:'鱼干转账',robots:{index:false,follow:false}};
@@ -53,7 +55,7 @@ export default async function TransferPage(){
               ))}
             </div>
           ) : (
-            <p className="fish-transfer__empty">还没有转账记录。</p>
+            <EmptyState variant="compact" icon={ArrowLeftRight} title="还没有转账记录" />
           )}
         </section>
         <section className="fish-transfer__card" aria-labelledby="transfer-rules-title">

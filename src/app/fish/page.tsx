@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
-import { ArrowLeftRight, ChevronRight, ReceiptText, ShoppingBag, TrendingUp } from 'lucide-react';
+import { ArrowLeftRight, ChevronRight, QrCode, ReceiptText, ShoppingBag, TrendingUp } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import { isFocusFishTradeBlocked } from '@/lib/focus-mode';
 import { loginUrlWithNext } from '@/lib/safe-url';
@@ -8,6 +8,7 @@ import { getBalance, getTransactions } from '@/lib/fish-service';
 import { fmtFish, signedFish } from '@/lib/fish-amount';
 import { ymdhm } from '@/lib/format';
 import PageHeader from '@/app/components/PageHeader';
+import EmptyState from '@/app/components/EmptyState';
 import FishEntry from './FishEntry';
 import PosterModal from '@/app/components/PosterModal';
 export const dynamic = 'force-dynamic';
@@ -36,7 +37,19 @@ export default async function FishPage() {
       <div className="fish-card__actions">
         <Link href="/fish/transfer" className="fish-card__link fish-card__link--primary"><ArrowLeftRight aria-hidden="true"/>转账</Link>
         <Link href="/fish/transactions" className="fish-card__link"><ReceiptText aria-hidden="true"/>流水</Link>
-        <PosterModal triggerClassName="fish-card__link poster-trigger" label="收款码" src="/api/poster/collect" downloadName={`聪明山-${user.username}-收款码.png`} title="我的鱼干收款码" hint="扫码后填写金额并确认付款。" />
+        <PosterModal
+          triggerClassName="fish-card__link poster-trigger"
+          label={
+            <>
+              <QrCode aria-hidden="true" />
+              收款码
+            </>
+          }
+          src="/api/poster/collect"
+          downloadName={`聪明山-${user.username}-收款码.png`}
+          title="我的鱼干收款码"
+          hint="扫码后填写金额并确认付款。"
+        />
       </div>
     </section>
 
@@ -67,7 +80,7 @@ export default async function FishPage() {
           ))}
         </div>
       ) : (
-        <p className="fish-recent__empty">还没有小鱼干流水。</p>
+        <EmptyState variant="compact" icon={ReceiptText} title="还没有小鱼干流水" />
       )}
     </section>
   </div>;

@@ -1,8 +1,10 @@
+import { PenLine } from 'lucide-react';
 import { requireCoreUser } from '@/lib/guard';
 import { listSubmissions } from '@/lib/daily-quote-service';
 import { QUOTE_STATUS_LABELS } from '@/lib/daily-quote';
 import { ymdhms } from '@/lib/format';
 import DailyQuoteForm from '@/app/components/DailyQuoteForm';
+import EmptyState from '@/app/components/EmptyState';
 import QuotePageShell from '../QuotePageShell';
 import DailyQuoteSubmissionEditor from '@/app/components/DailyQuoteSubmissionEditor';
 import { isCurrentlyBanned } from '@/lib/auth';
@@ -20,7 +22,7 @@ export default async function QuoteSubmissionsPage() {
     {!readOnly && <section className="daily-quote-panel" aria-labelledby="new-quote-heading"><h2 id="new-quote-heading">提交一言</h2><DailyQuoteForm /></section>}
     {readOnly && <p>禁言期间只能查看投稿。</p>}
     <section className="daily-quote-list" aria-labelledby="my-quotes-heading"><h2 id="my-quotes-heading">最近投稿</h2>
-      {!submissions.length && <p>还没有投稿。</p>}
+      {!submissions.length && <EmptyState variant="compact" icon={PenLine} title="还没有投稿" />}
       {submissions.map((quote) => <article className="daily-quote-panel" key={quote.id}>
         <div className="daily-quote-card__meta"><span>{QUOTE_STATUS_LABELS[quote.display_status]}</span><span>{quote.category}</span><span>{quote.signature === 'anonymous' ? '匿名' : '昵称'}</span></div>
         {quote.firstSelectedDay && <p className="daily-quote-card__hint numeric">选登于 {quote.firstSelectedDay}</p>}

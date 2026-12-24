@@ -1,5 +1,8 @@
 import Link from 'next/link';
+import { BarChart3, Briefcase } from 'lucide-react';
 import TradeNav from '../TradeNav';
+import PageHeader from '@/app/components/PageHeader';
+import EmptyState from '@/app/components/EmptyState';
 import { redirect, forbidden } from 'next/navigation';
 import { getCurrentUser, isCoreUser } from '@/lib/auth';
 import { isFocusFishTradeBlocked } from '@/lib/focus-mode';
@@ -116,15 +119,13 @@ export default async function FishTradeStatsPage() {
   const hasSettled = stats.count + stats.incomplete > 0;
 
   return (
-    <div className="content-wrapper">
-      <h1 className="page-title">
-        <span className="icon icon-market" aria-hidden="true" style={{ marginRight: '0.5rem' }}></span>
-        练手盘统计
-      </h1>
-      {/* ★ 副标题里**不写币名**：CLAUDE.md 的「加一个标的要改四处」已经列了三个页面的
-          副标题，这里再写一遍就成了第五处 —— 而那四处是靠人记着的，不是靠编译。 */}
+    <div className="content-wrapper fish-page">
+      <PageHeader
+        title="练手盘统计"
+        back={{ href: '/fish/trade', label: '返回练手盘' }}
+        description="盈亏包含平仓手续费，平仓与爆仓均计入统计。"
+      />
       <TradeNav current="stats" />
-      <p className="tstats-subtitle">盈亏包含平仓手续费，平仓与爆仓均计入统计。</p>
 
       <div className="tstats-kpis">
         <div className="tstats-kpi" data-kpi="pnl">
@@ -180,9 +181,10 @@ export default async function FishTradeStatsPage() {
           />
         </>
       ) : (
-        <p className="tstats-empty">
-          还没有已结清的交易。
-        </p>
+        <section className="card tstats-card">
+          <h2 className="tstats-card__title">历史拆解</h2>
+          <EmptyState variant="compact" icon={BarChart3} title="还没有已结清的交易" />
+        </section>
       )}
 
       <section className="card tstats-card">
@@ -195,7 +197,7 @@ export default async function FishTradeStatsPage() {
           )}
         </div>
         {openRows.length === 0 ? (
-          <p className="tstats-empty">当前没有持仓。</p>
+          <EmptyState variant="compact" icon={Briefcase} title="当前没有持仓" />
         ) : (
           <>
             <div className="table-responsive">
@@ -267,7 +269,9 @@ export default async function FishTradeStatsPage() {
       )}
 
       <p className="tstats-back-line">
-        <Link href="/fish/trade" className="tstats-back">← 回到练手盘</Link>
+        <Link href="/fish/trade" className="read-btn">
+          ← 回到练手盘
+        </Link>
       </p>
     </div>
   );

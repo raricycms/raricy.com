@@ -4,6 +4,7 @@ import { requireCoreUser } from '@/lib/guard';
 import { listVotes } from '@/lib/vote-service';
 import { VoteRedirect, VoteCopyButton } from './VoteMenuClient';
 import PageHeader from '@/app/components/PageHeader';
+import EmptyState from '@/app/components/EmptyState';
 
 export const dynamic = 'force-dynamic';
 
@@ -54,13 +55,16 @@ export default async function VoteListPage() {
           ))}
         </div>
       ) : (
-        <div className="vote-list__empty">
-          <div className="vote-list__empty-icon" aria-hidden="true">
-            <Vote />
-          </div>
-          <div className="vote-list__empty-text">还没有投票</div>
-          <div className="vote-list__empty-subtext">点击「创建投票」开始。</div>
-        </div>
+        <EmptyState
+          icon={Vote}
+          title="还没有投票"
+          description="点击「创建投票」开始。"
+          action={
+            <Link href="/vote/create" className="button button-primary">
+              创建投票
+            </Link>
+          }
+        />
       )}
     </div>
   );

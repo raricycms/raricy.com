@@ -1,7 +1,9 @@
 'use client';
 
 import { useState } from 'react';
+import { KeyRound } from 'lucide-react';
 import CopyButton from '@/app/components/CopyButton';
+import EmptyState from '@/app/components/EmptyState';
 import PasswordInput from '@/app/components/PasswordInput';
 import { FISH_TOKEN_PAGE_SIZE } from '@/lib/fish-token-limits';
 
@@ -179,7 +181,7 @@ export default function FishApiClient({ initialTokens, canCreate = true }: { ini
       </form>}
 
       {tokens.length === 0 ? (
-        <p className="fish-api-empty">还没有签发过凭据。</p>
+        <EmptyState variant="compact" icon={KeyRound} title="还没有签发过凭据" />
       ) : (
         <div className="fish-api-list">
           {tokens.map((t) => {

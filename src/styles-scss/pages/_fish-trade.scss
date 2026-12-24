@@ -19,10 +19,16 @@
 // ═══════════════════════════════════════════════════════
 
 .trade-subtitle {
-  text-align: center;
+  text-align: left;
   color: var(--color-text-secondary);
-  font-size: 0.95rem;
-  margin: -$space-2 0 $space-6;
+  font-size: 0.9rem;
+  margin: 0 0 $space-5;
+
+  p {
+    margin: $space-2 0 0;
+    line-height: 1.65;
+    max-width: 720px;
+  }
 }
 
 // ── 三栏工作台（自选 | 图表 | 下单 + 持仓）──────────────────────────────────
@@ -104,25 +110,32 @@
 
 .trade-card__head {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: center;
-  gap: $space-2;
+  gap: $space-1 $space-2;
   padding: $space-4;
   margin-bottom: $space-6;
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
+  background: var(--color-background-content);
+  border-radius: $radius-field;
 }
 
 .trade-card__balance-label,
 .trade-card__balance-unit {
   font-size: 0.9rem;
   color: var(--color-text-secondary);
+  white-space: nowrap;
+}
+
+.trade-card__balance-label {
+  flex: 1 0 100%;
+  text-align: center;
 }
 
 .trade-card__balance-number {
   font-size: 2rem;
-  font-weight: 800;
-  line-height: 1;
+  font-weight: 700;
+  line-height: 1.1;
   color: var(--color-brand-primary);
   font-variant-numeric: tabular-nums;
 }
@@ -606,28 +619,17 @@
   gap: 4px;
 }
 
-/* 图标钮走「无底色 + 悬停才亮」—— 与讨论 / 评论输入条那颗 .__icon-btn 同款
-   （components/_composer.scss）：30px 见方、圆角 8px、hover 才上淡底与品牌色。
-   不套 .btn-secondary 是因为它把「次级按钮」的文案色与内距一起带过来，
-   而这里要的是**图标**钮（尺寸、圆角、hover 都不是一回事）。 */
+/* 纯图标缩放钮：统一 50% 圆形无边框次级图标钮 + 44px 隐形触控热区。 */
 .trade-chart__zoom-btn {
+  @include m.btn-secondary;
+  @include m.hit-target-44(-7px);
   display: inline-flex;
   align-items: center;
   justify-content: center;
   width: 30px;
   height: 30px;
   padding: 0;
-  border: none;
-  border-radius: 8px;
-  background: transparent;
-  color: var(--color-text-secondary);
-  cursor: pointer;
-  transition: background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
-
-  &:hover {
-    background: var(--color-background-subtle);
-    color: var(--color-brand-primary);
-  }
+  border-radius: 50%;
 }
 
 // ── 图表的装载 / 错误 / 提示 ────────────────────────────────────────────────
@@ -760,22 +762,14 @@
 }
 
 .trade-leverage__input {
+  @include m.field-surface;
   width: 4.5rem;
   padding: 4px 10px;
-  background: var(--color-background-page);
-  border: none;
   border-radius: $radius-max;
-  color: var(--color-text-primary);
   font-size: 0.9rem;
   font-weight: 700;
   text-align: center;
   font-variant-numeric: tabular-nums;
-  transition: box-shadow $feedback-duration $feedback-easing;
-
-  &:focus {
-    outline: none;
-    box-shadow: var(--shadow-focus-brand);
-  }
 }
 
 .trade-leverage__unit {
@@ -800,7 +794,7 @@
   align-items: center;
   gap: $space-2;
   padding: $space-3 $space-4;
-  background: var(--color-background-page);
+  background: var(--color-background-content);
   border: none;
   border-radius: $radius-max;
   transition: box-shadow $feedback-duration $feedback-easing;
@@ -861,9 +855,9 @@
   justify-content: space-between;
   gap: $space-1 $space-3;
   margin: $space-6 0 $space-4;
-  padding: $space-3 $space-4;
+  padding: $space-3 $space-5;
   background: var(--color-background-highlight);
-  border-radius: $radius-large;
+  border-radius: $radius-field;
   font-size: 0.85rem;
   color: var(--color-text-secondary);
 
@@ -879,30 +873,23 @@
 }
 
 .trade-submit {
-  @include m.btn-primary;
+  @include m.btn-primary-solid;
   display: block;
   width: 100%;
+  min-height: 44px;
   padding: $space-3 $space-4;
-  font-size: 1rem;
-  font-weight: 700;
-  cursor: pointer;
-
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+  font-size: 0.95rem;
+  font-family: inherit;
 }
 
 // ── 持仓列表 ────────────────────────────────────────────────────────────────
 
 .trade-empty {
   margin: 0;
-  padding: $space-6 $space-4;
+  padding: $space-5 $space-4;
   text-align: center;
   font-size: 0.9rem;
   color: var(--color-text-secondary);
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
 }
 
 .trade-positions {
@@ -943,8 +930,8 @@
   align-items: center;
   gap: $space-3;
   padding: $space-3 $space-4;
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
+  background: var(--color-background-content);
+  border-radius: $radius-field;
 }
 
 .trade-position__main {
@@ -971,12 +958,12 @@
    方向是它唯一的风险标注（拿掉它，一行「1× 空头刚被腰斩」与一笔无关紧要的 1× 多单
    长得一模一样）。做多用中性底、做空借 warning 那一对色 —— 做空是「会反向爆仓」的那一侧。 */
 .trade-position__dir {
-  padding: 1px 6px;
-  border-radius: $radius-small;
+  padding: 1px 8px;
+  border-radius: $radius-max;
   background: var(--color-background-highlight);
   color: var(--color-text-secondary);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 
   &--short {
     background: var(--color-warning-secondary);
@@ -984,15 +971,14 @@
   }
 }
 
-/* 倍数角标。**它是这一行的属性，不是控件** —— 所以用淡底徽标，不套 btn-tab
-   （套了就会被读成「点它能改倍数」，而上方那个选择器只作用于**下一笔**）。 */
+/* 倍数角标。**它是这一行的属性，不是控件** —— 所以用淡底胶囊徽标，不套 btn-tab。 */
 .trade-position__lev {
-  padding: 1px 6px;
-  border-radius: $radius-small;
+  padding: 1px 8px;
+  border-radius: $radius-max;
   background: var(--color-warning-secondary);
   color: var(--color-warning-primary);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .trade-position__entry {
@@ -1152,10 +1138,10 @@
 .trade-confirm__dir {
   display: inline-block;
   padding: 1px 8px;
-  border-radius: $radius-small;
+  border-radius: $radius-max;
   background: var(--color-background-highlight);
   color: var(--color-text-secondary);
-  font-weight: 700;
+  font-weight: 600;
 
   &--short {
     background: var(--color-warning-secondary);
@@ -1163,15 +1149,13 @@
   }
 }
 
-/* 弹窗里的倍数角标。与持仓行那枚（.trade-position__lev）同款 —— 同一件事在两屏
-   里长得一样，用户不必学第二遍。字号大一点是因为弹窗的基准字号本来就大。 */
 .trade-confirm__lev {
   display: inline-block;
   padding: 1px 8px;
-  border-radius: $radius-small;
+  border-radius: $radius-max;
   background: var(--color-warning-secondary);
   color: var(--color-warning-primary);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 /* 爆仓价。**固定用红**，不跟涨跌走：它是这一屏里唯一一个「到了这条线就归零」的数，
@@ -1182,8 +1166,8 @@
 }
 
 .trade-confirm__row--total {
+  margin-top: $space-2;
   padding-top: $space-2;
-  border-top: 1px solid var(--color-border);
 
   dd {
     font-size: 1.05rem;
@@ -1197,8 +1181,8 @@
 .trade-confirm__disclaimer {
   margin: $space-4 0 0;
   padding: $space-3 $space-4;
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
+  background: var(--color-background-content);
+  border-radius: $radius-field;
   font-size: 0.8rem;
   line-height: 1.6;
   color: var(--color-text-secondary);
@@ -1235,25 +1219,12 @@
 }
 
 .trade-confirm__ok {
+  @include m.btn-primary-solid;
   flex: 1;
-  padding: $space-3 $space-4;
-  border: none;
-  border-radius: $radius-max;
-  background: var(--color-brand-primary);
-  color: #fff;
+  min-height: 42px;
+  padding: $space-2 $space-4;
   font-size: 0.95rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: filter $feedback-duration $feedback-easing;
-
-  &:hover:not(:disabled) {
-    filter: brightness(0.92);
-  }
-
-  &:disabled {
-    opacity: 0.5;
-    cursor: not-allowed;
-  }
+  font-family: inherit;
 }
 
 // ── 最近结清 ────────────────────────────────────────────────────────────────
@@ -1300,12 +1271,10 @@
 
 .trade-settled__empty {
   margin: 0;
-  padding: $space-6 $space-4;
+  padding: $space-5 $space-4;
   text-align: center;
   font-size: 0.9rem;
   color: var(--color-text-secondary);
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
 }
 
 .trade-settled__list {
@@ -1320,11 +1289,11 @@
 .trade-settled__row {
   display: flex;
   flex-wrap: wrap;
-  align-items: baseline;
-  gap: $space-1 $space-2;
-  padding: $space-3 $space-4;
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
+  align-items: center;
+  gap: $space-2 $space-3;
+  padding: $space-3 $space-5;
+  background: var(--color-background-content);
+  border-radius: $radius-field;
 }
 
 .trade-settled__name {
@@ -1336,12 +1305,12 @@
 /* 方向角标（多 / 空）。与持仓行那枚（.trade-position__dir）同款，且**恒显示** ——
    1× 空头没有倍数角标可依，结清记录上少了方向就与一笔 1× 多单分不出来。 */
 .trade-settled__dir {
-  padding: 1px 6px;
-  border-radius: $radius-small;
+  padding: 1px 8px;
+  border-radius: $radius-max;
   background: var(--color-background-highlight);
   color: var(--color-text-secondary);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 
   &--short {
     background: var(--color-warning-secondary);
@@ -1349,25 +1318,22 @@
   }
 }
 
-/* 倍数角标与持仓行那枚（.trade-position__lev）同款 —— 同一件事在两处长得一样。 */
 .trade-settled__lev {
-  padding: 1px 6px;
-  border-radius: $radius-small;
+  padding: 1px 8px;
+  border-radius: $radius-max;
   background: var(--color-warning-secondary);
   color: var(--color-warning-primary);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
-/* 状态徽标：卖出 = 中性，爆仓 = 红。**这是判决不是行情**，所以不用涨跌那一对色
-   （同持仓行的「已跌破爆仓价」）。 */
 .trade-settled__tag {
   padding: 1px 8px;
   border-radius: $radius-max;
   background: var(--color-background-highlight);
   color: var(--color-text-secondary);
-  font-size: 0.7rem;
-  font-weight: 700;
+  font-size: 0.75rem;
+  font-weight: 600;
 }
 
 .trade-settled__tag--liquidated {

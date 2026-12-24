@@ -509,6 +509,7 @@ export default function UploadForm({ clip }: { clip?: EditClip }) {
           <div className="clipboard-form__group clipboard-form__group--checkbox">
             <input
               type="checkbox"
+              className="form-check-input"
               id="publicity"
               name="publicity"
               checked={publicity}
@@ -526,6 +527,7 @@ export default function UploadForm({ clip }: { clip?: EditClip }) {
             <div className="clipboard-form__group clipboard-form__group--checkbox">
               <input
                 type="checkbox"
+                className="form-check-input"
                 id="autoSaveToggle"
                 name="autoSave"
                 checked={autoSave}

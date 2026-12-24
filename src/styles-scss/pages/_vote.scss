@@ -41,9 +41,14 @@
   align-items: center;
   gap: $space-3;
   margin-bottom: $space-6;
-  padding: $space-3 $space-4;
+  padding: $space-3 $space-5;
   background: var(--color-background-card);
-  border-radius: $radius-field;
+  border-radius: $radius-card;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+    padding: $space-3 $space-4;
+  }
 
   &__label {
     font-size: 0.85rem;
@@ -97,17 +102,29 @@
 }
 
 .vote-item {
+  position: relative;
   display: block;
   background: var(--color-background-card);
-  border-radius: 20px;
-  padding: $space-4 $space-6;
+  border-radius: $radius-card;
+  padding: $space-5 $space-6;
   text-decoration: none;
-  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
+  transition: box-shadow $feedback-duration $feedback-easing;
+  @include m.clickable-card-cue;
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+    padding: $space-4 $space-5;
+  }
 
   /* 整卡是 <Link> → 可点卡：常态无边框、无阴影，hover 只提品牌蓝光晕，
      不位移 —— 与博客首页 .blog-item 一致。 */
   &:hover {
     box-shadow: var(--shadow-card-brand);
+  }
+
+  &:focus-visible {
+    outline: none;
+    box-shadow: var(--shadow-focus-brand);
   }
 
   &__header {
@@ -120,7 +137,7 @@
     &-title {
       flex: 1 1 auto;
       min-width: 0;
-      font-size: 1.0625rem;
+      font-size: 1.05rem;
       font-weight: 600;
       color: var(--color-text-primary);
       margin: 0;
@@ -129,34 +146,36 @@
     }
 
     &-meta {
-      font-size: 0.8rem;
+      font-size: 0.85rem;
       color: var(--color-text-secondary);
       white-space: nowrap;
     }
 
     &-locked {
+      display: inline-block;
       margin-left: 0.5rem;
-      padding: 0.15rem 0.5rem;
+      padding: 2px 10px;
       background: var(--color-warning-secondary);
       color: var(--color-warning-primary);
-      border-radius: 0.25rem;
-      font-size: 0.7rem;
+      border-radius: $radius-max;
+      font-size: 0.75rem;
+      font-weight: 500;
     }
   }
 
   &__id {
-    margin-top: 0.4rem;
-    font-size: 0.75rem;
+    margin-top: 0.5rem;
+    font-size: 0.8rem;
     color: var(--color-text-secondary);
     display: flex;
     align-items: center;
     gap: 0.5rem;
 
     code {
-      background: var(--color-background-page);
-      border: 1px solid var(--color-border);
-      border-radius: 0.25rem;
-      padding: 0.15rem 0.4rem;
+      background: var(--color-background-content);
+      border: none;
+      border-radius: $radius-small;
+      padding: 2px 8px;
       font-size: 0.8rem;
       font-family: var(--font-mono);
       color: var(--color-text-primary);
@@ -164,18 +183,21 @@
   }
 
   &__copy-btn {
-    padding: 0.15rem 0.5rem;
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-    border: 1px solid transparent;
-    border-radius: 0.25rem;
-    font-size: 0.7rem;
-    cursor: pointer;
-    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
+    @include m.btn-secondary;
+    @include m.hit-target-44(-6px);
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    padding: 3px 10px;
+    font-size: 0.75rem;
+    font-weight: 500;
+    font-family: inherit;
+    line-height: 1.3;
 
-    &:hover {
-      background: var(--color-brand-primary);
-      color: #fff;
+    &.is-copied,
+    &.is-copied:hover {
+      background-color: var(--color-success-secondary);
+      color: var(--color-success-primary);
     }
   }
 }
@@ -183,9 +205,14 @@
 // ---------- 创建表单 ----------
 .vote-form {
   background: var(--color-background-card);
-  border-radius: 0.5rem;
-  padding: 1.5rem;
+  border-radius: $radius-card;
+  padding: $space-6;
   // 去边框：表单卡只靠卡片底色与页面底色的深浅差立层级。
+
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+    padding: $space-4;
+  }
 
   &__group {
     margin-bottom: 1.25rem;
@@ -195,30 +222,18 @@
       font-weight: 500;
       color: var(--color-text-primary);
       margin-bottom: 0.4rem;
-      font-size: 0.925rem;
+      font-size: 0.9rem;
     }
 
     /* 单行 → 胶囊，与全站字段同一套外观（.vote-option-input 没有自己的样式，
        吃的就是这条） */
     input[type="text"] {
+      @include m.field-surface;
       width: 100%;
       padding: 10px 16px;
-      border: none;
-      border-radius: 999px;
-      background: var(--color-background-page);
-      color: var(--color-text-primary);
-      font-size: 0.925rem;
+      border-radius: $radius-max;
+      font-size: 0.95rem;
       box-sizing: border-box;
-      transition: box-shadow $feedback-duration $feedback-easing;
-
-      &:focus {
-        outline: none;
-        box-shadow: var(--shadow-focus-brand);
-      }
-
-      &::placeholder {
-        color: var(--color-text-secondary);
-      }
     }
   }
 
@@ -243,69 +258,47 @@
     input {
       flex: 1;
     }
-
-    &:last-child .vote-form__remove-option {
-      // keep visible on last row
-    }
   }
 
   &__remove-option {
+    @include m.btn-secondary;
+    @include m.hit-target-44(-6px);
     flex-shrink: 0;
     width: 32px;
     height: 32px;
-    border: 1px solid var(--color-border);
-    border-radius: 0.25rem;
-    background: transparent;
-    color: var(--color-text-secondary);
-    font-size: 1.25rem;
-    cursor: pointer;
+    padding: 0;
+    border-radius: 50%;
+    font-size: 1.2rem;
+    line-height: 1;
     display: flex;
     align-items: center;
     justify-content: center;
-    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
 
-    &:hover {
+    &:hover:not(:disabled) {
+      background-color: var(--color-warning-secondary);
       color: var(--color-warning-primary);
-      border-color: var(--color-warning-primary);
+    }
+
+    &:active:not(:disabled) {
+      background-color: var(--color-warning-primary);
+      color: #fff;
     }
   }
 
   &__add-option {
-    padding: 0.5rem 1rem;
-    background: transparent;
-    border: 1px dashed var(--color-border);
-    border-radius: 0.375rem;
-    color: var(--color-brand-primary);
-    font-size: 0.875rem;
-    cursor: pointer;
-    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
-
-    &:hover {
-      border-color: var(--color-brand-primary);
-      background: var(--color-brand-secondary);
-    }
+    @include m.btn-primary;
+    padding: 8px 16px;
+    font-size: 0.85rem;
+    font-family: inherit;
   }
 
   &__submit {
+    @include m.btn-primary-solid;
     margin-top: 1rem;
-    padding: 0.65rem 2rem;
-    background: var(--color-brand-primary);
-    color: #fff;
-    border: none;
-    border-radius: 0.375rem;
-    font-size: 0.925rem;
-    font-weight: 500;
-    cursor: pointer;
-    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
-
-    &:hover {
-      opacity: 0.9;
-    }
-
-    &:disabled {
-      opacity: 0.5;
-      cursor: not-allowed;
-    }
+    padding: 10px 28px;
+    min-height: 44px;
+    font-size: 0.95rem;
+    font-family: inherit;
   }
 }
 
@@ -323,20 +316,20 @@
   /* 去边框；它嵌在博客正文卡（.blog-content-container）里、与父卡同为卡片色 ——
      改用略深的内容底色，否则同色相贴、去掉描边后就分不出这一块。 */
   background: var(--color-background-content);
-  border-radius: 0.5rem;
-  padding: 1rem 1.25rem;
+  border-radius: $radius-field;
+  padding: $space-5;
   margin: 1rem 0;
-  max-width: 500px;
+  max-width: 520px;
 
   .vote-embed-title {
-    font-size: 1rem;
+    font-size: 1.05rem;
     font-weight: 600;
     color: var(--color-text-primary);
     margin-bottom: 0.5rem;
   }
 
   .vote-embed-total {
-    font-size: 0.8rem;
+    font-size: 0.85rem;
     color: var(--color-text-secondary);
     margin-bottom: 0.5rem;
   }
@@ -349,22 +342,21 @@
     width: 100%;
     text-align: left;
     font-family: inherit;
-    border-radius: 0.375rem;
-    padding: 0.6rem 0.8rem;
+    border: none;
+    border-radius: $radius-large;
+    padding: 10px 14px;
     margin-bottom: 0.4rem;
     cursor: pointer;
-    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
+    transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
     position: relative;
     overflow: hidden;
     background: var(--color-background-card);
 
-    /* 无边框。它是 N 选 1 的选项行、不是卡片 —— hover 换一层更深的底色表示可点，
+    /* 无边框。它是 N 选 1 的选项行、不是卡片 —— hover 换一层淡染底色表示可点，
        而不是像卡片那样加阴影。带专属底色的状态（已选 --selected、结果 --result）
-       用 :not 排除在外，免得 hover 把状态色冲掉。
-       `--voted` 不必再列进来：VoteEmbed.tsx 里它永远与 `--result` 同时挂，已被挡下。
-       :disabled 是只读预览（编辑器）那一档 —— 看得见、点不动，hover 不该再亮。 */
+       用 :not 排除在外，免得 hover 把状态色冲掉。 */
     &:not(.vote-embed-option--selected):not(.vote-embed-option--result):not(:disabled):hover {
-      background: var(--color-background-subtle);
+      background: color-mix(in srgb, var(--color-text-primary) 6%, var(--color-background-card));
     }
 
     &:disabled {
@@ -405,7 +397,7 @@
     left: 0;
     height: 100%;
     background: var(--color-brand-secondary);
-    border-radius: 0.375rem;
+    border-radius: $radius-large;
     z-index: 0;
     transition: width $motion-duration $motion-easing;
   }
@@ -419,29 +411,25 @@
   }
 
   .vote-embed-option-label {
-    font-size: 0.875rem;
+    font-size: 0.9rem;
     color: var(--color-text-primary);
   }
 
   .vote-embed-option-stats {
-    font-size: 0.75rem;
+    font-size: 0.8rem;
     color: var(--color-text-secondary);
     white-space: nowrap;
     margin-left: 0.5rem;
   }
 
-  /* 归「最高级」档。font-family: inherit 必须保留 —— <button> 不继承正文字体，
-     与 .vote-embed-option 同一条纪律。 */
+  /* 唯一确认动作：实蓝主 CTA。font-family: inherit 必须保留 —— <button> 不继承正文字体。 */
   .vote-embed-submit {
-    @include m.btn-primary;
-    margin-top: 0.5rem;
-    padding: 0.45rem 1.5rem;
+    @include m.btn-primary-solid;
+    margin-top: 0.6rem;
+    padding: 8px 24px;
+    min-height: 38px;
     font-family: inherit;
     font-size: 0.85rem;
-
-    &:disabled {
-      opacity: 0.4;
-    }
   }
 
   // 独占一行：与投票按钮同排时（可投票态）两者会紧贴在一起、看不出是两回事
@@ -461,9 +449,10 @@
 
 .vote-embed-badge {
   display: inline-block;
-  padding: 0.15rem 0.5rem;
-  border-radius: 0.25rem;
-  font-size: 0.7rem;
+  padding: 2px 10px;
+  border-radius: $radius-max;
+  font-size: 0.75rem;
+  font-weight: 500;
   margin-bottom: 0.5rem;
 
   &.badge-locked {

@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Briefcase } from 'lucide-react';
+import EmptyState from '@/app/components/EmptyState';
 import { AMOUNT_ERROR, fmtFish, parseFishAmount, roundFish } from '@/lib/fish-amount';
 import { FISH_UNIT_SCALE, unitsToFish } from '@/lib/fish-units';
 import { settleClose, formatFeeRate, liquidationPrice } from '@/lib/market-math';
@@ -670,7 +672,12 @@ export default function TradePanel({
           <div className="trade-card">
             <h2 className="trade-card__title">我的持仓</h2>
             {positions.length === 0 ? (
-              <p className="trade-empty">还没有持仓。开仓后会出现在这里，可随时平仓。</p>
+              <EmptyState
+                variant="compact"
+                icon={Briefcase}
+                title="还没有持仓"
+                description="开仓后会出现在这里，可随时平仓。"
+              />
             ) : (
               <ul className="trade-positions">
                 {positions.map((p) => {

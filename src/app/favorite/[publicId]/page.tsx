@@ -1,7 +1,9 @@
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
+import { Bookmark } from 'lucide-react';
 import { requireCoreUser } from '@/lib/guard';
 import { getPublicFavorite } from '@/lib/favorite-service';
+import EmptyState from '@/app/components/EmptyState';
 import FavoriteDetailActions from '../FavoriteDetailActions';
 
 // 站内共享收藏夹的分享页（6 位句柄）。
@@ -59,13 +61,13 @@ export default async function FavoritePublicPage({
       />
 
       {fav.items.length === 0 ? (
-        <div className="favorite-list__empty">这个收藏夹还是空的。</div>
+        <EmptyState icon={Bookmark} title="这个收藏夹还是空的" />
       ) : (
         <div className="favorite-detail__items">
           {fav.items.map((item) => (
-            <div className="favorite-detail__item" key={item.blogId}>
-              <Link href={`/blog/${item.blogId}`}>{item.title}</Link>
-            </div>
+            <Link className="favorite-detail__item" key={item.blogId} href={`/blog/${item.blogId}`}>
+              <span>{item.title}</span>
+            </Link>
           ))}
         </div>
       )}

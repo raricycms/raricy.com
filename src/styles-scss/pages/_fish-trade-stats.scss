@@ -22,20 +22,19 @@
 // ═══════════════════════════════════════════════════════
 
 .tstats-subtitle {
-  text-align: center;
+  text-align: left;
   color: var(--color-text-secondary);
-  font-size: 0.95rem;
-  margin: -$space-2 0 $space-6;
+  font-size: 0.9rem;
+  margin: 0 0 $space-5;
 }
 
 // ── KPI 行（6 格）──────────────────────────────────────────────────────────
-// 每格是「淡底 + 圆角 + 大号数字 + 小号标签」，与主页积木墙的 .bento-stats 同一套
-// 配方，但**不共用类名**：改其中一份会静默改到另一页。
+// 放在 L0 页底上的独立 KPI 卡片：使用 L1 卡片底色 + 20px 圆角，层级清晰干净。
 .tstats-kpis {
   display: grid;
   grid-template-columns: repeat(6, minmax(0, 1fr));
-  gap: $space-2;
-  margin-bottom: $space-6;
+  gap: $space-3;
+  margin-bottom: $space-5;
 
   // 6 → 3 → 2。数字最长（"+123.4567"）在 2 列档也放得下，不必再往下一档。
   @media (max-width: 991px) {
@@ -49,9 +48,9 @@
 
 .tstats-kpi {
   text-align: center;
-  padding: $space-3 $space-2;
-  background: var(--color-background-subtle);
-  border-radius: $radius-large;
+  padding: $space-4 $space-3;
+  background: var(--color-background-card);
+  border-radius: $radius-field;
 }
 
 .tstats-kpi__label {
@@ -108,8 +107,12 @@ td.tstats-table__num {
 
 // ── 卡片 ───────────────────────────────────────────────────────────────────
 .tstats-card {
-  padding: $space-4 $space-6 $space-6;
-  margin-bottom: $space-4;
+  padding: $space-6;
+  margin-bottom: $space-5;
+
+  @media (max-width: 768px) {
+    padding: $space-4;
+  }
 }
 
 .tstats-card__head {
@@ -155,12 +158,12 @@ td.tstats-table__num {
 // 长得一样。1× 空头没有倍数可依，这一格是它唯一的风险标注。
 .tstats-dir {
   display: inline-block;
-  padding: 1px 6px;
-  border-radius: $radius-small;
+  padding: 1px 8px;
+  border-radius: $radius-max;
   background: var(--color-background-highlight);
   color: var(--color-text-secondary);
   font-size: 0.75rem;
-  font-weight: 700;
+  font-weight: 600;
 
   &--short {
     background: var(--color-warning-secondary);
@@ -189,5 +192,5 @@ td.tstats-table__num {
 
 .tstats-back-line {
   margin: $space-6 0 0;
-  text-align: center;
+  text-align: left;
 }

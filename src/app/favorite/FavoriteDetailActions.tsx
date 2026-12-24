@@ -181,7 +181,7 @@ export default function FavoriteDetailActions({
             >
               <Pencil aria-hidden="true" size={14} /> 改名
             </button>
-            <button type="button" className="read-btn" disabled={busy} onClick={() => void remove()}>
+            <button type="button" className="read-btn favorite-delete-btn" disabled={busy} onClick={() => void remove()}>
               <Trash2 aria-hidden="true" size={14} /> 删除
             </button>
           </>
@@ -200,7 +200,7 @@ export default function FavoriteDetailActions({
             maxLength={FAVORITE_TITLE_MAX}
             onChange={(e) => setName(e.target.value)}
           />
-          <button type="button" className="read-btn" disabled={busy} onClick={() => void rename()}>
+          <button type="button" className="btn btn-primary-solid" disabled={busy} onClick={() => void rename()}>
             保存
           </button>
         </div>

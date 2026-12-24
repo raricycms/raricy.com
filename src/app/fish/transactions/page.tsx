@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { Fish } from 'lucide-react';
 import { getCurrentUser } from '@/lib/auth';
 import { loginUrlWithNext } from '@/lib/safe-url';
 import { getTransactions } from '@/lib/fish-service';
@@ -7,6 +8,7 @@ import { signedFish } from '@/lib/fish-amount';
 import { ymdhm } from '@/lib/format';
 import PageHeader from '@/app/components/PageHeader';
 import SitePager from '@/app/components/SitePager';
+import EmptyState from '@/app/components/EmptyState';
 
 export const dynamic = 'force-dynamic';
 
@@ -106,11 +108,11 @@ export default async function FishTransactionsPage({
           <SitePager page={data.page} pages={data.pages} href={hrefFor} />
         </>
       ) : (
-        <div className="empty-state">
-          <div className="empty-state-icon"><span className="icon icon-fish" aria-hidden="true" style={{ width: '3rem', height: '3rem' }}></span></div>
-          <h3>暂无流水</h3>
-          <p>还没有小鱼干交易记录，快去签到赚取吧！</p>
-        </div>
+        <EmptyState
+          icon={Fish}
+          title="暂无流水"
+          description="还没有小鱼干交易记录，快去签到赚取吧！"
+        />
       )}
     </div>
   );

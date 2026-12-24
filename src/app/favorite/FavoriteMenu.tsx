@@ -7,9 +7,10 @@
 // 用户会在建完之后才发现自己选错，而那时唯一的补救是「复制成另一种」。
 
 import { useRef, useState } from 'react';
-import { Lock, Globe, Download, Trash2, Upload } from 'lucide-react';
+import { Bookmark, Lock, Globe, Download, Trash2, Upload } from 'lucide-react';
 import { confirmDialog } from '@/app/components/confirm';
 import { showToast } from '@/app/components/toast';
+import EmptyState from '@/app/components/EmptyState';
 import { FAVORITE_TITLE_MAX } from '@/lib/favorite-refs';
 
 interface Row {
@@ -205,9 +206,11 @@ export default function FavoriteMenu({ favorites }: { favorites: Row[] }) {
       </div>
 
       {rows.length === 0 ? (
-        <div className="favorite-list__empty">
-          还没有收藏夹。建一个，然后在看文章时点文章底部那颗星标把文章收进来。
-        </div>
+        <EmptyState
+          icon={Bookmark}
+          title="还没有收藏夹"
+          description="建一个收藏夹，然后在看文章时点文章底部星标收进来。"
+        />
       ) : (
         <div className="favorite-list">
           {rows.map((row) => (
@@ -237,7 +240,7 @@ export default function FavoriteMenu({ favorites }: { favorites: Row[] }) {
                 </a>
                 <button
                   type="button"
-                  className="read-btn"
+                  className="read-btn favorite-delete-btn"
                   disabled={busy}
                   onClick={() => void remove(row)}
                 >

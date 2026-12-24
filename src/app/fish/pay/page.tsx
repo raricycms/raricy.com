@@ -128,11 +128,8 @@ export default async function FishPayPage({
   const balance = await getBalance(user.id);
 
   return (
-    <div className="content-wrapper">
-      <h1 className="page-title">
-        <span className="icon icon-market" aria-hidden="true" style={{ marginRight: '0.5rem' }}></span>
-        支付
-      </h1>
+    <div className="content-wrapper fish-page">
+      <h1 className="page-title">支付</h1>
 
       <PayForm
         variant="cashier"

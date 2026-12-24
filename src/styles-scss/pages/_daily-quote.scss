@@ -51,7 +51,7 @@
   position: fixed;
   inset: 0;
   z-index: v.$z-modal;
-  background: rgba(0, 0, 0, .5);
+  background: v.$scrim-modal;
   opacity: 0;
   transition: opacity v.$feedback-duration v.$feedback-easing;
   pointer-events: none;
@@ -218,8 +218,10 @@
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-width: 44px;
-  min-height: 44px;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
   flex-shrink: 0;
 }
 
@@ -303,7 +305,7 @@
   &__category {
     padding: 3px 10px;
     border-radius: v.$radius-max;
-    background: var(--color-background-subtle);
+    background: var(--color-background-content);
     color: var(--color-text-secondary);
     font-size: .8rem;
     line-height: 1.5;
@@ -568,6 +570,7 @@
   }
 
   &__submit {
+    @include m.btn-primary-solid;
     width: 100%;
   }
 
@@ -660,7 +663,7 @@
 
 .daily-quote-panel {
   background: var(--color-background-card);
-  border-radius: 30px;
+  border-radius: v.$radius-card;
   padding: 28px;
   min-width: 0;
   overflow-wrap: anywhere;
@@ -698,20 +701,25 @@
 @media (max-width: 768px) {
   .daily-quote-dialog {
     margin: auto;
+    border-radius: v.$radius-field;
   }
 
   .daily-quote-page {
     padding-top: 24px;
   }
 
-  // 窄屏紧凑条目：与博客目录的卡片同一档（30px → 18px），内距随视口收紧。
+  // 窄屏主卡统一由 30px 降一档为 20px
   .daily-quote-card--list {
     padding: 20px;
-    border-radius: 18px;
+    border-radius: v.$radius-field;
 
     .daily-quote-card__text {
       font-size: 1.1rem;
     }
+  }
+
+  .daily-quote-panel {
+    border-radius: v.$radius-field;
   }
 }
 
@@ -723,10 +731,6 @@
 
   .daily-quote-card__action {
     padding: 10px 12px;
-  }
-
-  .daily-quote-panel {
-    border-radius: 18px;
   }
 
   .daily-quote-card--list {

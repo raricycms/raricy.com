@@ -207,7 +207,7 @@
 .fish-card__balance-number {
   max-width: 100%;
   font-size: 3.25rem;
-  font-weight: 800;
+  font-weight: 700;
   color: var(--color-brand-primary);
   line-height: 1;
   overflow-wrap: anywhere;
@@ -251,21 +251,15 @@
   align-items: center;
   gap: 8px;
   padding: $space-2 $space-4;
-  color: var(--color-brand-primary);
   text-decoration: none;
   font-size: 0.9rem;
   font-weight: 500;
-  border-radius: $radius-max;
-  transition: background-color $feedback-duration $feedback-easing;
+  font-family: inherit;
 
   svg {
     flex: none;
     width: 18px;
     height: 18px;
-  }
-
-  &:hover {
-    background: var(--color-brand-secondary);
   }
 
   // 主行动（转账）：归「最高级」档，空闲就有品牌浅底，与同排次级操作分得开。
@@ -387,11 +381,20 @@
 
 .fish-service {
   background: var(--color-background-card);
-  border-radius: 30px;
+  border-radius: $radius-card;
   min-width: 0;
+  transition: box-shadow $feedback-duration $feedback-easing;
 
   @media (max-width: 768px) {
-    border-radius: 20px;
+    border-radius: $radius-field;
+  }
+
+  &:hover {
+    box-shadow: var(--shadow-card-brand);
+  }
+
+  &:focus-within {
+    box-shadow: var(--shadow-focus-brand);
   }
 }
 
@@ -400,15 +403,44 @@
   padding: $space-6;
   border-radius: inherit;
   gap: $space-4;
+
+  // 整卡可点卡只由外层 .fish-service 亮品牌蓝光晕，不整卡糊蓝底
+  &:hover {
+    background: transparent;
+  }
+
+  &:focus-visible {
+    outline: none;
+  }
 }
 
-.fish-service .fish-entry__icon svg {
-  width: 26px;
-  height: 26px;
+.fish-service .fish-entry__icon {
+  width: 48px;
+  height: 48px;
+  border-radius: 50%;
+  align-items: center;
+  justify-content: center;
+  background: var(--color-brand-secondary);
+  color: var(--color-brand-primary);
+
+  svg {
+    width: 22px;
+    height: 22px;
+  }
 }
 
 .fish-service .fish-entry__name {
   font-size: 1.05rem;
+}
+
+.fish-service .fish-entry__chevron {
+  opacity: 0.5;
+  transition: color $feedback-duration $feedback-easing, opacity $feedback-duration $feedback-easing;
+}
+
+.fish-service:hover .fish-entry__chevron {
+  color: var(--color-brand-primary);
+  opacity: 1;
 }
 
 // ── 最近流水 ───────────────────────────────────────────────────────────────
@@ -527,31 +559,15 @@
 }
 
 .filter-btn {
+  @include m.btn-tab;
   display: inline-flex;
   align-items: center;
   min-height: 36px;
   padding: $space-2 $space-4;
   font-size: 0.85rem;
   font-weight: 500;
-  border-radius: $radius-max;
-  color: var(--color-text-secondary);
   text-decoration: none;
-  background: var(--color-background-subtle);
-  transition: background-color $feedback-duration $feedback-easing, color $feedback-duration $feedback-easing;
-
-  &:hover {
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-  }
-
-  // 当前筛选项：与全站切页档一致（品牌淡底 + 品牌字），不铺实底 ——
-  // 实底在这里会跟「转账」那颗主按钮抢视线。
-  &.is-active,
-  &.active {
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-    font-weight: 600;
-  }
+  background: var(--color-background-content);
 }
 
 // ═══════════════════════════════════════════════════════
@@ -561,7 +577,7 @@
 .fish-transaction-list {
   display: flex;
   flex-direction: column;
-  gap: $space-2;
+  gap: $space-3;
 }
 
 .fish-transaction {
@@ -570,12 +586,12 @@
   gap: $space-4;
   padding: $space-4 $space-6;
   background: var(--color-background-card);
-  border-radius: $radius-large;
-  /* 流水行不可点：常态不投影。原先那条 hover 提阴影是错的（不可点的元素不该有
-     hover 反馈），连 transition 一起删掉 —— 留着它已无任何阴影可过渡。 */
+  border-radius: $radius-card;
+  /* 流水行不可点：常态不投影、不加 hover 反馈。 */
 
-  @media (max-width: 576px) {
-    padding: $space-3 $space-4;
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
+    padding: $space-4 $space-5;
     gap: $space-3;
   }
 }
@@ -630,12 +646,11 @@
 
 .fish-transaction__type-tag {
   display: inline-block;
-  padding: 1px 6px;
-  font-size: 0.7rem;
-  font-weight: 600;
-  border-radius: 4px;
-  letter-spacing: 0.5px;
-  background: var(--color-background-subtle);
+  padding: 2px 10px;
+  font-size: 0.75rem;
+  font-weight: 500;
+  border-radius: $radius-max;
+  background: var(--color-background-content);
   color: var(--color-text-secondary);
 }
 
@@ -660,26 +675,34 @@
 }
 
 // ═══════════════════════════════════════════════════════
-//  投喂弹窗
+//  投喂弹窗（完整 720ms 升起 + 720ms 落回，遮罩 240ms 淡入淡出）
 // ═══════════════════════════════════════════════════════
 
-// 外壳、遮罩、卡片取全站模态那一套（abstracts/_mixins.scss）。遮罩独立成层是因为
-// 它要接点击关闭；用 fixed 定位，不跟着外壳的安全区内边距缩进。
 .feed-modal {
   @include m.modal-scrim;
-  // 遮罩由 .feed-modal__backdrop 那一层画（它要接点击关闭），容器本身不再铺，
-  // 否则两层 .5 叠成 .75。
   background: none;
-  display: none;
+  display: flex;
+  visibility: hidden;
+  pointer-events: none;
+  transition: visibility 0s $motion-duration;
 
   &--open {
-    display: flex;
-    @include m.modal-enter('.feed-modal__content');
+    visibility: visible;
+    pointer-events: auto;
+    transition: visibility 0s 0s;
 
-    // 这一层的遮罩画在 __backdrop 上（容器自己不铺），淡入挂在它身上。
     .feed-modal__backdrop {
-      @include m.modal-fade;
+      opacity: 1;
     }
+
+    .feed-modal__content {
+      transform: translate3d(0, 0, 0);
+      opacity: 1;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
   }
 }
 
@@ -687,6 +710,12 @@
   position: fixed;
   inset: 0;
   background: $scrim-modal;
+  opacity: 0;
+  transition: opacity $feedback-duration $feedback-easing;
+
+  @media (prefers-reduced-motion: reduce) {
+    transition: none;
+  }
 }
 
 .feed-modal__content {
@@ -694,9 +723,18 @@
   position: relative;
   padding: $space-8 $space-8 $space-6;
   text-align: center;
+  transform: translate3d(0, 80vh, 0);
+  opacity: 0;
+  transition: transform $motion-duration $motion-easing, opacity $feedback-duration $feedback-easing;
 
-  @media (max-width: 480px) {
+  @media (max-width: 768px) {
+    border-radius: $radius-field;
     padding: $space-6 $space-4 $space-4;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    transform: none;
+    transition: none;
   }
 }
 
@@ -728,30 +766,31 @@
 .feed-modal__amount-btn {
   width: 56px;
   height: 56px;
-  border-radius: $radius-large;
-  border: 2px solid var(--color-border);
-  background: var(--color-background-card);
+  border-radius: $radius-field;
+  border: none;
+  background: var(--color-background-content);
   color: var(--color-text-primary);
-  font-size: 1.1rem;
-  font-weight: 700;
+  font-size: 1rem;
+  font-weight: 600;
+  font-family: inherit;
   cursor: pointer;
-  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
+  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, box-shadow $feedback-duration $feedback-easing;
 
   &:hover:not(:disabled) {
-    border-color: var(--color-brand-primary);
     background: var(--color-brand-secondary);
     color: var(--color-brand-primary);
   }
 
   &:disabled {
-    opacity: 0.35;
+    opacity: 0.45;
     cursor: not-allowed;
   }
 
-  &--selected {
-    border-color: var(--color-brand-primary);
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
+  &--selected,
+  &--selected:hover:not(:disabled) {
+    background: var(--color-brand-primary);
+    color: #fff;
+    box-shadow: var(--shadow-glow-brand);
   }
 }
 
@@ -769,31 +808,24 @@
 }
 
 .feed-modal__close-btn {
-  display: inline-block;
-  padding: $space-2 $space-6;
-  border: none;
-  border-radius: $radius-max;
-  background: var(--color-background-subtle);
-  color: var(--color-text-secondary);
-  font-size: 0.9rem;
-  cursor: pointer;
-  transition: color $feedback-duration $feedback-easing, background-color $feedback-duration $feedback-easing, border-color $feedback-duration $feedback-easing;
-
-  &:hover {
-    background: var(--color-text-tertiary);
-    color: var(--color-text-primary);
-  }
-}
-
-.feed-modal__confirm-btn {
-  @include m.btn-primary;
-  display: inline-block;
+  @include m.btn-secondary;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
   padding: $space-2 $space-6;
   font-size: 0.9rem;
   font-weight: 600;
+  font-family: inherit;
+}
 
-  &:disabled {
-    opacity: 0.4;
-    cursor: not-allowed;
-  }
+.feed-modal__confirm-btn {
+  @include m.btn-primary-solid;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: $space-2 $space-6;
+  font-size: 0.9rem;
+  font-family: inherit;
 }

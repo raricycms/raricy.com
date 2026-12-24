@@ -24,7 +24,7 @@ export default async function FavoritePage() {
       {/* 指南入口与另五个功能区一致（音频 / 图床 / 剪贴板 / 投票 / cattca 都用 GuidePill）：
           指南页本身匿名可读，但站内**没有任何入口**指向它 = 发现成本归零。
           位置照同族：标题下方、主操作旁，不加装饰性文案。 */}
-      <p style={{ marginBottom: '1.25rem', display: 'flex', gap: 'var(--fd-space-3)', alignItems: 'center', flexWrap: 'wrap' }}>
+      <p style={{ marginBottom: '1.25rem', display: 'flex', gap: '12px', alignItems: 'center', flexWrap: 'wrap' }}>
         <GuidePill href="/favorite/guide" />
         <Link href="/quotes/saved" className="read-btn">一言收藏 →</Link>
       </p>

@@ -1,7 +1,10 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { Users } from 'lucide-react';
 import Avatar from '@/app/components/Avatar';
+import EmptyState from '@/app/components/EmptyState';
+import RaricyLoader from '@/app/components/RaricyLoader';
 
 // 收款人选择弹窗 —— 搜索任意用户（服务端已排除自己）。
 //
@@ -102,9 +105,9 @@ export default function RecipientPicker({
             />
             <div className="market-picker__list">
               {loading ? (
-                <div className="market-picker__empty">加载中…</div>
+                <RaricyLoader size={28} label="加载用户…" />
               ) : users.length === 0 ? (
-                <div className="market-picker__empty">没有匹配的用户</div>
+                <EmptyState variant="compact" icon={Users} title="没有匹配的用户" />
               ) : (
                 users.map((u) => (
                   <button

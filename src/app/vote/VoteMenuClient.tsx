@@ -2,7 +2,9 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Check, Copy } from 'lucide-react';
 import { showToast } from '@/app/components/toast';
+import { useCopyFeedback } from '@/app/components/CopyButton';
 
 // 投票跳转输入
 export function VoteRedirect() {
@@ -29,6 +31,7 @@ export function VoteRedirect() {
         }}
       />
       <button
+        type="button"
         className="search-button"
         id="redirect"
         onClick={go}
@@ -39,29 +42,28 @@ export function VoteRedirect() {
   );
 }
 
-// 复制投票 ID
+// 复制投票 ID（就地 Copy → ✓ 反馈，不刷全局 Toast）
 export function VoteCopyButton({ id }: { id: string }) {
-  const [copied, setCopied] = useState(false);
+  const { copied, copy } = useCopyFeedback(1500);
 
-  const copy = (e: React.MouseEvent) => {
+  const handleCopy = (e: React.MouseEvent) => {
     e.preventDefault();
     e.stopPropagation();
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard
-        .writeText(id)
-        .then(() => {
-          setCopied(true);
-          setTimeout(() => setCopied(false), 1500);
-        })
-        .catch(() => showToast('复制失败：' + id, 'error'));
-    } else {
-      showToast('投票 ID：' + id, 'info');
-    }
+    void copy(id, '复制失败：' + id);
   };
 
   return (
-    <button className="vote-item__copy-btn" onClick={copy}>
-      {copied ? '已复制' : '复制'}
+    <button
+      type="button"
+      className={`vote-item__copy-btn${copied ? ' is-copied' : ''}`}
+      onClick={handleCopy}
+    >
+      {copied ? (
+        <Check size={12} strokeWidth={2.2} aria-hidden="true" />
+      ) : (
+        <Copy size={12} strokeWidth={1.75} aria-hidden="true" />
+      )}
+      <span>{copied ? '已复制' : '复制'}</span>
     </button>
   );
 }
