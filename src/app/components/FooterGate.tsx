@@ -19,12 +19,13 @@ import type { ReactNode } from 'react';
 // 【匹配】usePathname 不含 query（/chat?channel=xxx 同样命中）。/chat 目前没有子路由，
 // 但按前缀写，将来加 /chat/xxx 也不会漏。
 
-const HIDE_FOOTER_PREFIXES = ['/chat'];
+const HIDE_FOOTER_PREFIXES = ['/chat', '/blog/upload'];
+const EDIT_BLOG_PATH_RE = /^\/blog\/[^/]+\/edit$/;
 
 export default function FooterGate({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const hidden = HIDE_FOOTER_PREFIXES.some(
-    (p) => pathname === p || pathname.startsWith(`${p}/`)
-  );
+  const hidden =
+    HIDE_FOOTER_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`)) ||
+    EDIT_BLOG_PATH_RE.test(pathname);
   return hidden ? null : <>{children}</>;
 }

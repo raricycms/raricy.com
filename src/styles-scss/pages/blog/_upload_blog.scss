@@ -1,20 +1,900 @@
-.upload-hero {
-    background: var(--color-background-page);
-    padding: 50px 0 30px;
-    text-align: center;
+@use '../../abstracts/variables' as v;
+@use '../../abstracts/mixins' as m;
+@use '../../abstracts/breakpoints' as bp;
+
+// ── 博客创作工作台（发布新文章 / 编辑文章共用）────────────────────────────────
+//
+// 布局原则：
+//   - 桌面（≥993px）：左侧主创作纸面（标题大胶囊 + 右上专注按钮 + MarkdownEditor）
+//     + 右侧 316px 随行「发布设置」卡（唯一 primary-solid 主按钮固定在设置底）。
+//   - 全隐专注模式（html[data-blog-focus='true']）：隐藏站点顶栏、页头、发布设置卡
+//     （连同发布按钮一起藏起防误发）与页脚；纯编辑/预览态柔和居中 960px 护眼行宽，
+//     切「并排」时平滑延展回 1240px。
+//   - 严格三阶无边纸面（L0 页底 / L1 30px 主卡 / L2 20px&999px 内嵌件），0 常态阴影。
+
+.blog-studio {
+  // 发布/编辑页由 FooterGate 免页脚；空态下常规与专注模式均稳落一屏零滚动，正文增多时整页自然拉长。
+  --blog-studio-editor-min-height: clamp(320px, calc(100dvh - 398px), 540px);
+
+  width: 100%;
+  margin: 0 auto;
+  padding: 30px v.$space-4 28px;
+  @include m.site-width-ladder;
+  transition: max-width v.$motion-duration v.$motion-easing,
+              padding-top v.$motion-duration v.$motion-easing,
+              padding-bottom v.$motion-duration v.$motion-easing;
 }
 
-.blog-form-container {
-    max-width: 900px;
-    margin: 40px auto;
-    background: var(--color-background-card);
-    border-radius: 30px;
-    padding: 40px;
+// ── 轻量页顶条（专注模式平滑折叠）────────────────────────────────────────────
+.blog-studio__header-collapse {
+  display: grid;
+  grid-template-rows: 1fr;
+  opacity: 1;
+  transition: grid-template-rows v.$motion-duration v.$motion-easing,
+              opacity 280ms v.$feedback-easing;
+}
 
-    // 窄屏（≤767px）收到 16px：320~390 上 40px 的四周内边距把正文挤成一条窄缝
-    // —— 卡片外侧还站着 .container 的 16px 页边距，两者相加才是到屏幕边的距离。
-    // 断点与编辑器那套窄屏同值（components/_markdown-editor.scss 的 767px）。
-    @media (max-width: 768px) {
-        padding: 16px;
+.blog-studio__header-clip {
+  min-height: 0;
+  overflow: hidden;
+}
+
+.blog-studio__header {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  gap: v.$space-3;
+  min-height: 44px;
+  padding-bottom: 22px;
+  animation:
+    content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards,
+    content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) backwards;
+  transition: transform v.$motion-duration v.$motion-easing,
+              opacity 240ms cubic-bezier(0.28, 0, 0.58, 1);
+}
+
+.blog-studio__back {
+  justify-self: start;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border-radius: 50%;
+  background-color: var(--color-background-card);
+  color: var(--color-text-secondary);
+  text-decoration: none;
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              color v.$feedback-duration v.$feedback-easing;
+
+  svg {
+    flex: none;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      background-color: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
     }
+  }
+
+  &:active {
+    background-color: var(--color-brand-primary);
+    color: #fff;
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+}
+
+// 用 (0,2,0) 作用域压过全局 .page-title 的 margin-bottom，确保与左侧 44px 返回圆钮严格垂直居中。
+.blog-studio__header .blog-studio__title {
+  grid-column: 2;
+  margin: 0;
+  text-align: center;
+  font-size: 1.65rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+// ── 禁言提示横幅 ──────────────────────────────────────────────────────────────
+.blog-studio__ban {
+  margin-bottom: v.$space-5;
+}
+
+.blog-studio__ban-title {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.blog-studio__ban-line {
+  margin: 4px 0 0;
+  font-size: 0.9rem;
+}
+
+// ── 主副双栏栅格 ──────────────────────────────────────────────────────────────
+.blog-studio__grid {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 308px;
+  gap: v.$space-5;
+  align-items: start;
+  transition: grid-template-columns v.$motion-duration v.$motion-easing,
+              gap v.$motion-duration v.$motion-easing;
+
+  &.is-banned {
+    opacity: 0.5;
+    pointer-events: none;
+  }
+}
+
+// ── 左侧主创作纸面（L1 30px 主卡，0 常态阴影）──────────────────────────────────
+.blog-studio__paper {
+  display: flex;
+  flex-direction: column;
+  gap: v.$space-4;
+  min-width: 0;
+  padding: v.$space-6 26px;
+  border-radius: v.$radius-card;
+  background: var(--color-background-card);
+  animation:
+    content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) 56ms backwards,
+    content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) 56ms backwards;
+  transition: transform 240ms cubic-bezier(0.28, 0, 0.58, 1),
+              opacity 240ms cubic-bezier(0.28, 0, 0.58, 1);
+}
+
+.blog-studio__paper-head {
+  display: flex;
+  align-items: center;
+  gap: v.$space-3;
+  min-width: 0;
+}
+
+// 单行标题胶囊：外高 52px（半径 26px），右距 10px 嵌 32px 同心字数胶囊（半径 16px）
+.blog-studio__title-capsule {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px 0 22px;
+  border-radius: v.$radius-max;
+  background: var(--color-background-content);
+  transition: box-shadow v.$feedback-duration v.$feedback-easing;
+
+  &:focus-within {
+    box-shadow: var(--shadow-focus-brand);
+  }
+
+  &:has(.is-invalid-pulse) {
+    box-shadow: 0 0 22px color-mix(in srgb, var(--color-warning-primary) 34%, transparent);
+  }
+}
+
+.blog-studio__title-input {
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 1.25rem;
+  font-weight: 700;
+  line-height: 1.3;
+
+  &::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 0.7;
+    font-weight: 500;
+  }
+
+  // 光晕由外层 .blog-studio__title-capsule 统一承担，避免内层原生输入叠加双环。
+  &:focus,
+  &.is-invalid-pulse,
+  &.is-invalid-pulse:focus {
+    box-shadow: none;
+  }
+}
+
+// 标题同心字数胶囊：6% 自适应半透底座，剩 ≤5 字琥珀、超限警示红
+.blog-studio__title-counter {
+  flex: none;
+  height: 32px;
+  padding: 0 12px;
+  border-radius: v.$radius-max;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font-size: 0.78rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              color v.$feedback-duration v.$feedback-easing;
+
+  &.is-near {
+    background: var(--color-accent-amber-soft);
+    color: var(--color-accent-amber);
+  }
+
+  &.is-over {
+    background: var(--color-warning-secondary);
+    color: var(--color-warning-primary);
+    font-weight: 600;
+  }
+}
+
+// 固定于纸面右上的「专注模式」弹性变形钮：闲置 44×44px 正圆，开启平滑展宽出「专注模式」
+.blog-studio__focus-toggle {
+  position: relative;
+  flex: none;
+  height: 44px;
+  min-width: 44px;
+  padding: 0 12px;
+  border: none;
+  border-radius: v.$radius-max;
+  background: var(--color-background-content);
+  color: var(--color-text-secondary);
+  font-family: inherit;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0;
+  cursor: pointer;
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              color v.$feedback-duration v.$feedback-easing,
+              padding v.$motion-duration v.$motion-easing,
+              gap v.$motion-duration v.$motion-easing;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover:not(:disabled) {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+
+  &:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  &.is-active {
+    padding: 0 16px 0 14px;
+    gap: 7px;
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+  }
+}
+
+.blog-studio__focus-icon {
+  flex: none;
+  transition: transform v.$motion-duration v.$motion-easing;
+
+  .blog-studio__focus-toggle.is-active & {
+    transform: rotate(90deg);
+  }
+}
+
+.blog-studio__focus-text-wrap {
+  display: grid;
+  grid-template-columns: 0fr;
+  opacity: 0;
+  transition: grid-template-columns v.$motion-duration v.$motion-easing,
+              opacity 260ms v.$feedback-easing;
+
+  .blog-studio__focus-toggle.is-active & {
+    grid-template-columns: 1fr;
+    opacity: 1;
+  }
+}
+
+.blog-studio__focus-text {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  font-size: 0.85rem;
+  font-weight: 600;
+  line-height: 1;
+}
+
+// 正文编辑器外壳适配（不侵扰云剪贴板共用的全局 .md-editor）
+// 博客写作采用「内容自然拉长 + 整页滚动」，避免编辑器内部双滚动条。
+.blog-studio__editor-wrap {
+  min-width: 0;
+  border-radius: v.$radius-field;
+  transition: box-shadow v.$feedback-duration v.$feedback-easing;
+
+  .md-editor {
+    transition: box-shadow v.$feedback-duration v.$feedback-easing;
+
+    &:has(.cm-editor.cm-focused) {
+      box-shadow: var(--shadow-focus-brand);
+    }
+  }
+
+  .md-editor__body {
+    height: auto;
+    min-height: var(--blog-studio-editor-min-height);
+    align-items: stretch;
+    transition: min-height v.$motion-duration v.$motion-easing;
+  }
+
+  .md-editor__pane {
+    display: flex;
+    flex-direction: column;
+    overflow-x: clip;
+    overflow-y: visible;
+  }
+
+  .md-editor__pane--source {
+    .cm-editor {
+      display: flex;
+      flex-direction: column;
+      flex: 1 1 auto;
+      height: auto;
+      min-height: 100%;
+    }
+
+    .cm-scroller {
+      flex: 1 1 auto;
+      overflow: visible;
+    }
+  }
+
+  .md-editor__preview-body {
+    overflow: visible;
+  }
+
+  &.is-invalid-pulse {
+    box-shadow: 0 0 22px color-mix(in srgb, var(--color-warning-primary) 34%, transparent);
+  }
+}
+
+.blog-studio__fallback-input {
+  font-family: var(--font-mono);
+}
+
+// ── 右侧随行「发布设置」卡（L1 30px 主卡，唯一 primary-solid 固定于底）──────────
+.blog-studio__aside-wrap {
+  position: sticky;
+  top: calc(var(--navbar-height) + 18px);
+  min-width: 0;
+  transition: opacity 260ms v.$feedback-easing;
+}
+
+.blog-studio__settings {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding: 20px 22px;
+  border-radius: v.$radius-card;
+  background: var(--color-background-card);
+  animation:
+    content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) 112ms backwards,
+    content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) 112ms backwards;
+  transition: transform v.$motion-duration v.$motion-easing,
+              opacity 260ms cubic-bezier(0.28, 0, 0.58, 1);
+
+  @include bp.up(bp.$bp-lg) {
+    // 锁宽防收起动画过程中文字抖动折行，呈刚体柔隐收起。
+    width: 308px;
+  }
+}
+
+.blog-studio__settings-heading {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.blog-studio__field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.blog-studio__label {
+  margin: 0;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+// 摘要内嵌字数框：外圆角 20px，右下距边 8px 嵌 24px 高同心胶囊（20 - 8 = 12px 半径）
+.blog-studio__desc-box {
+  display: flex;
+  flex-direction: column;
+  border-radius: v.$radius-field;
+  background: var(--color-background-content);
+  cursor: text;
+  transition: box-shadow v.$feedback-duration v.$feedback-easing;
+
+  &:focus-within {
+    box-shadow: var(--shadow-focus-brand);
+  }
+
+  &:has(.is-invalid-pulse) {
+    box-shadow: 0 0 22px color-mix(in srgb, var(--color-warning-primary) 34%, transparent);
+  }
+}
+
+.blog-studio__desc {
+  display: block;
+  width: 100%;
+  min-height: 70px;
+  padding: 12px 14px 4px;
+  border: none;
+  outline: none;
+  background: transparent;
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 0.9rem;
+  line-height: 1.5;
+  resize: none;
+
+  &::placeholder {
+    color: var(--color-text-secondary);
+    opacity: 0.7;
+  }
+
+  // 光晕由外层 .blog-studio__desc-box 统一承载。
+  &:focus,
+  &.is-invalid-pulse,
+  &.is-invalid-pulse:focus {
+    box-shadow: none;
+  }
+}
+
+.blog-studio__desc-foot {
+  display: flex;
+  justify-content: flex-end;
+  padding: 2px 8px 8px;
+}
+
+.blog-studio__counter-pill {
+  flex: none;
+  height: 24px;
+  padding: 0 10px;
+  border-radius: v.$radius-max;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  white-space: nowrap;
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              color v.$feedback-duration v.$feedback-easing;
+
+  &.is-near {
+    background: var(--color-accent-amber-soft);
+    color: var(--color-accent-amber);
+  }
+
+  &.is-over {
+    background: var(--color-warning-secondary);
+    color: var(--color-warning-primary);
+    font-weight: 600;
+  }
+}
+
+.blog-studio__hint {
+  margin: 0;
+  font-size: 0.8rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+// 对外可见附加选项（公开警示 + 访客视角预览）平滑展开
+.blog-studio__reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-top: -6px;
+  transition: grid-template-rows v.$motion-duration v.$motion-easing,
+              margin-top v.$motion-duration v.$motion-easing,
+              opacity 260ms v.$feedback-easing;
+
+  &.is-shown {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-top: 2px;
+  }
+}
+
+.blog-studio__reveal-inner {
+  min-height: 0;
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  transform: translateY(-6px);
+  transition: transform v.$motion-duration v.$motion-easing;
+
+  .blog-studio__reveal.is-shown & {
+    transform: translateY(0);
+  }
+}
+
+// 公开警示条独立双向进出场：在「凭链接可读 ↔ 对外公开」间切换无硬蹦硬消。
+.blog-studio__sub-reveal {
+  display: grid;
+  grid-template-rows: 0fr;
+  opacity: 0;
+  margin-bottom: 0;
+  transition: grid-template-rows v.$motion-duration v.$motion-easing,
+              margin-bottom v.$motion-duration v.$motion-easing,
+              opacity 240ms v.$feedback-easing;
+
+  &.is-shown {
+    grid-template-rows: 1fr;
+    opacity: 1;
+    margin-bottom: 10px;
+  }
+}
+
+.blog-studio__sub-reveal-inner {
+  min-height: 0;
+  overflow: hidden;
+  transform: translateY(-4px);
+  transition: transform v.$motion-duration v.$motion-easing;
+
+  .blog-studio__sub-reveal.is-shown & {
+    transform: translateY(0);
+  }
+}
+
+.blog-studio__public-warn {
+  padding: 9px 12px;
+  border-radius: v.$radius-large;
+  background: var(--color-accent-amber-soft);
+  color: var(--color-accent-amber);
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.5;
+}
+
+// 二元胶囊开关行（沿用设置页 Toggle Switch 配方，左文右开关，彻底区分于多选复选框）
+.blog-studio__switch-tile {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: v.$space-3;
+  padding: 11px 14px;
+  border-radius: v.$radius-field;
+  background: var(--color-background-content);
+  cursor: pointer;
+  user-select: none;
+  transition: background-color v.$feedback-duration v.$feedback-easing;
+
+  @media (hover: hover) and (pointer: fine) {
+    &:hover {
+      @include m.expand-shell-hover;
+    }
+  }
+}
+
+.blog-studio__switch-tile--single {
+  align-items: center;
+  min-height: 42px;
+  padding: 9px 10px 9px 16px;
+  border-radius: v.$radius-max;
+}
+
+.blog-studio__switch-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.blog-studio__switch-title {
+  font-size: 0.88rem;
+  font-weight: 500;
+  line-height: 1.4;
+  color: var(--color-text-primary);
+}
+
+.blog-studio__switch-desc {
+  font-size: 0.78rem;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.blog-studio__switch {
+  position: relative;
+  display: inline-block;
+  flex: none;
+  width: 42px;
+  height: 24px;
+  margin-top: 1px;
+
+  .blog-studio__switch-tile--single & {
+    margin-top: 0;
+  }
+
+  input {
+    position: absolute;
+    opacity: 0;
+    width: 0;
+    height: 0;
+    margin: 0;
+
+    &:focus-visible + .blog-studio__switch-slider {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
+    }
+
+    &:checked + .blog-studio__switch-slider {
+      background: var(--color-brand-primary);
+      box-shadow: var(--shadow-glow-brand);
+
+      &::before {
+        transform: translateX(18px);
+      }
+    }
+
+    &:disabled + .blog-studio__switch-slider {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+  }
+}
+
+.blog-studio__switch-slider {
+  position: absolute;
+  inset: 0;
+  border-radius: v.$radius-max;
+  background: var(--color-border);
+  transition: background-color v.$feedback-duration v.$feedback-easing,
+              box-shadow v.$feedback-duration v.$feedback-easing;
+
+  &::before {
+    content: '';
+    position: absolute;
+    left: 3px;
+    top: 3px;
+    width: 18px;
+    height: 18px;
+    border-radius: 50%;
+    background: #fff;
+    transition: transform v.$motion-duration v.$motion-easing;
+  }
+}
+
+// 唯一终结主 CTA（primary-solid，固定在设置卡底部）
+.blog-studio__submit-row {
+  padding-top: 2px;
+}
+
+.blog-studio__submit {
+  @include m.btn-primary-solid;
+
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  width: 100%;
+  height: 44px;
+  padding: 0 v.$space-5;
+  font-family: inherit;
+  font-size: 0.95rem;
+}
+
+// ── 全隐专注模式协同（仅在博客写作页挂载 html[data-blog-focus] 时生效）────────
+html[data-blog-focus] {
+  .site-navbar {
+    transition: transform v.$motion-duration v.$motion-easing,
+                opacity 320ms v.$feedback-easing,
+                background-color v.$feedback-duration v.$feedback-easing,
+                box-shadow v.$feedback-duration v.$feedback-easing;
+  }
+
+  body {
+    transition: padding-top v.$motion-duration v.$motion-easing;
+  }
+
+  .site-scrollbar {
+    transition: top v.$motion-duration v.$motion-easing;
+  }
+}
+
+html[data-blog-focus='true'] {
+  .site-navbar {
+    transform: translateY(-100%);
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .site-navbar-scrim {
+    display: none;
+  }
+
+  body {
+    padding-top: var(--safe-top);
+  }
+
+  .site-scrollbar {
+    top: var(--safe-top);
+  }
+
+  .toast-container--tr {
+    @include bp.down(bp.$bp-md) {
+      top: calc(12px + var(--safe-top));
+    }
+  }
+
+  .blog-studio {
+    --blog-studio-editor-min-height: clamp(360px, calc(100dvh - 252px), 780px);
+    padding-top: v.$space-5;
+    padding-bottom: v.$space-5;
+
+    // 专注模式下纯编辑/预览态收拢到护眼 960px；切「并排」时自动舒展至 1240px 宽画布。
+    &:not(:has(.md-editor[data-mode='split'])) {
+      max-width: 960px;
+    }
+
+    &:has(.md-editor[data-mode='split']) {
+      max-width: 1240px;
+    }
+  }
+
+  .blog-studio__header-collapse {
+    grid-template-rows: 0fr;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .blog-studio__header {
+    transform: translateY(-12px);
+    opacity: 0;
+  }
+
+  .blog-studio__grid {
+    grid-template-columns: minmax(0, 1fr) 0px;
+    gap: 0;
+  }
+
+  .blog-studio__aside-wrap {
+    opacity: 0;
+    pointer-events: none;
+    overflow: hidden;
+  }
+
+  .blog-studio__settings {
+    transform: translateX(24px);
+    opacity: 0;
+  }
+}
+
+// ── 路由离场收束（响应全局 PageStage.is-route-leaving，保留适度明度衔接毛玻璃层）──
+.page-stage.is-route-leaving {
+  .blog-studio__header,
+  .blog-studio__paper,
+  .blog-studio__settings {
+    opacity: 0.36;
+    transform: translateY(10px);
+    transition: transform 220ms cubic-bezier(0.28, 0, 0.58, 1),
+                opacity 220ms cubic-bezier(0.28, 0, 0.58, 1);
+  }
+}
+
+// ── 响应式断点（严格沿用 abstracts/_breakpoints.scss 4 档）────────────────────
+@include bp.down(bp.$bp-lg) {
+  .blog-studio__grid {
+    grid-template-columns: minmax(0, 1fr);
+    gap: v.$space-4;
+  }
+
+  .blog-studio__aside-wrap {
+    position: static;
+  }
+
+  html[data-blog-focus='true'] {
+    .blog-studio__aside-wrap {
+      display: none;
+    }
+
+    .blog-studio:not(:has(.md-editor[data-mode='split'])) {
+      max-width: 1240px;
+    }
+  }
+}
+
+@include bp.down(bp.$bp-md) {
+  .blog-studio {
+    --blog-studio-editor-min-height: clamp(300px, 48dvh, 460px);
+    padding: v.$space-4 v.$space-4 v.$space-8;
+  }
+
+  html[data-blog-focus='true'] .blog-studio {
+    --blog-studio-editor-min-height: clamp(360px, calc(100dvh - 184px), 640px);
+    padding-top: v.$space-3;
+  }
+
+  .blog-studio__header .blog-studio__title {
+    font-size: 1.4rem;
+  }
+
+  .blog-studio__back {
+    width: 40px;
+    height: 40px;
+  }
+
+  .blog-studio__paper,
+  .blog-studio__settings {
+    padding: 18px v.$space-4;
+    border-radius: v.$radius-field;
+  }
+
+  .blog-studio__title-capsule {
+    height: 46px;
+    padding: 0 8px 0 18px;
+  }
+
+  .blog-studio__title-input {
+    font-size: 1.1rem;
+  }
+
+  .blog-studio__title-counter {
+    height: 30px;
+    padding: 0 10px;
+    font-size: 0.75rem;
+  }
+}
+
+// 触屏输入框字号防 iOS 聚焦放大（与 _form-controls.scss 同口径）
+@media (hover: none) and (pointer: coarse) {
+  .blog-studio__title-input {
+    font-size: 1.15rem;
+  }
+
+  .blog-studio__desc {
+    font-size: 1rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html[data-blog-focus] .site-navbar,
+  html[data-blog-focus] body,
+  html[data-blog-focus] .site-scrollbar,
+  .blog-studio,
+  .blog-studio__header-collapse,
+  .blog-studio__grid,
+  .blog-studio__aside-wrap,
+  .blog-studio__focus-toggle,
+  .blog-studio__focus-icon,
+  .blog-studio__focus-text-wrap,
+  .blog-studio__header,
+  .blog-studio__paper,
+  .blog-studio__settings {
+    animation: none;
+    transition: none;
+  }
+
+  .blog-studio__reveal,
+  .blog-studio__reveal-inner,
+  .blog-studio__sub-reveal,
+  .blog-studio__sub-reveal-inner,
+  .blog-studio__switch-slider,
+  .blog-studio__switch-slider::before,
+  .blog-studio__editor-wrap .md-editor__body {
+    transition: none;
+  }
 }

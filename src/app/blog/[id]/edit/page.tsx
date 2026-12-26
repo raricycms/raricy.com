@@ -29,7 +29,7 @@ export async function generateMetadata({
   return { title: blog ? `编辑文章 - ${blog.title}` : '编辑文章 - Raricy.com' };
 }
 
-// 编辑文章 — 与发布页共用 BlogForm 与 upload-hero 页头
+// 编辑文章 — 与发布页共用 BlogForm 创作工作台
 export default async function EditBlogPage({ params }: { params: Promise<{ id: string }> }) {
   const user = await requireCoreUser();
   const { id } = await params;
@@ -51,30 +51,22 @@ export default async function EditBlogPage({ params }: { params: Promise<{ id: s
   const categories = await getCategoryHierarchy();
 
   return (
-    /* 整页收进 .container —— 同 blog/upload：页头与表单卡片都靠它拿左右檐沟，
-       否则窄屏下标题与整张 .blog-form-container 都顶着屏幕两条边。 */
-    <div className="container">
-      <header className="upload-hero">
-        <h1>编辑文章</h1>
-        <p>ID: {blog.id}</p>
-      </header>
-      <BlogForm
-        categories={categories}
-        blog={{
-          id: blog.id,
-          title: blog.title,
-          description: blog.description,
-          categoryId: blog.categoryId,
-          visibility: blog.visibility,
-          allowAnonymousComments: blog.allowAnonymousComments,
-          contentMarkdown: blog.contentMarkdown,
-          // 编辑表单按库里的格式起步并原样回写（null = 认不出，表单回 default）；
-          // 语法版本随草稿恢复，提交时由服务端按当前编译器重新确定。
-          format: blog.format,
-          syntaxVersion: blog.syntaxVersion,
-        }}
-        banInfo={banInfo}
-      />
-    </div>
+    <BlogForm
+      categories={categories}
+      blog={{
+        id: blog.id,
+        title: blog.title,
+        description: blog.description,
+        categoryId: blog.categoryId,
+        visibility: blog.visibility,
+        allowAnonymousComments: blog.allowAnonymousComments,
+        contentMarkdown: blog.contentMarkdown,
+        // 编辑表单按库里的格式起步并原样回写（null = 认不出，表单回 default）；
+        // 语法版本随草稿恢复，提交时由服务端按当前编译器重新确定。
+        format: blog.format,
+        syntaxVersion: blog.syntaxVersion,
+      }}
+      banInfo={banInfo}
+    />
   );
 }
