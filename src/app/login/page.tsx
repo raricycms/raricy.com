@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { safeNextPath } from '@/lib/safe-url';
 import PasswordInput from '@/app/components/PasswordInput';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
+import { beginNavigation } from '@/app/components/navigation-progress';
 import { focusInvalidField, showToast } from '@/app/components/toast';
 
 // 登录页 — 样式结构：auth-page > .container > register-container > register-header
@@ -42,6 +44,7 @@ export default function LoginPage() {
       const data = await res.json();
       if (data.code === 200) {
         showToast(data.message || '登录成功！正在跳转...', 'success');
+        beginNavigation('route');
         router.push(safeNextPath(next));
         router.refresh();
       } else {
@@ -57,7 +60,7 @@ export default function LoginPage() {
   return (
     <div className="auth-page">
       <div className="container">
-        <div className="register-container">
+        <div className="register-container fade-enter">
           <div className="register-header">
             <h2><span className="icon icon-person" aria-hidden="true"></span> 用户登录</h2>
           </div>
@@ -101,11 +104,13 @@ export default function LoginPage() {
               className="button button-primary-solid"
               style={{ width: '100%', marginTop: 20 }}
               disabled={loading}
+              aria-busy={loading || undefined}
               id="submitBtn"
             >
+              {loading ? <ButtonSpinner /> : null}
               <span id="submitText">
-                <span className="icon icon-box-arrow-right" aria-hidden="true"></span>{' '}
-                {loading ? '登录中...' : '立即登录'}
+                {!loading && <span className="icon icon-box-arrow-right" aria-hidden="true"></span>}{' '}
+                {loading ? '登录中…' : '立即登录'}
               </span>
             </button>
           </form>

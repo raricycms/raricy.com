@@ -22,6 +22,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Maximize, Minus, Plus } from 'lucide-react';
+import { useExitTransition } from './useExitTransition';
 
 /**
  * 缩放档位（倍率）。刻意离散：用户要的是「大一点 / 再大一点」，不是精确到小数；
@@ -49,6 +50,7 @@ export default function ImageLightbox({
   const [offset, setOffset] = useState<Offset>({ x: 0, y: 0 });
   /** 拖动中（抑制过渡动画，否则每帧都在追一个动画目标，拖起来发飘）。 */
   const [dragging, setDragging] = useState(false);
+  const { leaving, requestClose } = useExitTransition(onClose, 220);
 
   const overlayRef = useRef<HTMLDivElement>(null);
   const draggingRef = useRef(false);
@@ -91,7 +93,7 @@ export default function ImageLightbox({
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
-        onClose();
+        requestClose();
         return;
       }
       if (e.key === '+' || e.key === '=') changeStep(1);
@@ -100,7 +102,7 @@ export default function ImageLightbox({
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [onClose, changeStep, resetView]);
+  }, [requestClose, changeStep, resetView]);
 
   // ── 滚轮缩放（挂在覆盖层上，且必须非 passive 才能 preventDefault）──────
   useEffect(() => {
@@ -170,7 +172,7 @@ export default function ImageLightbox({
       movedRef.current = false;
       return;
     }
-    onClose();
+    requestClose();
   };
 
   /** 双击图片：1× ↔ 2×（对齐多数看图器）。拖动的两次 click 不算双击。 */
@@ -191,7 +193,7 @@ export default function ImageLightbox({
   return (
     <div
       ref={overlayRef}
-      className="chat-lightbox"
+      className={`chat-lightbox${leaving ? ' is-leaving' : ''}`}
       role="dialog"
       aria-modal="true"
       aria-label="图片预览"
@@ -265,7 +267,7 @@ export default function ImageLightbox({
         </button>
       </div>
 
-      <button type="button" className="chat-lightbox__close" onClick={onClose} aria-label="关闭">
+      <button type="button" className="chat-lightbox__close" onClick={requestClose} aria-label="关闭">
         ×
       </button>
     </div>

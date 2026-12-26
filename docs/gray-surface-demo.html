@@ -1,0 +1,1539 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-light-l2="f3f5f8" data-dark-l2="1e2227">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>聪明山 · 三阶灰 + 自适应半透层 演示</title>
+  <style>
+    /* =========================================================================
+       自托管字体（与站内一致，离线打开优雅回退）
+       ========================================================================= */
+    @font-face {
+      font-family: 'Outfit';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('../public/static/fonts/outfit/Outfit-Latin-Variable.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'Kumbh Sans';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('../public/static/fonts/kumbh-sans/KumbhSans-Latin-Variable.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 400;
+      font-display: swap;
+      src: url('../public/static/fonts/jetbrains-mono/JetBrainsMono-Regular.woff2') format('woff2');
+    }
+    @font-face {
+      font-family: 'JetBrains Mono';
+      font-style: normal;
+      font-weight: 700;
+      font-display: swap;
+      src: url('../public/static/fonts/jetbrains-mono/JetBrainsMono-Bold.woff2') format('woff2');
+    }
+
+    /* =========================================================================
+       站内令牌 + 提案令牌
+       ========================================================================= */
+    :root {
+      --font-body: 'Kumbh Sans', 'Segoe UI', 'Helvetica Neue', Arial, sans-serif;
+      --font-brand: 'Outfit', var(--font-body);
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --radius-max: 999px;
+      --radius-card: 30px;
+      --radius-field: 20px;
+      --radius-large: 10px;
+      --radius-small: 5px;
+
+      --motion-duration: 720ms;
+      --motion-easing: cubic-bezier(0.16, 1, 0.3, 1);
+      --feedback-duration: 240ms;
+      --feedback-easing: ease-out;
+    }
+
+    :root,
+    [data-theme="light"] {
+      color-scheme: light;
+      --color-brand-primary: #2563EB;
+      --color-brand-secondary: rgba(37, 99, 235, 0.1);
+
+      /* 三阶实色灰（已定稿：浅色 #F3F5F8） */
+      --color-background-page: #F8FAFC;
+      --color-background-card: #FFFFFF;
+      --color-background-content: #F3F5F8;
+
+      /* 自适应半透层：基于前景色混色，穿透任意父底色 */
+      --color-surface-tint: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+      --color-control-idle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+
+      --color-text-primary: #0F172A;
+      --color-text-secondary: #64748B;
+      --color-border: #E2E8F0;
+
+      --shadow-card-brand: 0 2px 25px rgba(37, 99, 235, 0.15);
+      --shadow-focus-brand: 0 0 25px rgba(37, 99, 235, 0.28);
+      --shadow-glow-brand: 0 2px 14px rgba(37, 99, 235, 0.35);
+
+      --bar-bg: rgba(255, 255, 255, 0.86);
+    }
+
+    [data-theme="light"][data-light-l2="f4f6f9"] {
+      --color-background-content: #F4F6F9;
+    }
+
+    [data-theme="light"][data-light-l2="f3f5f8"] {
+      --color-background-content: #F3F5F8;
+    }
+
+    [data-theme="light"][data-light-l2="f1f5f9"] {
+      --color-background-content: #F1F5F9;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --color-brand-primary: #23A5FF;
+      --color-brand-secondary: rgba(35, 165, 255, 0.12);
+
+      /* 深色三阶实色灰（已定稿：深色 #1E2227） */
+      --color-background-page: #131517;
+      --color-background-card: #181A1D;
+      --color-background-content: #1E2227;
+
+      /* 深色下同样的混色公式，自动向浅色提亮 */
+      --color-surface-tint: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+      --color-control-idle: color-mix(in srgb, var(--color-text-primary) 10%, transparent);
+
+      --color-text-primary: #F1F5F9;
+      --color-text-secondary: #94A3B8;
+      --color-border: #334155;
+
+      --shadow-card-brand: 0 2px 20px rgba(35, 165, 255, 0.1);
+      --shadow-focus-brand: 0 0 20px rgba(35, 165, 255, 0.32);
+      --shadow-glow-brand: 0 2px 14px rgba(35, 165, 255, 0.38);
+
+      --bar-bg: rgba(24, 26, 29, 0.86);
+    }
+
+    [data-theme="dark"][data-dark-l2="1e2227"] {
+      --color-background-content: #1E2227;
+    }
+
+    [data-theme="dark"][data-dark-l2="21252a"] {
+      --color-background-content: #21252A;
+    }
+
+    [data-theme="light"] [data-dark-only],
+    [data-theme="dark"] [data-light-only] {
+      display: none !important;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+    }
+
+    html {
+      font-size: 16px;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      background-color: var(--color-background-page);
+      color: var(--color-text-primary);
+      line-height: 1.6;
+      padding: 88px 20px 72px;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    button, input, textarea {
+      font: inherit;
+      color: inherit;
+    }
+
+    code {
+      font-family: var(--font-mono);
+    }
+
+    /* =========================================================================
+       顶部悬浮控制栏
+       ========================================================================= */
+    .topbar {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      z-index: 100;
+      width: min(1040px, calc(100% - 28px));
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px 10px 22px;
+      border-radius: var(--radius-max);
+      background: var(--bar-bg);
+      backdrop-filter: blur(18px);
+      -webkit-backdrop-filter: blur(18px);
+      box-shadow: var(--shadow-card-brand);
+    }
+
+    .topbar__title {
+      font-family: var(--font-brand);
+      font-weight: 700;
+      font-size: 1rem;
+      letter-spacing: -0.01em;
+      white-space: nowrap;
+    }
+
+    .topbar__controls {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .seg {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px;
+      border-radius: var(--radius-max);
+      background: var(--color-background-content);
+      gap: 2px;
+    }
+
+    .seg__btn {
+      border: 0;
+      background: transparent;
+      color: var(--color-text-secondary);
+      padding: 6px 14px;
+      border-radius: var(--radius-max);
+      font-size: 0.85rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .seg__btn:hover {
+      color: var(--color-brand-primary);
+    }
+
+    .seg__btn.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    .seg__btn:disabled {
+      opacity: 0.45;
+      cursor: not-allowed;
+    }
+
+    /* =========================================================================
+       主容器与分区
+       ========================================================================= */
+    .wrap {
+      width: min(1000px, 100%);
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      gap: 44px;
+    }
+
+    .section {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .section__head {
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 12px;
+      flex-wrap: wrap;
+      padding: 0 6px;
+    }
+
+    .section__title {
+      margin: 0;
+      font-family: var(--font-brand);
+      font-size: 1.25rem;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+    }
+
+    .section__tag {
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--color-text-secondary);
+    }
+
+    /* 通用标准卡片：严格使用 L1 (--color-background-card) + 30px 圆角 */
+    .card {
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+      padding: 22px 24px;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .label-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      padding: 4px 11px;
+      border-radius: var(--radius-max);
+      font-size: 0.78rem;
+      font-weight: 600;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    .label-pill--muted {
+      background: var(--color-surface-tint);
+      color: var(--color-text-secondary);
+    }
+
+    /* =========================================================================
+       Section 1: 四色阶总览
+       ========================================================================= */
+    .swatch-grid {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 16px;
+    }
+
+    .swatch {
+      border-radius: var(--radius-card);
+      padding: 18px;
+      background: var(--color-background-card);
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .swatch__box {
+      height: 76px;
+      border-radius: var(--radius-field);
+      display: flex;
+      align-items: flex-end;
+      justify-content: space-between;
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 0.75rem;
+      font-weight: 600;
+    }
+
+    .swatch__box--page {
+      background: var(--color-background-page);
+    }
+
+    .swatch__box--card {
+      background: var(--color-background-card);
+      box-shadow: inset 0 0 0 1px var(--color-surface-tint);
+    }
+
+    .swatch__box--content {
+      background: var(--color-background-content);
+    }
+
+    .swatch__box--tint-split {
+      padding: 0;
+      overflow: hidden;
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+    }
+
+    .tint-cell {
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 8px;
+    }
+
+    .tint-cell--page { background: var(--color-background-page); }
+    .tint-cell--card { background: var(--color-background-card); }
+    .tint-cell--content { background: var(--color-background-content); }
+
+    .tint-chip {
+      width: 100%;
+      height: 36px;
+      border-radius: var(--radius-large);
+      background: var(--color-surface-tint);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-family: var(--font-mono);
+      font-size: 0.7rem;
+      color: var(--color-text-secondary);
+    }
+
+    .swatch__name {
+      font-weight: 700;
+      font-size: 0.95rem;
+    }
+
+    .swatch__token {
+      font-family: var(--font-mono);
+      font-size: 0.74rem;
+      color: var(--color-brand-primary);
+      word-break: break-all;
+    }
+
+    .swatch__role {
+      font-size: 0.82rem;
+      color: var(--color-text-secondary);
+      line-height: 1.5;
+    }
+
+    /* =========================================================================
+       Section 2: 博客筛选条（page → card → content）
+       ========================================================================= */
+    .stack {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .filter-card {
+      background: var(--color-background-card);
+      border-radius: var(--radius-max);
+      padding: 10px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .filter-row-meta {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 0 8px 6px;
+      flex-wrap: wrap;
+    }
+
+    .filter-search {
+      flex: 1 1 280px;
+      min-width: 220px;
+      height: 44px;
+      border-radius: var(--radius-max);
+      display: flex;
+      align-items: center;
+      padding: 4px 4px 4px 18px;
+      gap: 8px;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing),
+                  background-color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .filter-search--legacy {
+      background: var(--color-background-page);
+    }
+
+    .filter-search--unified {
+      background: var(--color-background-content);
+    }
+
+    .filter-search:focus-within {
+      box-shadow: var(--shadow-focus-brand);
+    }
+
+    .filter-search input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font-size: 0.92rem;
+    }
+
+    .filter-search input::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    .btn-soft {
+      border: 0;
+      height: 36px;
+      padding: 0 18px;
+      border-radius: var(--radius-max);
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .btn-soft:hover {
+      background: var(--color-brand-primary);
+      color: #FFFFFF;
+    }
+
+    .btn-primary {
+      border: 0;
+      height: 38px;
+      padding: 0 20px;
+      border-radius: var(--radius-max);
+      background: var(--color-brand-primary);
+      color: #FFFFFF;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: filter var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .btn-primary:hover {
+      filter: brightness(1.06);
+    }
+
+    /* 交互式下拉（还原博客主页风格：悬停仅外壳光晕 + 展开白卡蓝影） */
+    .exp-select {
+      position: relative;
+      height: 44px;
+      min-width: 132px;
+      flex: 0 0 auto;
+    }
+
+    .exp-select__shell {
+      position: relative;
+      border-radius: var(--radius-field);
+      overflow: hidden;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .exp-select--legacy .exp-select__shell {
+      background: var(--color-background-page);
+    }
+
+    .exp-select--unified .exp-select__shell {
+      background: var(--color-background-content);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .exp-select:not(.is-open) .exp-select__shell:hover {
+        box-shadow: var(--shadow-focus-brand);
+      }
+    }
+
+    .exp-select.is-open {
+      z-index: 20;
+    }
+
+    .exp-select.is-open .exp-select__shell {
+      position: absolute;
+      top: 0;
+      left: 0;
+      min-width: 168px;
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+    }
+
+    .exp-select__trigger {
+      width: 100%;
+      height: 44px;
+      border: 0;
+      background: transparent;
+      padding: 0 16px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      font-size: 0.92rem;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      white-space: nowrap;
+    }
+
+    .exp-select.is-open .exp-select__trigger,
+    .exp-select.has-value .exp-select__trigger {
+      color: var(--color-text-primary);
+    }
+
+    .exp-select__caret {
+      width: 14px;
+      height: 14px;
+      flex-shrink: 0;
+      transition: transform var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .exp-select.is-open .exp-select__caret {
+      transform: rotate(180deg);
+    }
+
+    .exp-select__menu {
+      display: none;
+      padding: 0 6px 6px;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .exp-select.is-open .exp-select__menu {
+      display: flex;
+    }
+
+    .exp-select__opt {
+      border: 0;
+      background: transparent;
+      text-align: left;
+      padding: 8px 12px;
+      border-radius: 14px;
+      font-size: 0.88rem;
+      color: var(--color-text-secondary);
+      cursor: pointer;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .exp-select__opt:hover,
+    .exp-select__opt.is-selected {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-weight: 600;
+    }
+
+    .filter-seg {
+      height: 44px;
+      padding: 4px;
+      border-radius: var(--radius-max);
+      background: var(--color-background-content);
+      display: inline-flex;
+      align-items: center;
+      gap: 2px;
+    }
+
+    .filter-seg button {
+      height: 36px;
+      border: 0;
+      background: transparent;
+      color: var(--color-text-secondary);
+      padding: 0 14px;
+      border-radius: var(--radius-max);
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .filter-seg button.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    /* =========================================================================
+       Section 3: 直接落在页面画布上的元素（page → content 对比 #F4F6F9 vs #F1F5F9）
+       ========================================================================= */
+    .compare-two {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 24px;
+    }
+
+    /* 故意透明无外卡，直接落在 --color-background-page 上测试边界识别度 */
+    .bare-col {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .bare-col--a {
+      --demo-content: #F4F6F9;
+    }
+
+    .bare-col--b {
+      --demo-content: #F3F5F8;
+    }
+
+    [data-theme="dark"] .bare-col--a {
+      --demo-content: #1E2227;
+    }
+
+    [data-theme="dark"] .bare-col--b {
+      --demo-content: #21252A;
+    }
+
+    .comment-composer {
+      background: var(--demo-content);
+      border-radius: var(--radius-field);
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .comment-composer:focus-within {
+      box-shadow: var(--shadow-focus-brand);
+    }
+
+    .comment-composer textarea {
+      width: 100%;
+      min-height: 70px;
+      border: 0;
+      outline: 0;
+      resize: vertical;
+      background: transparent;
+      font-size: 0.92rem;
+    }
+
+    .comment-composer textarea::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    .comment-composer__foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .comment-composer__hint {
+      font-size: 0.8rem;
+      color: var(--color-text-secondary);
+    }
+
+    .skeleton-group {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .skeleton-bar {
+      height: 16px;
+      border-radius: var(--radius-max);
+      background: var(--demo-content);
+    }
+
+    .skeleton-bar--title { width: 58%; height: 20px; }
+    .skeleton-bar--full { width: 100%; }
+    .skeleton-bar--short { width: 76%; }
+
+    .tag-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .neutral-tag {
+      padding: 5px 12px;
+      border-radius: var(--radius-max);
+      background: var(--demo-content);
+      color: var(--color-text-secondary);
+      font-size: 0.82rem;
+      font-weight: 500;
+    }
+
+    /* =========================================================================
+       Section 4: 自适应半透层 4 个典型边缘场景
+       ========================================================================= */
+    .edge-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .edge-card {
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+      padding: 22px;
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+
+    .edge-card__head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .edge-card__title {
+      margin: 0;
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    /* 4.1 四层嵌套：page → card → content → tint(6%) */
+    .comment-item {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .comment-item__author {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.88rem;
+      font-weight: 600;
+    }
+
+    .avatar {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 0.78rem;
+      font-weight: 700;
+    }
+
+    .comment-item__time {
+      font-size: 0.78rem;
+      font-weight: 400;
+      color: var(--color-text-secondary);
+    }
+
+    .comment-item__body {
+      margin: 0;
+      font-size: 0.9rem;
+    }
+
+    .sub-reply {
+      background: var(--color-background-content);
+      border-radius: var(--radius-field);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .nested-input-box {
+      background: var(--color-surface-tint);
+      border-radius: 14px;
+      padding: 10px 12px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .nested-input-box:focus-within {
+      box-shadow: var(--shadow-focus-brand);
+    }
+
+    .nested-input-box input {
+      flex: 1;
+      min-width: 0;
+      border: 0;
+      outline: 0;
+      background: transparent;
+      font-size: 0.86rem;
+    }
+
+    .nested-input-box input::placeholder {
+      color: var(--color-text-secondary);
+    }
+
+    /* 4.2 单选/复选未选中态（样式2，tint 10%）分别落在 card 与 content 上 */
+    .ctrl-zone-pair {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 12px;
+    }
+
+    .ctrl-zone {
+      border-radius: var(--radius-field);
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .ctrl-zone--on-card {
+      background: var(--color-background-card);
+      box-shadow: inset 0 0 0 1px var(--color-surface-tint);
+    }
+
+    .ctrl-zone--on-content {
+      background: var(--color-background-content);
+    }
+
+    .ctrl-zone__cap {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-text-secondary);
+    }
+
+    .choice-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      cursor: pointer;
+      user-select: none;
+      font-size: 0.88rem;
+    }
+
+    .choice-row input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .choice-box {
+      width: 20px;
+      height: 20px;
+      flex-shrink: 0;
+      background: var(--color-control-idle);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  box-shadow var(--feedback-duration) var(--feedback-easing),
+                  transform var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .choice-box--radio {
+      border-radius: 50%;
+    }
+
+    .choice-box--check {
+      border-radius: var(--radius-small);
+    }
+
+    .choice-box svg {
+      width: 12px;
+      height: 12px;
+      stroke: #FFFFFF;
+      stroke-width: 2.8;
+      fill: none;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+      opacity: 0;
+      transform: scale(0.6);
+      transition: opacity var(--feedback-duration) var(--feedback-easing),
+                  transform var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .choice-row:hover .choice-box {
+      background: var(--color-brand-secondary);
+    }
+
+    .choice-row input:checked + .choice-box {
+      background: var(--color-brand-primary);
+      box-shadow: var(--shadow-glow-brand);
+    }
+
+    .choice-row input:checked + .choice-box svg {
+      opacity: 1;
+      transform: scale(1);
+    }
+
+    /* 4.3 跨层行内 code（tint 6%） */
+    .inline-code {
+      font-family: var(--font-mono);
+      font-size: 0.84em;
+      padding: 2px 7px;
+      border-radius: var(--radius-small);
+      background: var(--color-surface-tint);
+      color: var(--color-text-primary);
+    }
+
+    .code-strip {
+      border-radius: 16px;
+      padding: 12px 14px;
+      font-size: 0.88rem;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .code-strip--page { background: var(--color-background-page); }
+    .code-strip--card { background: var(--color-background-card); box-shadow: inset 0 0 0 1px var(--color-surface-tint); }
+    .code-strip--content { background: var(--color-background-content); }
+
+    .code-strip__cap {
+      font-family: var(--font-mono);
+      font-size: 0.72rem;
+      color: var(--color-text-secondary);
+    }
+
+    /* 4.4 无边框表格行悬停（tint 6%） */
+    .clean-table {
+      width: 100%;
+      border-collapse: separate;
+      border-spacing: 0 4px;
+      font-size: 0.86rem;
+    }
+
+    .clean-table th {
+      text-align: left;
+      padding: 6px 12px;
+      font-size: 0.76rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+
+    .clean-table tbody tr {
+      transition: background-color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .clean-table tbody td {
+      padding: 10px 12px;
+    }
+
+    .clean-table tbody td:first-child {
+      border-radius: 12px 0 0 12px;
+      font-family: var(--font-mono);
+      font-size: 0.8rem;
+    }
+
+    .clean-table tbody td:last-child {
+      border-radius: 0 12px 12px 0;
+      color: var(--color-text-secondary);
+    }
+
+    .clean-table tbody tr:hover td {
+      background: var(--color-surface-tint);
+    }
+
+    .dark-note {
+      display: none;
+      font-size: 0.8rem;
+      color: var(--color-text-secondary);
+    }
+
+    [data-theme="dark"] .dark-note {
+      display: inline;
+    }
+
+    @media (max-width: 820px) {
+      .swatch-grid {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+      }
+      .compare-two,
+      .edge-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (max-width: 600px) {
+      body {
+        padding: 112px 14px 56px;
+      }
+      .topbar {
+        border-radius: 24px;
+        padding: 10px 12px;
+        flex-direction: column;
+        align-items: stretch;
+      }
+      .topbar__title {
+        text-align: center;
+      }
+      .topbar__controls {
+        justify-content: center;
+      }
+      .card, .swatch, .edge-card {
+        border-radius: var(--radius-field);
+        padding: 16px;
+      }
+      .filter-card {
+        border-radius: var(--radius-field);
+      }
+      .ctrl-zone-pair {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        transition-duration: 0.01ms !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="topbar__title">三阶实色灰 + 自适应半透层</div>
+    <div class="topbar__controls">
+      <div class="seg" role="group" aria-label="浅色 L2 灰度" data-light-only>
+        <button type="button" class="seg__btn" data-light-l2-btn="f4f6f9">原站 #F4F6F9</button>
+        <button type="button" class="seg__btn is-active" data-light-l2-btn="f3f5f8">微深 #F3F5F8（定稿）</button>
+        <button type="button" class="seg__btn" data-light-l2-btn="f1f5f9">偏重 #F1F5F9</button>
+      </div>
+      <div class="seg" role="group" aria-label="深色 L2 灰度" data-dark-only>
+        <button type="button" class="seg__btn is-active" data-dark-l2-btn="1e2227">柔和 #1E2227（定稿）</button>
+        <button type="button" class="seg__btn" data-dark-l2-btn="21252a">原站 #21252A</button>
+      </div>
+      <div class="seg" role="group" aria-label="明暗主题">
+        <button type="button" class="seg__btn is-active" data-theme-btn="light">浅色</button>
+        <button type="button" class="seg__btn" data-theme-btn="dark">深色</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <!-- Section 1: 色阶总览 -->
+    <section class="section">
+      <div class="section__head">
+        <h1 class="section__title">1. 全站灰色表面体系</h1>
+        <span class="section__tag">3 solid grays + 1 adaptive tint</span>
+      </div>
+      <div class="swatch-grid">
+        <div class="swatch">
+          <div class="swatch__box swatch__box--page">
+            <span>L0</span>
+            <span data-hex="page">#F8FAFC</span>
+          </div>
+          <div class="swatch__name">页面画布</div>
+          <div class="swatch__token">--color-background-page</div>
+          <div class="swatch__role">只做页面最底层，不再给卡内输入框或下拉壳借用。</div>
+        </div>
+
+        <div class="swatch">
+          <div class="swatch__box swatch__box--card">
+            <span>L1</span>
+            <span data-hex="card">#FFFFFF</span>
+          </div>
+          <div class="swatch__name">卡片平面</div>
+          <div class="swatch__token">--color-background-card</div>
+          <div class="swatch__role">主卡、弹窗、展开后的下拉浮层、导航栏基底。</div>
+        </div>
+
+        <div class="swatch">
+          <div class="swatch__box swatch__box--content">
+            <span>L2</span>
+            <span data-hex="content">#F3F5F8</span>
+          </div>
+          <div class="swatch__name">内嵌 / 控件灰</div>
+          <div class="swatch__token">--color-background-content</div>
+          <div class="swatch__role">输入框、搜索框、收起态下拉、分段轨道、代码块、骨架屏；并吞旧 subtle。</div>
+        </div>
+
+        <div class="swatch">
+          <div class="swatch__box swatch__box--tint-split">
+            <div class="tint-cell tint-cell--page"><div class="tint-chip">6%</div></div>
+            <div class="tint-cell tint-cell--card"><div class="tint-chip">6%</div></div>
+            <div class="tint-cell tint-cell--content"><div class="tint-chip">6%</div></div>
+          </div>
+          <div class="swatch__name">自适应半透层</div>
+          <div class="swatch__token">--color-surface-tint</div>
+          <div class="swatch__role">基于前景色混色 6%（表面）/ 10%（控件静默底），落在任意灰阶上都自然拉开一档。</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 2: 博客筛选条 -->
+    <section class="section">
+      <div class="section__head">
+        <h2 class="section__title">2. 博客筛选条：L0 → L1 → L2</h2>
+        <span class="section__tag">可点击下拉与排序切换，切换深色对比更明显</span>
+      </div>
+
+      <div class="stack">
+        <div>
+          <div class="filter-row-meta">
+            <span class="label-pill label-pill--muted">改造前：左两项用 page，右一项用 content（深色下出现一暗一亮反相）</span>
+          </div>
+          <div class="filter-card">
+            <div class="filter-search filter-search--legacy">
+              <input type="text" placeholder="搜索标题、作者、简介、正文…" />
+              <button type="button" class="btn-soft">搜索</button>
+            </div>
+
+            <div class="exp-select exp-select--legacy" data-select>
+              <div class="exp-select__shell">
+                <button type="button" class="exp-select__trigger">
+                  <span data-select-label>全部栏目</span>
+                  <svg class="exp-select__caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                </button>
+                <div class="exp-select__menu">
+                  <button type="button" class="exp-select__opt is-selected">全部栏目</button>
+                  <button type="button" class="exp-select__opt">技术笔记</button>
+                  <button type="button" class="exp-select__opt">设计思考</button>
+                  <button type="button" class="exp-select__opt">随笔日常</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-seg" data-seg>
+              <button type="button" class="is-active">发布时间</button>
+              <button type="button">更新时间</button>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <div class="filter-row-meta">
+            <span class="label-pill">改造后：卡内三枚控件全部统一为 L2（--color-background-content）</span>
+          </div>
+          <div class="filter-card">
+            <div class="filter-search filter-search--unified">
+              <input type="text" placeholder="搜索标题、作者、简介、正文…" />
+              <button type="button" class="btn-soft">搜索</button>
+            </div>
+
+            <div class="exp-select exp-select--unified" data-select>
+              <div class="exp-select__shell">
+                <button type="button" class="exp-select__trigger">
+                  <span data-select-label>全部栏目</span>
+                  <svg class="exp-select__caret" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M4 6l4 4 4-4"/></svg>
+                </button>
+                <div class="exp-select__menu">
+                  <button type="button" class="exp-select__opt is-selected">全部栏目</button>
+                  <button type="button" class="exp-select__opt">技术笔记</button>
+                  <button type="button" class="exp-select__opt">设计思考</button>
+                  <button type="button" class="exp-select__opt">随笔日常</button>
+                </div>
+              </div>
+            </div>
+
+            <div class="filter-seg" data-seg>
+              <button type="button" class="is-active">发布时间</button>
+              <button type="button">更新时间</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 3: 直接落在 page 画布上的元素对比 -->
+    <section class="section">
+      <div class="section__head">
+        <h2 class="section__title">3. 无外卡、直接落在页面画布上：L2 柔和档对比</h2>
+        <span class="section__tag" data-light-only>L0 (#F8FAFC) → 原站 #F4F6F9 vs 微深 #F3F5F8</span>
+        <span class="section__tag" data-dark-only>L0 (#131517) → 柔和 #1E2227 vs 原站 #21252A</span>
+      </div>
+
+      <div class="compare-two">
+        <!-- 左：浅色原站 #F4F6F9 / 深色柔和 #1E2227 -->
+        <div class="bare-col bare-col--a">
+          <div class="filter-row-meta">
+            <span class="label-pill" data-light-only>原站 #F4F6F9（白卡里更轻透）</span>
+            <span class="label-pill" data-dark-only>柔和 #1E2227（与卡面步进更均匀）</span>
+          </div>
+
+          <div class="comment-composer">
+            <textarea placeholder="写下你的评论…（直接落在页面画布上）"></textarea>
+            <div class="comment-composer__foot">
+              <span class="comment-composer__hint">支持 Markdown</span>
+              <button type="button" class="btn-primary">发布评论</button>
+            </div>
+          </div>
+
+          <div class="skeleton-group" aria-hidden="true">
+            <div class="skeleton-bar skeleton-bar--title"></div>
+            <div class="skeleton-bar skeleton-bar--full"></div>
+            <div class="skeleton-bar skeleton-bar--short"></div>
+          </div>
+
+          <div class="tag-row">
+            <span class="neutral-tag">前端样式</span>
+            <span class="neutral-tag">视觉系统</span>
+            <span class="neutral-tag">无障碍</span>
+          </div>
+        </div>
+
+        <!-- 右：浅色微深 #F3F5F8 / 深色原站 #21252A -->
+        <div class="bare-col bare-col--b">
+          <div class="filter-row-meta">
+            <span class="label-pill label-pill--muted" data-light-only>微深 #F3F5F8（比原站深 1 格，轻于 #F1F5F9）</span>
+            <span class="label-pill label-pill--muted" data-dark-only>原站 #21252A（对比略强一档）</span>
+          </div>
+
+          <div class="comment-composer">
+            <textarea placeholder="写下你的评论…（直接落在页面画布上）"></textarea>
+            <div class="comment-composer__foot">
+              <span class="comment-composer__hint">支持 Markdown</span>
+              <button type="button" class="btn-primary">发布评论</button>
+            </div>
+          </div>
+
+          <div class="skeleton-group" aria-hidden="true">
+            <div class="skeleton-bar skeleton-bar--title"></div>
+            <div class="skeleton-bar skeleton-bar--full"></div>
+            <div class="skeleton-bar skeleton-bar--short"></div>
+          </div>
+
+          <div class="tag-row">
+            <span class="neutral-tag">前端样式</span>
+            <span class="neutral-tag">视觉系统</span>
+            <span class="neutral-tag">无障碍</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Section 4: 自适应半透层的 4 个真实边缘场景 -->
+    <section class="section">
+      <div class="section__head">
+        <h2 class="section__title">4. 自适应半透层兜底的 4 类边缘场景</h2>
+        <span class="section__tag">无需新增第四阶实色灰</span>
+      </div>
+
+      <div class="edge-grid">
+        <!-- 4.1 评论四层嵌套 -->
+        <article class="edge-card">
+          <div class="edge-card__head">
+            <h3 class="edge-card__title">① 评论四层嵌套</h3>
+            <span class="section__tag">page → card → content → tint 6%</span>
+          </div>
+
+          <div class="comment-item">
+            <div class="comment-item__author">
+              <span class="avatar">山</span>
+              <span>林屿</span>
+              <span class="comment-item__time">10 分钟前</span>
+            </div>
+            <p class="comment-item__body">主评论直接落在白色卡片（L1）上，阅读视野干净。</p>
+
+            <div class="sub-reply">
+              <div class="comment-item__author">
+                <span class="avatar">鱼</span>
+                <span>阿策</span>
+                <span class="comment-item__time">3 分钟前</span>
+              </div>
+              <p class="comment-item__body">二级回复用 L2（content）区隔，下面行内再展开回复框时用 tint 6%。</p>
+
+              <div class="nested-input-box">
+                <input type="text" placeholder="回复 阿策…" />
+                <button type="button" class="btn-soft">发送</button>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4.2 单选 / 复选跨底色 -->
+        <article class="edge-card">
+          <div class="edge-card__head">
+            <h3 class="edge-card__title">② 勾选控件跨底色（样式 2）</h3>
+            <span class="section__tag">control-idle = tint 10%</span>
+          </div>
+
+          <div class="ctrl-zone-pair">
+            <div class="ctrl-zone ctrl-zone--on-card">
+              <span class="ctrl-zone__cap">落在 L1（card）上</span>
+              <label class="choice-row">
+                <input type="radio" name="r-card" checked />
+                <span class="choice-box choice-box--radio">
+                  <svg viewBox="0 0 12 12"><polyline points="2.2,6.2 4.8,8.8 9.8,3.4"/></svg>
+                </span>
+                <span>公开可见</span>
+              </label>
+              <label class="choice-row">
+                <input type="radio" name="r-card" />
+                <span class="choice-box choice-box--radio">
+                  <svg viewBox="0 0 12 12"><polyline points="2.2,6.2 4.8,8.8 9.8,3.4"/></svg>
+                </span>
+                <span>仅自己可见</span>
+              </label>
+              <label class="choice-row">
+                <input type="checkbox" />
+                <span class="choice-box choice-box--check">
+                  <svg viewBox="0 0 12 12"><polyline points="2.2,6.2 4.8,8.8 9.8,3.4"/></svg>
+                </span>
+                <span>允许评论</span>
+              </label>
+            </div>
+
+            <div class="ctrl-zone ctrl-zone--on-content">
+              <span class="ctrl-zone__cap">落在 L2（content）上</span>
+              <label class="choice-row">
+                <input type="radio" name="r-content" />
+                <span class="choice-box choice-box--radio">
+                  <svg viewBox="0 0 12 12"><polyline points="2.2,6.2 4.8,8.8 9.8,3.4"/></svg>
+                </span>
+                <span>按发布时间</span>
+              </label>
+              <label class="choice-row">
+                <input type="radio" name="r-content" checked />
+                <span class="choice-box choice-box--radio">
+                  <svg viewBox="0 0 12 12"><polyline points="2.2,6.2 4.8,8.8 9.8,3.4"/></svg>
+                </span>
+                <span>按热度排序</span>
+              </label>
+              <label class="choice-row">
+                <input type="checkbox" />
+                <span class="choice-box choice-box--check">
+                  <svg viewBox="0 0 12 12"><polyline points="2.2,6.2 4.8,8.8 9.8,3.4"/></svg>
+                </span>
+                <span>仅看原创</span>
+              </label>
+            </div>
+          </div>
+        </article>
+
+        <!-- 4.3 跨层行内代码 -->
+        <article class="edge-card">
+          <div class="edge-card__head">
+            <h3 class="edge-card__title">③ 跨层行内代码</h3>
+            <span class="section__tag">同一个 class 适应三层底色</span>
+          </div>
+
+          <div class="code-strip code-strip--page">
+            <span class="code-strip__cap">父级 = L0（page）</span>
+            <div>执行 <code class="inline-code">npm run typecheck</code> 检查类型。</div>
+          </div>
+
+          <div class="code-strip code-strip--card">
+            <span class="code-strip__cap">父级 = L1（card）</span>
+            <div>使用 <code class="inline-code">--color-surface-tint</code> 避免写死实色。</div>
+          </div>
+
+          <div class="code-strip code-strip--content">
+            <span class="code-strip__cap">父级 = L2（content / 引用块）</span>
+            <div>引用块里的 <code class="inline-code">ExpandSelect</code> 依然清晰可辨。</div>
+          </div>
+        </article>
+
+        <!-- 4.4 无边框表格行悬停 -->
+        <article class="edge-card">
+          <div class="edge-card__head">
+            <h3 class="edge-card__title">④ 列表 / 表格行悬停</h3>
+            <span class="section__tag">鼠标移到任意行上查看</span>
+          </div>
+
+          <table class="clean-table">
+            <thead>
+              <tr>
+                <th>令牌</th>
+                <th>职责</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td>--color-background-page</td>
+                <td>页面画布（最底层）</td>
+              </tr>
+              <tr>
+                <td>--color-background-card</td>
+                <td>卡片 / 弹窗 / 浮层</td>
+              </tr>
+              <tr>
+                <td>--color-background-content</td>
+                <td>卡内控件 / 内嵌块 / 骨架</td>
+              </tr>
+              <tr>
+                <td>--color-surface-tint</td>
+                <td>嵌套回复 / 悬停行 / 行内代码</td>
+              </tr>
+            </tbody>
+          </table>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const html = document.documentElement;
+      const themeBtns = document.querySelectorAll('[data-theme-btn]');
+      const lightL2Btns = document.querySelectorAll('[data-light-l2-btn]');
+      const darkL2Btns = document.querySelectorAll('[data-dark-l2-btn]');
+
+      const lightHexMap = { f4f6f9: '#F4F6F9', f3f5f8: '#F3F5F8', f1f5f9: '#F1F5F9' };
+      const darkHexMap = { '1e2227': '#1E2227', '21252a': '#21252A' };
+
+      function syncSwatches() {
+        const isDark = html.getAttribute('data-theme') === 'dark';
+        const lightL2 = html.getAttribute('data-light-l2');
+        const darkL2 = html.getAttribute('data-dark-l2');
+        const map = isDark
+          ? { page: '#131517', card: '#181A1D', content: darkHexMap[darkL2] || '#21252A' }
+          : { page: '#F8FAFC', card: '#FFFFFF', content: lightHexMap[lightL2] || '#F4F6F9' };
+
+        document.querySelectorAll('[data-hex]').forEach(function (el) {
+          const key = el.getAttribute('data-hex');
+          if (map[key]) el.textContent = map[key];
+        });
+      }
+
+      themeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const val = btn.getAttribute('data-theme-btn');
+          html.setAttribute('data-theme', val);
+          themeBtns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          syncSwatches();
+        });
+      });
+
+      lightL2Btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const val = btn.getAttribute('data-light-l2-btn');
+          html.setAttribute('data-light-l2', val);
+          lightL2Btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          syncSwatches();
+        });
+      });
+
+      darkL2Btns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          const val = btn.getAttribute('data-dark-l2-btn');
+          html.setAttribute('data-dark-l2', val);
+          darkL2Btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          syncSwatches();
+        });
+      });
+
+      // 分段切换交互
+      document.querySelectorAll('[data-seg]').forEach(function (seg) {
+        const btns = seg.querySelectorAll('button');
+        btns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+          });
+        });
+      });
+
+      // 下拉交互
+      const selects = document.querySelectorAll('[data-select]');
+      function closeAll(except) {
+        selects.forEach(function (s) {
+          if (s !== except) s.classList.remove('is-open');
+        });
+      }
+
+      selects.forEach(function (sel) {
+        const trigger = sel.querySelector('.exp-select__trigger');
+        const label = sel.querySelector('[data-select-label]');
+        const opts = sel.querySelectorAll('.exp-select__opt');
+
+        trigger.addEventListener('click', function (e) {
+          e.stopPropagation();
+          const willOpen = !sel.classList.contains('is-open');
+          closeAll(sel);
+          sel.classList.toggle('is-open', willOpen);
+        });
+
+        opts.forEach(function (opt) {
+          opt.addEventListener('click', function (e) {
+            e.stopPropagation();
+            opts.forEach(function (o) { o.classList.toggle('is-selected', o === opt); });
+            label.textContent = opt.textContent;
+            sel.classList.toggle('has-value', opt.textContent !== '全部栏目');
+            sel.classList.remove('is-open');
+          });
+        });
+      });
+
+      document.addEventListener('click', function () { closeAll(null); });
+      document.addEventListener('keydown', function (e) {
+        if (e.key === 'Escape') closeAll(null);
+      });
+
+      syncSwatches();
+    })();
+  </script>
+</body>
+</html>

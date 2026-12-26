@@ -130,7 +130,8 @@ describe('VoteEmbed —— 投票后以服务端结果更新（R3-123）', () =>
     expect(urls).toEqual(['POST /api/votes/abc123/vote', 'GET /api/votes/abc123']);
     expect(container.textContent, '总数以服务端为准').toContain('共 10 票');
     expect(container.textContent, '旧实现会显示本地累加的 3 票').not.toContain('共 3 票');
-    expect(container.textContent).toContain('9 票 · 90%');
+    expect(container.textContent).toContain('9 票');
+    expect(container.textContent).toContain('90%');
     expect(
       container.querySelector('.vote-embed-option--voted'),
       '已投项高亮应该按服务端的 user_voted'

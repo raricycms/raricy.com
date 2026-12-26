@@ -26,6 +26,7 @@ import { memo, useState } from 'react';
 import Link from 'next/link';
 import { Bookmark, ChevronsLeft, MessageCircle, MoreHorizontal, Plus, VolumeX } from 'lucide-react';
 import { type ChatChannelDTO } from '@/lib/chat-shared';
+import RaricyLoader from '@/app/components/RaricyLoader';
 import Avatar from '@/app/components/Avatar';
 import ChatChannelMenu, { type ChannelMenuAnchor } from './ChatChannelMenu';
 
@@ -189,7 +190,11 @@ export default function ChatSidebar({
           />
         ))}
         {visible.length === 0 && (
-          <div className="chat-sidebar__empty">{loaded ? '暂无会话' : '加载中…'}</div>
+          loaded ? (
+            <div className="chat-sidebar__empty">暂无会话</div>
+          ) : (
+            <RaricyLoader size={28} variant="compact" delayMs={0} label="加载会话…" />
+          )
         )}
       </div>
 

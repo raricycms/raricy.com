@@ -121,6 +121,27 @@
   }
 }
 
+@keyframes modal-scrim-out {
+  to {
+    background-color: transparent;
+  }
+}
+
+@keyframes modal-card-fall {
+  to {
+    transform: translateY(calc(50vh + 50% + 24px));
+  }
+}
+
+.modal-overlay.is-leaving {
+  pointer-events: none;
+  animation: modal-scrim-out v.$feedback-duration v.$feedback-easing forwards;
+
+  .modal-content {
+    animation: modal-card-fall v.$motion-duration v.$motion-easing forwards;
+  }
+}
+
 @keyframes modal-fade-in {
   from {
     opacity: 0;

@@ -2,6 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import ChatBubble from '@/app/components/ChatBubble';
+import RaricyLoader from '@/app/components/RaricyLoader';
 import type { listMyBubbles } from '@/lib/bubble-service';
 
 type View = Awaited<ReturnType<typeof listMyBubbles>>;
@@ -36,7 +37,7 @@ export default function BubblePanel() {
   return (
     <div className="bubble-panel">
       {alert && <div role="status" className={`settings-alert settings-alert--${alert.ok ? 'success' : 'danger'}`}>{alert.message}</div>}
-      {!view ? alert ? <button className="settings-btn" onClick={() => void load()}>重新加载</button> : <p className="settings-card__desc" role="status">加载中…</p> : (
+      {!view ? alert ? <button className="settings-btn" onClick={() => void load()}>重新加载</button> : <RaricyLoader size={36} variant="compact" label="加载气泡…" /> : (
         <>
           <div className="bubble-panel__item">
             <ChatBubble bubbleKey={null}>默认气泡</ChatBubble>
@@ -47,7 +48,10 @@ export default function BubblePanel() {
           {view.bubbles.map((b) => (
             <div className="bubble-panel__item" key={b.key} data-bubble-item={b.key}>
               <ChatBubble bubbleKey={b.key}>{b.label}</ChatBubble>
-              <span className="bubble-panel__state"><span className="numeric">{b.expiresAt ? `${b.expiresAt} 到期` : '永久持有'}</span>{b.expired ? ' · 已过期' : b.disabled ? ' · 已停用' : ''}</span>
+              <span className="bubble-panel__state meta-row">
+                <span className="numeric">{b.expiresAt ? `${b.expiresAt} 到期` : '永久持有'}</span>
+                {b.expired ? <span className="meta-pill">已过期</span> : b.disabled ? <span className="meta-pill">已停用</span> : null}
+              </span>
               <button className="settings-btn settings-btn--primary" disabled={busy || !b.available || view.activeKey === b.key} onClick={() => void equip(b.key)}>
                 {view.activeKey === b.key ? '使用中' : '使用'}
               </button>

@@ -116,7 +116,7 @@ export default function ReactiveAuthoringPanel({
     : pending
       ? '检查中…'
       : diagnostics.length > 0
-        ? `错误 ${errors} · 警告 ${warnings}`
+        ? `错误 ${errors}，警告 ${warnings}`
         : '未发现问题';
   // 回退是「结果照旧、速度变差」，不是失败 —— 接在同一个状态串后面，
   // 读屏（role=status / aria-live）会一起念出来。

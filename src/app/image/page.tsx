@@ -14,7 +14,7 @@ export default async function ImageGalleryPage() {
   const user = await getCurrentUser();
   if (!user) {
     return (
-      <div className="image-hosting-page">
+      <div className="image-hosting-page stagger-enter">
         <div className="image-hosting-header">
           <h1 className="image-hosting-title">图床</h1>
           <p className="image-hosting-subtitle">上传图片，获取分享链接</p>
@@ -38,7 +38,7 @@ export default async function ImageGalleryPage() {
   const { used_mb: usedMb, usage_percent: usagePercent } = quotaView(usedBytes, limitMb);
 
   return (
-    <div className="image-hosting-page">
+    <div className="image-hosting-page stagger-enter">
       <div className="image-hosting-header">
         <h1 className="image-hosting-title">图床</h1>
         <p className="image-hosting-subtitle">上传图片，获取分享链接</p>

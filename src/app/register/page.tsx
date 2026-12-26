@@ -5,6 +5,8 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { safeNextPath } from '@/lib/safe-url';
 import PasswordInput from '@/app/components/PasswordInput';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
+import { beginNavigation } from '@/app/components/navigation-progress';
 import { focusInvalidField, showToast, validateFormWithToast } from '@/app/components/toast';
 
 // 注册页 — 样式结构：auth-page > .container > register-container > register-header
@@ -53,6 +55,7 @@ export default function RegisterPage() {
       const data = await res.json();
       if (data.code === 200) {
         showToast(data.message || '注册成功', 'success');
+        beginNavigation('route');
         router.push(safeNextPath(new URLSearchParams(window.location.search).get('next') || ''));
         router.refresh();
       } else {
@@ -72,7 +75,7 @@ export default function RegisterPage() {
   return (
     <div className="auth-page">
       <div className="container">
-        <div className="register-container">
+        <div className="register-container fade-enter">
           <div className="register-header">
             <h2>
               <span className="icon icon-add" aria-hidden="true"></span> 用户注册
@@ -203,9 +206,13 @@ export default function RegisterPage() {
               style={{ width: '100%', marginTop: 20 }}
               id="submitBtn"
               disabled={loading}
+              aria-busy={loading || undefined}
             >
               {loading ? (
-                <span>注册中…</span>
+                <>
+                  <ButtonSpinner />
+                  <span>注册中…</span>
+                </>
               ) : (
                 <span>
                   <span className="icon icon-add" aria-hidden="true"></span> 立即注册

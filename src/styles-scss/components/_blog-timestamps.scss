@@ -2,24 +2,51 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
-// 列表只露一枚短日期；详情页收束为居中单行灰色胶囊，
-// 点击后以单舞台定心水平变形切换为精确到秒的发布/编辑时间（不挤压下方标题）。
+// 列表卡片与详情页统一采用社交化智能时间 + 编辑微胶囊视觉语言；
+// 列表态保持纯静态轻盈呈现，详情态居中收束并支持单胶囊水平展开精确时间戳。
 .blog-timestamps {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 10px;
+  gap: 4px 8px;
   min-width: 0;
   color: var(--color-text-secondary);
-  font-size: 0.75rem;
-  font-weight: 400;
-  line-height: 1.6;
+  font-size: 0.8rem;
+  font-weight: 500;
+  line-height: 1.4;
 
   &__item {
     display: inline-flex;
     align-items: baseline;
     gap: 5px;
     white-space: nowrap;
+  }
+
+  &__item--primary {
+    align-items: baseline;
+    gap: 0;
+    color: var(--color-text-secondary);
+    font-family: var(--font-numeric);
+    font-variant-numeric: tabular-nums;
+    font-weight: 500;
+    line-height: 1.4;
+    transition: color v.$feedback-duration v.$feedback-easing;
+  }
+
+  // 「已编辑 / N小时前编辑」独立内嵌胶囊（6% 自适应微灰，零中点分隔符，共用数字栈与 500 字重）。
+  &__item--secondary {
+    align-items: center;
+    padding: 1px 8px;
+    border-radius: v.$radius-max;
+    background: var(--color-surface-tint);
+    color: var(--color-text-secondary);
+    font-family: var(--font-numeric);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.75rem;
+    font-weight: 500;
+    line-height: 1.35;
+    transition: color v.$feedback-duration v.$feedback-easing,
+                background-color v.$feedback-duration v.$feedback-easing;
   }
 
   &__label {
@@ -37,31 +64,8 @@
     justify-content: center;
     font-size: 0.85rem;
 
-    .blog-timestamps__item--primary {
-      align-items: baseline;
-      gap: 0;
-      color: var(--color-text-secondary);
-      font-family: var(--font-numeric);
-      font-variant-numeric: tabular-nums;
-      font-weight: 500;
-      line-height: 1.4;
-      transition: color v.$feedback-duration v.$feedback-easing;
-    }
-
-    // 「已编辑」独立内嵌胶囊（6% 自适应微灰，零中点分隔符，与主时间共用数字栈与 500 字重）。
     .blog-timestamps__item--secondary {
-      align-items: center;
       padding: 2px 9px;
-      border-radius: v.$radius-max;
-      background: var(--color-surface-tint);
-      color: var(--color-text-secondary);
-      font-family: var(--font-numeric);
-      font-variant-numeric: tabular-nums;
-      font-size: 0.75rem;
-      font-weight: 500;
-      line-height: 1.35;
-      transition: color v.$feedback-duration v.$feedback-easing,
-                  background-color v.$feedback-duration v.$feedback-easing;
     }
   }
 

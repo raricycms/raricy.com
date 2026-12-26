@@ -416,10 +416,18 @@
   }
 
   .vote-embed-option-stats {
+    display: inline-flex;
+    align-items: baseline;
+    gap: 8px;
     font-size: 0.8rem;
     color: var(--color-text-secondary);
     white-space: nowrap;
     margin-left: 0.5rem;
+  }
+
+  .vote-embed-option-pct {
+    font-weight: 600;
+    color: var(--color-text-primary);
   }
 
   /* 唯一确认动作：实蓝主 CTA。font-family: inherit 必须保留 —— <button> 不继承正文字体。 */

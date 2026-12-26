@@ -3,7 +3,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { LoaderCircle } from 'lucide-react';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
 import { MedalIcon } from '@/app/components/MedalIcon';
 import Avatar from '@/app/components/Avatar';
 import DailyQuoteModal from '@/app/components/DailyQuoteModal';
@@ -135,14 +135,21 @@ export default function CheckinCard({
   const btnText =
     btnPhase === 'loading' ? (
       <>
-        <LoaderCircle className="spin" aria-hidden="true" /> 签到中…
+        <ButtonSpinner />
+        <span>签到中…</span>
       </>
     ) : btnPhase === 'success' ? (
       ''
     ) : done ? (
-      <>已签到{fishToday > 0 && <span className="numeric"> · +{fishToday}</span>}</>
+      <>
+        <span>已签到</span>
+        {fishToday > 0 && <span className="checkin-button__reward numeric">+{fishToday}</span>}
+      </>
     ) : (
-      <>每日签到 <span className="numeric">· +{rewardFish}</span></>
+      <>
+        <span>每日签到</span>
+        <span className="checkin-button__reward numeric">+{rewardFish}</span>
+      </>
     );
 
   return (

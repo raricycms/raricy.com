@@ -46,9 +46,8 @@ export default async function DocPage({ params }: PageProps) {
           与 MarkdownGuide 渲染指南页是同一条前提。 */}
       <ProseHtml as="article" className="docs-content" html={html} />
 
-      <p className="docs-source">
-        本页内容来自仓库 <code>{repoPath}</code>
-        <span className="docs-source__sep">·</span>
+      <p className="docs-source meta-row">
+        <span>本页内容来自仓库 <code>{repoPath}</code></span>
         <a href={repoFileUrl(repoPath)} target="_blank" rel="noreferrer">
           在 GitHub 上查看
         </a>

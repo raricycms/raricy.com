@@ -53,7 +53,7 @@ export default function DocsIndexPage() {
             </h2>
             <p className="docs-group__desc">{group.description}</p>
 
-            <ul className="docs-list">
+            <ul className="docs-list stagger-enter">
               {entries.map((entry) => (
                 <li key={entry.slug}>
                   <Link className="docs-item" href={docHref(entry.slug)}>

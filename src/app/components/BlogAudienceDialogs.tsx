@@ -9,6 +9,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 import Avatar from './Avatar';
+import RaricyLoader from './RaricyLoader';
 
 // ⚠️ 这两个是**手抄**的服务端 DTO 形状（客户端组件 import 不了拖着 prisma 的
 // blog-service / feed-service）。加了字段却忘了这里 → 那一处静默地没有框，
@@ -37,11 +38,13 @@ export function BlogLikersDialog({ blogId, open, onClose }: DialogProps) {
   const [likers, setLikers] = useState<LikerRow[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
 
   const load = useCallback(
     async (nextPage: number) => {
-      setMsg('加载中...');
+      setLoading(true);
+      setMsg('');
       setLikers([]);
       try {
         const limit = 20;
@@ -61,6 +64,8 @@ export function BlogLikersDialog({ blogId, open, onClose }: DialogProps) {
         }
       } catch {
         setMsg('网络错误，请稍后重试');
+      } finally {
+        setLoading(false);
       }
     },
     [blogId]
@@ -87,7 +92,9 @@ export function BlogLikersDialog({ blogId, open, onClose }: DialogProps) {
           </div>
           <div className="modal-body">
             <div id="likers-list" className="list-group" style={{ maxHeight: '50vh', overflow: 'auto' }}>
-              {msg ? (
+              {loading ? (
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="加载点赞者…" />
+              ) : msg ? (
                 <div className="list-group__empty">{msg}</div>
               ) : (
                 likers.map((u) => (
@@ -137,11 +144,13 @@ export function BlogFeedersDialog({ blogId, open, onClose }: DialogProps) {
   const [feeders, setFeeders] = useState<FeederRow[]>([]);
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
+  const [loading, setLoading] = useState(false);
   const [msg, setMsg] = useState('');
 
   const load = useCallback(
     async (nextPage: number) => {
-      setMsg('加载中...');
+      setLoading(true);
+      setMsg('');
       setFeeders([]);
       try {
         const limit = 20;
@@ -161,6 +170,8 @@ export function BlogFeedersDialog({ blogId, open, onClose }: DialogProps) {
         }
       } catch {
         setMsg('网络错误，请稍后重试');
+      } finally {
+        setLoading(false);
       }
     },
     [blogId]
@@ -186,7 +197,9 @@ export function BlogFeedersDialog({ blogId, open, onClose }: DialogProps) {
           </div>
           <div className="modal-body">
             <div id="feeders-list" className="list-group" style={{ maxHeight: '50vh', overflow: 'auto' }}>
-              {msg ? (
+              {loading ? (
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="加载投喂者…" />
+              ) : msg ? (
                 <div className="list-group__empty">{msg}</div>
               ) : (
                 feeders.map((f) => (

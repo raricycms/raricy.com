@@ -156,10 +156,11 @@
     animation: daily-quote-content-in v.$feedback-duration v.$feedback-easing .055s both;
   }
 
-  // 占位态才撑到正片高度：内容到达时盒子不缩，居中位置不动（见文件头）。
-  // 常驻 min-height 会让短内容与横屏矮视口也白白占高，甚至撑出内部滚动 ——
-  // 横屏（844×390）可视高减掉内距、标题与底栏后装不下 280px。
+  // 占位态才撑到正片高度并光学居中，避免加载动画缩在左上角。
   &__stage:has(.daily-quote-state--loading) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
     min-height: 280px;
   }
 
@@ -276,7 +277,9 @@
   &--loading {
     display: flex;
     align-items: center;
-    gap: 12px;
+    justify-content: center;
+    width: 100%;
+    padding-bottom: 18px;
     min-height: 44px;
   }
 }

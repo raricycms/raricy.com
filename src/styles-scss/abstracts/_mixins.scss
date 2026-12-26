@@ -333,6 +333,13 @@
   border-radius: $radius;
 }
 
+/// 同壳下拉/菜单的收起态悬停底色（全站标准选择框交互）：零阴影，用不透明 10% 品牌淡蓝
+/// 叠加在卡片底之上（在 L1 卡/工具条/顶栏上与 --color-brand-secondary 像素级一致，
+/// 同时保证 720ms 收起动画期间指针仍停留在触发器上时不会透出底下内容）。
+@mixin expand-shell-hover {
+  background-color: color-mix(in srgb, var(--color-background-card) 90%, var(--color-brand-primary) 10%);
+}
+
 /// expand-shell 的展开态：外壳整体换成卡片表面。
 @mixin expand-shell-open {
   background-color: var(--color-background-card);
@@ -467,5 +474,67 @@
 
   @media (prefers-reduced-motion: reduce) {
     animation: none;
+  }
+}
+
+// ── 吸顶横栏零滞后渐隐蒙版 ─────────────────────────────────────────────────
+//
+// 吸顶工具栏（博客筛选条 / 通知操作栏 / 管理端工具栏 / 主页编辑栏）共用的防穿帮方案：
+// 1. 蒙版常驻 `opacity: 1`，不依赖 JS `scroll` + `is-stuck` 淡入 —— 任意速度狂滑都
+//    物理级 0ms 零露底；
+// 2. 用精确像素停点 `calc(100% - #{$fade})` 替代百分比，保证无论工具栏折行成几行，
+//    从顶栏底沿到工具栏自身下沿都是 100% 实色 L0（永不透底），仅在下方 `$fade` 留白带
+//    内柔和溶隐至透明（静止时不压首张卡片一像素）；
+// 3. 当 `$surface` 非 null 时（自带底色的吸顶胶囊，会创建 stacking context），用
+//    `::before`（先画蒙版）+ `::after`（后画同 z:-1 胶囊底色）隔离层叠；
+//    当 `$surface: null` 时（外层透明吸顶壳，本体在子元素 z:1），仅画 `::before`（z:0）。
+@mixin sticky-bar-mask(
+  $top: -16px,
+  $fade: 22px,
+  $bleed-x: 16px,
+  $surface: var(--color-background-card)
+) {
+  &::before {
+    content: '';
+    position: absolute;
+    @if $surface == null {
+      z-index: 0;
+    } @else {
+      z-index: -1;
+    }
+    pointer-events: none;
+    top: $top;
+    bottom: -$fade;
+    left: -$bleed-x;
+    right: -$bleed-x;
+    background-color: var(--color-background-page);
+    -webkit-mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - #{$fade}),
+      rgb(0 0 0 / 82%) calc(100% - #{$fade * 0.65}),
+      rgb(0 0 0 / 38%) calc(100% - #{$fade * 0.32}),
+      transparent 100%
+    );
+    mask-image: linear-gradient(
+      to bottom,
+      #000 0%,
+      #000 calc(100% - #{$fade}),
+      rgb(0 0 0 / 82%) calc(100% - #{$fade * 0.65}),
+      rgb(0 0 0 / 38%) calc(100% - #{$fade * 0.32}),
+      transparent 100%
+    );
+  }
+
+  @if $surface != null {
+    &::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      z-index: -1;
+      pointer-events: none;
+      border-radius: inherit;
+      background: $surface;
+    }
   }
 }

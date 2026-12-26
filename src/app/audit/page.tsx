@@ -8,6 +8,7 @@ import ObjId from '@/app/components/ObjId';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AdminEmpty from '@/app/components/AdminEmpty';
 import AdminPager from '@/app/components/AdminPager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import ExpandSelect, { type ExpandSelectGroup } from '@/app/components/ExpandSelect';
 import {
   AUDIT_ACTION_LABEL,
@@ -147,11 +148,11 @@ export default async function AuditPage({
         eyebrow={
           <>
             <Scale aria-hidden="true" />
-            管理 · 公示
+            管理公示
           </>
         }
         title="管理员操作公示"
-        subtitle="站内管理动作的公开记录（近 30 天）· 被处置者可在此申诉"
+        subtitle="站内管理动作的公开记录（近 30 天），被处置者可在此申诉"
       />
 
       <div className="admin-container">
@@ -246,6 +247,7 @@ export default async function AuditPage({
           </div>
         </form>
 
+        <InlinePendingRegion label="加载公示记录…">
         {result.items.length === 0 ? (
           <AdminEmpty
             icon={ScrollText}
@@ -356,6 +358,7 @@ export default async function AuditPage({
         )}
 
         <AdminPager page={result.page} pages={result.pages} href={qs} />
+        </InlinePendingRegion>
       </div>
     </>
   );

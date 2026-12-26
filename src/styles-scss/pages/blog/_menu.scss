@@ -207,6 +207,7 @@ a {
     display: inline-flex;
     align-items: center;
     justify-content: center;
+    gap: 6px;
     padding: 0 18px;
     font-size: 0.9rem;
     font-weight: 700;
@@ -334,7 +335,8 @@ a {
     color: var(--color-warning-primary);
     font-size: 0.95rem;
     font-weight: 700;
-    padding: 4px 12px;
+    line-height: 1.25;
+    padding: 5px 12px;
     
     .icon { 
         width: 0.9rem;
@@ -352,7 +354,8 @@ a {
     background: var(--color-success-secondary);
     font-size: 0.95rem;
     font-weight: 700;
-    padding: 4px 12px;
+    line-height: 1.25;
+    padding: 5px 12px;
     .icon {
         width: 1rem;
         height: 1rem;
@@ -363,13 +366,14 @@ a {
 .blog-fish {
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
     border-radius: 999px;
     color: var(--color-brand-primary);
     background: var(--color-brand-secondary);
     font-size: 0.95rem;
     font-weight: 700;
-    padding: 4px 12px;
+    line-height: 1.25;
+    padding: 5px 12px;
 
     .icon {
         width: 1rem;

@@ -5,8 +5,10 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { ShoppingBag } from 'lucide-react';
 import Avatar from '@/app/components/Avatar';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
 import ChatBubble from '@/app/components/ChatBubble';
 import EmptyState from '@/app/components/EmptyState';
+import ModalOverlay from '@/app/components/ModalOverlay';
 import type { BubbleKey } from '@/lib/bubble-refs';
 import { fmtFish } from '@/lib/fish-amount';
 import { frameUrl, type FrameKey } from '@/lib/frame-refs';
@@ -137,7 +139,7 @@ export default function ShopPanel({
           />
         </div>
       ) : (
-        <div className="market-shop__grid">
+        <div className="market-shop__grid stagger-enter">
           {visible.map((item) => (
             <ShopItemCard
               key={`${item.kind}:${item.key}`}
@@ -335,8 +337,7 @@ function ShopItemCard({
         )}
       </div>
 
-      {confirmOpen && (
-        <div className="modal-overlay show" onClick={() => !busy && setConfirmOpen(false)}>
+      <ModalOverlay open={confirmOpen} onClose={() => !busy && setConfirmOpen(false)}>
           <div
             id={confirmId}
             className="modal-dialog market-confirm"
@@ -400,15 +401,15 @@ function ShopItemCard({
                     className="market-confirm__ok"
                     onClick={() => void submit()}
                     disabled={busy}
+                    aria-busy={busy || undefined}
                   >
-                    {busy ? '租用中…' : '确认租用'}
+                    {busy ? <><ButtonSpinner /> 租用中…</> : '确认租用'}
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+      </ModalOverlay>
     </>
   );
 }

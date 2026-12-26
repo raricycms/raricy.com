@@ -45,7 +45,7 @@ export default async function VoteDetailPage({ params }: { params: Promise<{ id:
   // 写路径。（上面那三个 server action 删掉了，`revalidatePath` / `redirect` 也随之不再需要。）
 
   return (
-    <div className="vote-page">
+    <div className="vote-page fade-enter">
       <h1 className="vote-title">{vote.title}</h1>
 
       <VoteIdCopy voteId={vote.id} />

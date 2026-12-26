@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Avatar from '@/app/components/Avatar';
+import RaricyLoader from '@/app/components/RaricyLoader';
 
 // 头像框的装备面板。
 //
@@ -91,7 +92,7 @@ export default function FramePanel({ userId, onAlert }: Props) {
     [load, onAlert, router]
   );
 
-  if (frames === null) return <p className="frame-panel__hint">加载中…</p>;
+  if (frames === null) return <RaricyLoader size={36} variant="compact" label="加载头像框…" />;
 
   const currentUrl = frames.find((f) => f.key === equipped?.key)?.url ?? null;
 

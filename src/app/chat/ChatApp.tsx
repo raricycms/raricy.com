@@ -11,6 +11,7 @@ import {
 import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import RaricyLoader from '@/app/components/RaricyLoader';
 import Avatar from '@/app/components/Avatar';
 import { confirmDialog } from '@/app/components/confirm';
 import { ArrowDown, ArrowRight, Menu } from 'lucide-react';
@@ -2323,7 +2324,7 @@ export default function ChatApp({
                 </button>
               </>
             ) : (
-              '加载中…'
+              <RaricyLoader size={48} variant="compact" delayMs={0} label="加载讨论区…" />
             )}
           </div>
         )}

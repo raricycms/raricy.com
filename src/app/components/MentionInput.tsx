@@ -125,7 +125,7 @@ export default function MentionInput({
       />
       {open && (
         <div className="mention-picker" ref={pickerRef}>
-          <div className="mention-picker__hint">选择要 @ 的用户 · ↑↓ 选择，Enter 确认</div>
+          <div className="mention-picker__hint">选择要 @ 的用户（↑↓ 选择，Enter 确认）</div>
           <div id={listId} role="listbox" aria-label="提及用户">
             {users.map((user, index) => (
               <button

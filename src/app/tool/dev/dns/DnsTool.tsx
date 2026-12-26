@@ -214,7 +214,7 @@ export default function DnsTool() {
       if (status !== null && status !== 0) {
         const text = statusMessage(status);
         setSource(used);
-        setQueried(`${domain} · ${type}`);
+        setQueried(`${domain} (${type})`);
         if (status === 3) {
           // NXDOMAIN 是「这个域名不存在」的确定答案，当作错误明确展示
           setError(text);
@@ -229,7 +229,7 @@ export default function DnsTool() {
       setHasMx(parsed.hasMx);
       setHasSrv(parsed.hasSrv);
       setSource(used);
-      setQueried(`${domain} · ${type}`);
+      setQueried(`${domain} (${type})`);
       if (parsed.rows.length === 0) {
         setMessage(`NOERROR：域名存在，但没有 ${type} 类型的记录`);
       }
@@ -286,9 +286,9 @@ export default function DnsTool() {
       <div className="tool-panel">
         <h2 className="devtool-net-heading">查询结果</h2>
         {queried ? (
-          <p className="devtool-hint">
-            查询对象：<span className="mono">{queried}</span>
-            {source ? ` · 来源：${source}` : ''}
+          <p className="devtool-hint meta-row">
+            <span>查询对象：<span className="mono">{queried}</span></span>
+            {source ? <span>来源：{source}</span> : null}
           </p>
         ) : null}
 

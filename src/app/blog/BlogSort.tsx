@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect } from 'react';
+import { useEffect, useRef, useState, useTransition } from 'react';
 import type { CSSProperties } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { LS_KEY, COOKIE_NAME, COOKIE_MAX_AGE } from '@/lib/blog-sort-pref';
+import { beginNavigation, endNavigation } from '@/app/components/navigation-progress';
 
 /** 两个互斥选项。顺序即滑块里的顺序，下标直接喂给 --seg-i。 */
 const SORT_OPTIONS = [
@@ -82,12 +83,27 @@ function writePref(v: SortValue) {
 export default function BlogSort({ initialSort }: { initialSort: SortValue }) {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const [optimisticSort, setOptimisticSort] = useState<SortValue | null>(null);
+  const [isRefreshing, startRefresh] = useTransition();
+  const refreshTokenRef = useRef<number | null>(null);
 
-  // 选中态 = URL 显式合法 sort（导航后自动跟上）> 服务端 initialSort（同帧同源，水合安全）。
+  // 选中态 = 本地 0ms 乐观态 > URL 显式合法 sort > 服务端 initialSort（同帧同源，水合安全）。
   // 非法值/缺省视同 created —— initialSort 兜底时已含 cookie 偏好，故无需再读 URL 之外的状态。
   const urlSort = searchParams.get('sort');
-  const selected: SortValue =
+  const settledSort: SortValue =
     urlSort === 'created' || urlSort === 'updated' ? urlSort : initialSort;
+  const selected: SortValue = optimisticSort ?? settledSort;
+
+  useEffect(() => {
+    setOptimisticSort(null);
+  }, [settledSort, searchParams]);
+
+  useEffect(() => {
+    if (!isRefreshing && refreshTokenRef.current !== null) {
+      endNavigation(refreshTokenRef.current);
+      refreshTokenRef.current = null;
+    }
+  }, [isRefreshing]);
 
   /** 滑块位置。selected 只可能是两个合法值之一，故不会返回 -1。 */
   const segIndex = SORT_OPTIONS.findIndex((o) => o.value === selected);
@@ -112,6 +128,8 @@ export default function BlogSort({ initialSort }: { initialSort: SortValue }) {
     writePref(next);
     writeCookie(next);
     if (next === selected) return;
+    // 0ms 乐观切滑块并触发列表就地 RaricyLoader。
+    setOptimisticSort(next);
     const p = new URLSearchParams(searchParams.toString());
     if (next === 'updated') {
       p.set('sort', 'updated');
@@ -119,11 +137,18 @@ export default function BlogSort({ initialSort }: { initialSort: SortValue }) {
       p.delete('sort'); // 默认态以无参为最小 URL
     }
     p.delete('page'); // 排序语义变了，第 N 页的序号失效，回第 1 页
+    const token = beginNavigation('inline');
     // 目标与当前完全相同（cookie 稳态的无参页上点「发布时间」：只删了 cookie，
     // URL 无参可删）→ router.push 对同 URL 会 no-op，必须 refresh 让服务端按已删
     // cookie 重出 created 序。
-    if (p.toString() === searchParams.toString()) router.refresh();
-    else router.push(`?${p.toString()}`);
+    if (p.toString() === searchParams.toString()) {
+      refreshTokenRef.current = token;
+      startRefresh(() => {
+        router.refresh();
+      });
+    } else {
+      router.push(p.size ? `?${p.toString()}` : '?');
+    }
   }
 
   return (

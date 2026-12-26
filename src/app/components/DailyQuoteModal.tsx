@@ -3,9 +3,10 @@
 import { useEffect, useRef, useState, type RefObject } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
-import { ArrowLeft, LoaderCircle, PenLine, X } from 'lucide-react';
+import { ArrowLeft, PenLine, X } from 'lucide-react';
 import type { DailyQuoteView, TodayQuoteState } from '@/lib/daily-quote';
 import DailyQuoteCard from './DailyQuoteCard';
+import RaricyLoader from './RaricyLoader';
 import DailyQuoteForm from './DailyQuoteForm';
 import { MOTION_MS } from '@/lib/motion';
 import { lockPageScroll } from '@/lib/scroll-lock';
@@ -147,9 +148,8 @@ export default function DailyQuoteModal({ onClose, returnFocus }: { onClose: () 
         ) : (
           <div className="daily-quote-state"><p>{emptyText}</p></div>
         ) : (
-          <div className="daily-quote-state daily-quote-state--loading" role="status">
-            <LoaderCircle className="daily-quote-spin" size={22} aria-hidden="true" />
-            <p>正在打开今日一言…</p>
+          <div className="daily-quote-state daily-quote-state--loading">
+            <RaricyLoader size={44} variant="compact" delayMs={0} label="正在打开今日一言…" showLabel />
           </div>
         )}
       </div>

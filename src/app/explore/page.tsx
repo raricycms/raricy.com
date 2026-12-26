@@ -22,6 +22,7 @@ import SearchForm from '@/app/blog/SearchForm';
 import SitePager from '@/app/components/SitePager';
 import ScrollSnap from '@/app/components/ScrollSnap';
 import RaricyLoader from '@/app/components/RaricyLoader';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 
 // 根 layout 读 cookie 取登录态，整棵树本来就是动态的 —— 这里写 revalidate/静态化
 // 都是自欺（它不会生效，只会让下一个人以为这页有缓存）。见「已知风险」。
@@ -242,9 +243,13 @@ export default async function ExplorePage({
             {result === null ? (
               <SearchRateLimited />
             ) : (
-              <Suspense fallback={<RaricyLoader size={56} variant="block" />}>
-                <ExploreListSection result={result} qs={qs} searching={!!search} query={search || ''} />
-              </Suspense>
+              <InlinePendingRegion label="加载文章列表…">
+                <Suspense
+                  fallback={<RaricyLoader size={56} variant="block" delayMs={0} label="加载文章列表…" />}
+                >
+                  <ExploreListSection result={result} qs={qs} searching={!!search} query={search || ''} />
+                </Suspense>
+              </InlinePendingRegion>
             )}
           </div>
         </div>

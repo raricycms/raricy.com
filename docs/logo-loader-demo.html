@@ -1,0 +1,376 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light" data-palette="color">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>聪明山 · Logo 空隙互补节奏加载动画</title>
+  <style>
+    @font-face {
+      font-family: 'Kumbh Sans';
+      font-style: normal;
+      font-weight: 100 900;
+      font-display: swap;
+      src: url('../public/static/fonts/kumbh-sans/KumbhSans-Latin-Variable.woff2') format('woff2');
+    }
+
+    :root {
+      --font-body: 'Kumbh Sans', 'PingFang SC', 'Microsoft YaHei UI', 'Microsoft YaHei', sans-serif;
+      --radius-max: 999px;
+      --radius-card: 30px;
+      --radius-field: 20px;
+      --feedback-duration: 240ms;
+      --feedback-easing: ease-out;
+    }
+
+    :root,
+    [data-theme="light"] {
+      color-scheme: light;
+      --color-brand-primary: #2563EB;
+      --color-brand-secondary: rgba(37, 99, 235, 0.10);
+      --color-background-page: #F8FAFC;
+      --color-background-card: #FFFFFF;
+      --color-background-content: #F3F5F8;
+      --color-text-primary: #0F172A;
+      --color-text-secondary: #64748B;
+
+      --logo-blue: #61BCFC;
+      --logo-coral: #F9787B;
+      --logo-teal: #35CDBD;
+      --logo-yellow: #FDD970;
+    }
+
+    [data-theme="dark"] {
+      color-scheme: dark;
+      --color-brand-primary: #23A5FF;
+      --color-brand-secondary: rgba(35, 165, 255, 0.12);
+      --color-background-page: #131517;
+      --color-background-card: #181A1D;
+      --color-background-content: #1E2227;
+      --color-text-primary: #F1F5F9;
+      --color-text-secondary: #94A3B8;
+
+      --logo-blue: #61BCFC;
+      --logo-coral: #FB7F83;
+      --logo-teal: #3BD4C4;
+      --logo-yellow: #FEDE78;
+    }
+
+    [data-palette="mono"] {
+      --logo-blue: var(--color-brand-primary);
+      --logo-coral: color-mix(in srgb, var(--color-brand-primary) 58%, transparent);
+      --logo-teal: color-mix(in srgb, var(--color-brand-primary) 78%, transparent);
+      --logo-yellow: color-mix(in srgb, var(--color-brand-primary) 42%, transparent);
+    }
+
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      min-height: 100vh;
+      font-family: var(--font-body);
+      background: var(--color-background-page);
+      color: var(--color-text-primary);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      padding: 24px 16px;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .stage {
+      width: min(500px, 100%);
+      background: var(--color-background-card);
+      border-radius: var(--radius-card);
+      padding: 48px 28px 32px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 36px;
+      transition: background-color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .hero-slot {
+      width: 164px;
+      height: 164px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .size-strip {
+      display: flex;
+      align-items: flex-end;
+      justify-content: center;
+      gap: 28px;
+      padding: 16px 26px;
+      border-radius: var(--radius-field);
+      background: var(--color-background-content);
+      transition: background-color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .size-item {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+      font-size: 0.75rem;
+      color: var(--color-text-secondary);
+    }
+
+    .raricy-loader {
+      display: block;
+      overflow: visible;
+    }
+
+    .shape-blue   { fill: var(--logo-blue); }
+    .shape-coral  { fill: var(--logo-coral); }
+    .shape-teal   { fill: var(--logo-teal); }
+    .shape-yellow { fill: var(--logo-yellow); }
+
+    .controls {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+    }
+
+    .seg {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: var(--radius-max);
+      background: var(--color-background-content);
+      gap: 2px;
+    }
+
+    .seg__btn {
+      border: 0;
+      background: transparent;
+      color: var(--color-text-secondary);
+      padding: 6px 13px;
+      border-radius: var(--radius-max);
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .seg__btn:not(.is-active):hover {
+        color: var(--color-text-primary);
+      }
+    }
+
+    .seg__btn.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    .btn-toggle {
+      border: 0;
+      padding: 8px 16px;
+      border-radius: var(--radius-max);
+      background: var(--color-background-content);
+      color: var(--color-text-secondary);
+      font-family: inherit;
+      font-size: 0.83rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: background-color var(--feedback-duration) var(--feedback-easing),
+                  color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .btn-toggle:hover {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    @media (max-width: 600px) {
+      .stage {
+        border-radius: var(--radius-field);
+        padding: 36px 20px 26px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="stage">
+    <div class="hero-slot" id="heroSlot"></div>
+
+    <div class="size-strip">
+      <div class="size-item" data-size="64"><span>64px</span></div>
+      <div class="size-item" data-size="40"><span>40px</span></div>
+      <div class="size-item" data-size="24"><span>24px</span></div>
+    </div>
+  </main>
+
+  <div class="controls">
+    <div class="seg" data-group="speed">
+      <button type="button" class="seg__btn" data-val="0.8">柔和 0.8×</button>
+      <button type="button" class="seg__btn is-active" data-val="1">标准 1.0×</button>
+      <button type="button" class="seg__btn" data-val="1.25">轻快 1.25×</button>
+    </div>
+
+    <div class="seg" data-group="palette">
+      <button type="button" class="seg__btn is-active" data-val="color">原彩</button>
+      <button type="button" class="seg__btn" data-val="mono">单色蓝</button>
+    </div>
+
+    <div class="seg" data-group="theme">
+      <button type="button" class="seg__btn is-active" data-val="light">浅色</button>
+      <button type="button" class="seg__btn" data-val="dark">深色</button>
+    </div>
+
+    <button type="button" class="btn-toggle" id="pauseBtn">暂停</button>
+  </div>
+
+  <script>
+    (function () {
+      function createLogoSvg(size) {
+        return (
+          '<svg class="raricy-loader" width="' + size + '" height="' + size + '" viewBox="0 0 512 512" aria-label="加载中">' +
+            '<g transform="translate(174.5, 187.5)">' +
+              '<circle class="shape-blue" data-part="blue" cx="0" cy="0" r="118" />' +
+            '</g>' +
+            '<g transform="translate(382.5, 124)">' +
+              '<circle class="shape-coral" data-part="coral" cx="0" cy="0" r="57" />' +
+            '</g>' +
+            '<g transform="translate(176.5, 404.5)">' +
+              '<rect class="shape-teal" data-part="sq" x="-58.5" y="-58.5" width="117" height="117" rx="10" />' +
+            '</g>' +
+            '<g transform="translate(346.65, 318.55)">' +
+              '<path class="shape-yellow" data-part="tri" d="M 6 -89.61 L 80.60 39.61 Q 86.60 50 74.60 50 L -74.60 50 Q -86.60 50 -80.60 39.61 L -6 -89.61 Q 0 -100 6 -89.61 Z" />' +
+            '</g>' +
+          '</svg>'
+        );
+      }
+
+      document.getElementById('heroSlot').innerHTML = createLogoSvg(144);
+      document.querySelectorAll('.size-item').forEach(function (el) {
+        const size = el.getAttribute('data-size');
+        el.insertAdjacentHTML('afterbegin', createLogoSvg(size));
+      });
+
+      const instances = Array.from(document.querySelectorAll('.raricy-loader')).map(function (svg) {
+        return {
+          blue: svg.querySelector('[data-part="blue"]'),
+          coral: svg.querySelector('[data-part="coral"]'),
+          sq: svg.querySelector('[data-part="sq"]'),
+          tri: svg.querySelector('[data-part="tri"]'),
+        };
+      });
+
+      // =====================================================================
+      // 零位移 · 预设几何空隙互补节奏
+      //
+      // 核心旋转函数：glideAngle(u, stepDeg, mod)
+      //   angle(u) = stepDeg * (u - (mod / 2π) * sin(2πu))
+      //   角速度   = stepDeg * (1 - mod * cos(2πu))
+      //   → 每逢整数 u（三角 0°/-120°/-240°、方块 0°/90°/180°/270°）速度柔和降至
+      //     (1 - mod) ≈ 35%，绝不停死；中段（-60° / 45°）平滑提速至 (1 + mod) ≈ 165%。
+      //
+      // 空隙互补相位设计（零位移，圆心/重心纹丝不动）：
+      //   u = 0.00（三角 0° 正立，慢滑）：
+      //     - 三角平直左边面向大蓝圆、方块平直顶边面向大蓝圆 → 大蓝圆达波峰 (1.07) 填满空隙
+      //     - 三角顶角正指珊瑚小圆 → 珊瑚小圆缩至波谷 (0.83) 让出空间
+      //   u = 0.50（三角 -60° 倒立，快滑）：
+      //     - 三角尖角扫向大蓝圆 → 大蓝圆缩至波谷 (0.90) 让出空间
+      //     - 三角平直顶边面向珊瑚小圆 → 珊瑚小圆达波峰 (1.16) 填满上方空隙
+      //     - 三角平直左下边面向方块 → 方块微错前 0.08 拍旋过 45° 尖角，顺滑吃进夹角空隙
+      // =====================================================================
+      const TWO_PI = Math.PI * 2;
+      const PERIOD = 1.48; // 基础一拍时长（秒）
+      const MOD_TRI = 0.65; // 端点保留 35% 慢速，中段 165%
+      const MOD_SQ  = 0.62; // 端点保留 38% 慢速，中段 162%
+
+      function glideAngle(u, stepDeg, mod) {
+        return stepDeg * (u - (mod / TWO_PI) * Math.sin(TWO_PI * u));
+      }
+
+      let simTime = 0;
+      let speedMul = 1;
+      let paused = false;
+      const reducedMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+      function applyFrame(t) {
+        const u = t / PERIOD;
+
+        // 1. 暖黄三角：每拍顺滑反旋 -120°（u=0 正立慢滑，u=0.5 倒立快滑）
+        const triDeg = glideAngle(u, -120, MOD_TRI);
+
+        // 2. 青绿方：每拍顺滑顺旋 +90°，相对三角微领先 0.08 拍（不死板同步，
+        //    刚好在大蓝圆开始呼气回缩的瞬间把 45° 尖角滑进空隙，再先一步回平边迎大蓝圆膨大）
+        const sqDeg = glideAngle(u + 0.08, 90, MOD_SQ);
+
+        // 3. 大蓝圆：u=0（三角平边+方块平边齐开）时饱满膨大 1.07；
+        //    u=0.5（三角尖角+方块尖角齐扫）时轻盈收至 0.90 腾出通道
+        const blueScale = 0.985 + 0.085 * Math.cos(TWO_PI * u);
+
+        // 4. 珊瑚小圆：与大蓝圆自然错峰微滞后 0.04 拍（在三角平顶打开时饱满膨大 1.16，
+        //    三角顶角指上来时轻收至 0.83）
+        const coralScale = 0.995 - 0.165 * Math.cos(TWO_PI * (u - 0.04));
+
+        const tfBlue  = 'scale(' + blueScale.toFixed(4) + ')';
+        const tfCoral = 'scale(' + coralScale.toFixed(4) + ')';
+        const tfSq    = 'rotate(' + sqDeg.toFixed(2) + ')';
+        const tfTri   = 'rotate(' + triDeg.toFixed(2) + ')';
+
+        for (let i = 0; i < instances.length; i++) {
+          const inst = instances[i];
+          inst.blue.setAttribute('transform', tfBlue);
+          inst.coral.setAttribute('transform', tfCoral);
+          inst.sq.setAttribute('transform', tfSq);
+          inst.tri.setAttribute('transform', tfTri);
+        }
+      }
+
+      // reduced-motion 下停在原始静态 Logo 姿态
+      if (reducedMotion) {
+        applyFrame(0);
+      }
+
+      let lastNow = performance.now();
+      function tick(now) {
+        const rawDt = Math.min(0.05, Math.max(0, (now - lastNow) / 1000));
+        lastNow = now;
+        if (!paused && !reducedMotion) {
+          simTime += rawDt * speedMul;
+          applyFrame(simTime);
+        }
+        requestAnimationFrame(tick);
+      }
+      requestAnimationFrame(tick);
+
+      // 控制栏交互
+      const html = document.documentElement;
+      document.querySelectorAll('[data-group]').forEach(function (group) {
+        const key = group.getAttribute('data-group');
+        const btns = group.querySelectorAll('.seg__btn');
+        btns.forEach(function (btn) {
+          btn.addEventListener('click', function () {
+            const val = btn.getAttribute('data-val');
+            btns.forEach(function (b) { b.classList.toggle('is-active', b === btn); });
+            if (key === 'speed') {
+              speedMul = parseFloat(val) || 1;
+            } else {
+              html.setAttribute('data-' + key, val);
+            }
+          });
+        });
+      });
+
+      const pauseBtn = document.getElementById('pauseBtn');
+      pauseBtn.addEventListener('click', function () {
+        paused = !paused;
+        pauseBtn.textContent = paused ? '继续' : '暂停';
+      });
+    })();
+  </script>
+</body>
+</html>

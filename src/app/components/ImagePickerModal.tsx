@@ -22,6 +22,8 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { ImageOff, Images } from 'lucide-react';
+import RaricyLoader from './RaricyLoader';
+import { useExitTransition } from './useExitTransition';
 import type { PendingImage } from './usePendingImage';
 
 interface LibraryImage {
@@ -47,6 +49,15 @@ export default function ImagePickerModal({
   const [query, setQuery] = useState('');
   const [reveal, setReveal] = useState(REVEAL_STEP);
   const inputRef = useRef<HTMLInputElement>(null);
+  const { leaving, requestClose } = useExitTransition(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [requestClose]);
 
   useEffect(() => {
     // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
@@ -95,12 +106,12 @@ export default function ImagePickerModal({
   const shown = filtered.slice(0, reveal);
 
   return (
-    <div className="modal-overlay show" onClick={onClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div className="modal-dialog image-picker-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
           <div className="modal-header">
             <h3 className="modal-title">从图床选择</h3>
-            <button type="button" className="chat-modal-close" onClick={onClose} aria-label="关闭">
+            <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">
               ×
             </button>
           </div>
@@ -119,7 +130,7 @@ export default function ImagePickerModal({
 
             <div className="image-picker-scroll">
               {loading ? (
-                <div className="chat-new-empty">加载中…</div>
+                <RaricyLoader size={40} variant="compact" delayMs={0} label="加载图床图片…" />
               ) : failed ? (
                 <div className="chat-new-empty">图床列表加载失败，请稍后重试</div>
               ) : filtered.length === 0 ? (

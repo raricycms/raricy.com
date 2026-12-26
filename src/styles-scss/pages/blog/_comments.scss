@@ -678,6 +678,13 @@
     padding-block: 36px;
 }
 
+/* 加载态不套无意义的卡片底色，直接在页底光学居中呈现加载动画。 */
+.comment-status--loading {
+    padding: 12px 0 24px;
+    border-radius: 0;
+    background: transparent;
+}
+
 // 「核心用户才能评论」的提示与上面的卡片保持同一段间距（.alert 自带内距）。
 .comment-section > .alert {
     margin-bottom: 16px;

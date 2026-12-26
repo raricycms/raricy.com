@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type MouseEvent } from 'react';
 import HeroLandscape from './HeroLandscape';
 
 type Props = {
@@ -26,15 +26,45 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
   const stageRef = useRef<HTMLDivElement>(null);
   const layerRef = useRef<HTMLDivElement>(null);
   const [expanded, setExpanded] = useState(false);
+  const [interacted, setInteracted] = useState(false);
   const [footerVisible, setFooterVisible] = useState(false);
   const [footerAnim, setFooterAnim] = useState(false);
+  // 滚动评估、触屏吸附、按钮点击与深链共享同一份状态真相源，彻底杜绝高频打断时的状态脱节。
+  const expandedRef = useRef(false);
+  const footerRef = useRef(false);
+  const interactedRef = useRef(false);
   // inert 只能等挂载后再加：SSR 里没有「展开态」这个概念，若把 inert 写进首屏 HTML，
   // 禁用 JS 的访客会看到卡片却点不动（`html:not(.js)` 只负责版面回退，管不了惰性）。
   // 挂载后客户端接管，收起态卡片与展开态文字层才真正退出焦点序列。
   const [mounted, setMounted] = useState(false);
 
+  const commitStage = useCallback((nextExpanded: boolean, nextFooter: boolean) => {
+    document.documentElement.classList.toggle('home-nav-glass', !nextExpanded);
+    if (nextExpanded && !interactedRef.current) {
+      interactedRef.current = true;
+      setInteracted(true);
+    }
+    if (nextExpanded !== expandedRef.current) {
+      expandedRef.current = nextExpanded;
+      setExpanded(nextExpanded);
+    }
+    if (nextFooter !== footerRef.current) {
+      footerRef.current = nextFooter;
+      if (nextFooter) setFooterAnim(true);
+      setFooterVisible(nextFooter);
+    }
+  }, []);
+
   useEffect(() => {
     setMounted(true);
+    // 首屏开屏动画（1.22s）自然播完后切入可打断 transition 态，保证首次切幕也零跳变。
+    const timer = window.setTimeout(() => {
+      if (!interactedRef.current) {
+        interactedRef.current = true;
+        setInteracted(true);
+      }
+    }, 1300);
+    return () => window.clearTimeout(timer);
   }, []);
 
   useEffect(() => {
@@ -43,8 +73,6 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     if (!stage || !layer) return;
     const footer = document.querySelector<HTMLElement>('.site-footer');
     let frame = 0;
-    let isExpanded = false;
-    let isFooterOpen = false;
     let touching = false;
     let touchStartY = 0;
     let touchLastY = 0;
@@ -59,18 +87,7 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     };
 
     const applyStageState = (stageIndex: 0 | 1 | 2) => {
-      const nextExpanded = stageIndex >= 1;
-      const nextFooter = stageIndex === 2;
-      if (nextExpanded !== isExpanded) {
-        isExpanded = nextExpanded;
-        document.documentElement.classList.toggle('home-nav-glass', !nextExpanded);
-        setExpanded(nextExpanded);
-      }
-      if (nextFooter !== isFooterOpen) {
-        isFooterOpen = nextFooter;
-        if (nextFooter) setFooterAnim(true);
-        setFooterVisible(nextFooter);
-      }
+      commitStage(stageIndex >= 1, stageIndex === 2);
     };
 
     const measureFooter = () => {
@@ -98,19 +115,9 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
       const exit = unit * 0.18;
       const enterFooter = unit * 0.6;
       const exitFooter = unit * 0.59;
-      const nextExpanded = isExpanded ? travelled > exit : travelled >= enter;
-      // 每次评估都同步顶栏毛玻璃类（首屏挂载时 nextExpanded === isExpanded === false 也必须挂上）。
-      document.documentElement.classList.toggle('home-nav-glass', !nextExpanded);
-      if (nextExpanded !== isExpanded) {
-        isExpanded = nextExpanded;
-        setExpanded(nextExpanded);
-      }
-      const nextFooter = isFooterOpen ? travelled > exitFooter : travelled >= enterFooter;
-      if (nextFooter !== isFooterOpen) {
-        isFooterOpen = nextFooter;
-        if (nextFooter) setFooterAnim(true);
-        setFooterVisible(nextFooter);
-      }
+      const nextExpanded = expandedRef.current ? travelled > exit : travelled >= enter;
+      const nextFooter = footerRef.current ? travelled > exitFooter : travelled >= enterFooter;
+      commitStage(nextExpanded, nextFooter);
     };
     const onScroll = () => {
       if (!frame) frame = requestAnimationFrame(evaluate);
@@ -185,7 +192,7 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
       if (frame) cancelAnimationFrame(frame);
       document.documentElement.classList.remove('home-nav-glass');
     };
-  }, []);
+  }, [commitStage]);
 
   // 深链：地址里带 #features 时直接进展开态。sticky 层里的锚点本身不产生滚动，
   // 所以这里按同样的位置把页面挪到位，分享与刷新都能回到卡片视图。
@@ -195,14 +202,12 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
       const top = cardViewScrollTop(layerRef.current);
       if (top === null) return;
       window.scrollTo({ top, behavior: 'auto' });
-      document.documentElement.classList.remove('home-nav-glass');
-      setExpanded(true);
-      setFooterVisible(false);
+      commitStage(true, false);
     };
     applyHash();
     window.addEventListener('hashchange', applyHash);
     return () => window.removeEventListener('hashchange', applyHash);
-  }, []);
+  }, [commitStage]);
 
   // 点「开始探索」：跳过默认的锚点跳转（sticky 层里锚点滚不动），把页面一次性挪到
   // 展开态该在的位置，地址栏仍留 #features 以便分享/刷新。
@@ -216,20 +221,20 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     event.preventDefault();
     window.scrollTo({ top, behavior: 'auto' });
     window.history.replaceState(null, '', '#features');
-    document.documentElement.classList.remove('home-nav-glass');
-    setExpanded(true);
-    setFooterVisible(false);
+    commitStage(true, false);
     // 焦点跟着视图走：否则键盘用户还停在已经淡出的「开始探索」上。等一帧 ——
     // 卡片区这一帧还带着 inert，立即调用 focus 会被浏览器忽略。
     window.requestAnimationFrame(() => {
-      document.getElementById('features-title')?.focus({ preventScroll: true });
+      if (expandedRef.current) {
+        document.getElementById('features-title')?.focus({ preventScroll: true });
+      }
     });
   };
 
   // 点击探索页空闲区回到首屏主舞台：与 onExplore 对称，瞬时回到顶部并切回收起态，
   // 让 CSS 过渡接管镜头拉回与文案入场，同时清理 #features 锚点。
   const onViewportClick = (event: MouseEvent<HTMLDivElement>) => {
-    if (!expanded) return;
+    if (!expandedRef.current) return;
     if (window.getSelection()?.toString()) return;
     const target = event.target as HTMLElement | null;
     if (!target || target.closest('.feature-card, a, button, .home-display, .home-subtitle')) return;
@@ -241,20 +246,20 @@ export default function HomeStage({ blogHref, gamesBlocked }: Props) {
     if (window.location.hash === '#features') {
       window.history.replaceState(null, '', `${window.location.pathname}${window.location.search}`);
     }
-    document.documentElement.classList.add('home-nav-glass');
-    setExpanded(false);
-    setFooterVisible(false);
+    commitStage(false, false);
 
     if (shouldRestoreFocus) {
       window.requestAnimationFrame(() => {
-        stageRef.current?.querySelector<HTMLElement>('.hero-explore')?.focus({ preventScroll: true });
+        if (!expandedRef.current) {
+          stageRef.current?.querySelector<HTMLElement>('.hero-explore')?.focus({ preventScroll: true });
+        }
       });
     }
   };
 
   return (
     <div
-      className={`home-stage${expanded ? ' is-expanded' : ''}${footerVisible ? ' is-footer-open' : ''}${footerAnim ? ' is-footer-anim' : ''}`}
+      className={`home-stage${interacted ? ' is-interacted' : ''}${expanded ? ' is-expanded' : ''}${footerVisible ? ' is-footer-open' : ''}${footerAnim ? ' is-footer-anim' : ''}`}
       ref={stageRef}
     >
       <div className="hero-section" id="home">

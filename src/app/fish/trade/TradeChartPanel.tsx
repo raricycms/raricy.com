@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { CSSProperties } from 'react';
 import { Minus, Plus } from 'lucide-react';
+import RaricyLoader from '@/app/components/RaricyLoader';
 import {
   CANDLE_LIMIT,
   INTERVAL_LABELS,
@@ -242,7 +243,9 @@ export default function TradeChartPanel({
       </div>
 
       {len === 0 && status === 'loading' ? (
-        <p className="trade-chart__state">K 线加载中…</p>
+        <div className="trade-chart__state trade-chart__state--loading">
+          <RaricyLoader size={40} variant="compact" delayMs={0} label="K 线加载中…" showLabel />
+        </div>
       ) : len === 0 ? (
         <div className="trade-chart__state">
           <p>K 线暂不可用，稍后自动重试。行情本身照常刷新。</p>
@@ -266,8 +269,11 @@ export default function TradeChartPanel({
         />
       )}
 
-      <p className="trade-chart__hint numeric">
-        滚轮缩放 · 拖动平移 · 双击复位 · 已加载 {len} 根
+      <p className="trade-chart__hint meta-row">
+        <span>滚轮缩放</span>
+        <span>拖动平移</span>
+        <span>双击复位</span>
+        <span className="numeric">已加载 {len} 根</span>
       </p>
     </div>
   );

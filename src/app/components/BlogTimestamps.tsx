@@ -62,11 +62,12 @@ export default function BlogTimestamps({ createdAt, updatedAt, detail = false, s
   const updateFirst = !published || (!detail && sort === 'updated' && showModified);
   const primary = updateFirst ? modified! : published!;
   const now = nowForDb();
+  const smartPrimary = formatSmartTime(primary, now);
+  // 仅以数字结尾（如「昨天 16:51」）在「发布 / 编辑」前留自然空格，其余保持连续中文短语。
+  const actionSuffix = `${/\d$/.test(smartPrimary) ? ' ' : ''}${updateFirst ? '编辑' : '发布'}`;
+  const secondary = showModified && published && !updateFirst ? modified : null;
 
   if (!detail) {
-    // 库内日期与「今年」都按本站墙上时间读，避免 UTC 跨年时多出/丢掉年份。
-    const year = primary.getUTCFullYear();
-    const label = `${year === now.getUTCFullYear() ? '' : `${year}年`}${primary.getUTCMonth() + 1}月${primary.getUTCDate()}日`;
     const tooltip = [
       published && `发布时间：${ymdhms(published)}`,
       showModified && `更新时间：${ymdhms(modified)}`,
@@ -74,24 +75,29 @@ export default function BlogTimestamps({ createdAt, updatedAt, detail = false, s
     ].filter(Boolean).join('\n');
 
     return (
-      <div className="blog-timestamps" aria-label="文章时间">
-        <span className="blog-timestamps__item">
+      <div className="blog-timestamps blog-timestamps--card" aria-label="文章时间">
+        <span className="blog-timestamps__item blog-timestamps__item--primary">
           <time
             dateTime={isoWithOffset(primary) ?? undefined}
             title={tooltip}
             aria-label={`${updateFirst ? '更新' : '发布'}于${ymdhms(primary)}（北京时间）`}
           >
-            {label}
+            {smartPrimary}
           </time>
+          {actionSuffix}
         </span>
+        {secondary && (
+          <span
+            className="blog-timestamps__item blog-timestamps__item--secondary"
+            title={`更新时间：${ymdhms(secondary)}（北京时间）`}
+          >
+            {formatEditBadge(secondary, now)}
+          </span>
+        )}
       </div>
     );
   }
 
-  const secondary = showModified && published ? (updateFirst ? published : modified) : null;
-  const smartPrimary = formatSmartTime(primary, now);
-  // 仅以数字结尾（如「昨天 16:51」）在「发布」前留自然空格，其余保持连续中文短语。
-  const actionSuffix = `${/\d$/.test(smartPrimary) ? ' ' : ''}${updateFirst ? '编辑' : '发布'}`;
   const renderFullTime = (date: Date) => (
     <time
       dateTime={isoWithOffset(date) ?? undefined}

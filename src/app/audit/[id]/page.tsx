@@ -62,11 +62,11 @@ export default async function AuditLogDetailPage({
         eyebrow={
           <>
             <Scale aria-hidden="true" />
-            管理 · 公示
+            管理公示
           </>
         }
         title="操作记录"
-        subtitle="管理动作的公示详情 · 被处置者可在此提交申诉"
+        subtitle="管理动作的公示详情，被处置者可在此提交申诉"
         actions={
           <Link href="/audit" className="btn btn-secondary">
             返回日志

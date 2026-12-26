@@ -12,10 +12,12 @@
 // 精选是独立复选框，切换即写 URL（不丢搜索词与栏目）。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useState, type CSSProperties } from 'react';
+import { useEffect, useState, type CSSProperties } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import ExpandSelect from './ExpandSelect';
+import InlinePendingRegion from './InlinePendingRegion';
+import { beginNavigation } from './navigation-progress';
 import {
   CheckCheck,
   FileText,
@@ -85,7 +87,15 @@ export default function AdminArticlesManager({
   const router = useRouter();
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const [batchCategory, setBatchCategory] = useState('none');
-  const [busy, setBusy] = useState(false);
+  const [busyAction, setBusyAction] = useState<'category' | 'featured' | null>(null);
+  const [optimisticFeatured, setOptimisticFeatured] = useState<boolean | null>(null);
+  const busy = busyAction !== null;
+
+  useEffect(() => {
+    setOptimisticFeatured(null);
+  }, [featured]);
+
+  const effectiveFeatured = optimisticFeatured ?? featured;
 
   const pageIds = articles.map((a) => a.id);
   const selectedOnPage = pageIds.filter((id) => selected.has(id));
@@ -178,7 +188,7 @@ export default function AdminArticlesManager({
       });
       if (!ok) return;
     }
-    setBusy(true);
+    setBusyAction('category');
     try {
       const categoryId = batchCategory === 'none' ? null : Number(batchCategory);
       const { ok, failed } = await patchMany(selectedOnPage, { categoryId });
@@ -188,13 +198,13 @@ export default function AdminArticlesManager({
     } catch {
       toast('网络错误，请稍后重试', 'error');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
   async function batchFeatured() {
     if (selectedOnPage.length === 0 || busy) return;
-    setBusy(true);
+    setBusyAction('featured');
     try {
       const { ok, failed } = await patchMany(selectedOnPage, { isFeatured: true });
       if (failed.length === 0) toast(`已将 ${ok} 篇文章设为精选`, 'success');
@@ -203,7 +213,7 @@ export default function AdminArticlesManager({
     } catch {
       toast('网络错误，请稍后重试', 'error');
     } finally {
-      setBusy(false);
+      setBusyAction(null);
     }
   }
 
@@ -218,11 +228,13 @@ export default function AdminArticlesManager({
 
   // 精选复选框：切换后重新取数（丢掉 page），搜索词与栏目原样保留。
   const toggleFeatured = (next: boolean) => {
+    setOptimisticFeatured(next);
     const p = new URLSearchParams();
     if (currentCategoryId) p.set('category', currentCategoryId);
     if (search) p.set('search', search);
     if (next) p.set('featured', '1');
     const s = p.toString();
+    beginNavigation('inline');
     router.push(s ? `/admin/blogs?${s}` : '/admin/blogs');
   };
 
@@ -254,7 +266,7 @@ export default function AdminArticlesManager({
         <label className="admin-toolbar__check">
           <input
             type="checkbox"
-            checked={featured}
+            checked={effectiveFeatured}
             onChange={(e) => toggleFeatured(e.target.checked)}
           />
           只看精选
@@ -264,13 +276,12 @@ export default function AdminArticlesManager({
       </div>
 
       <div className="admin-list-head">
-        <span>
-          本页 <span className="numeric">{articles.length}</span> 篇
+        <span className="meta-row">
+          <span>本页 <span className="numeric">{articles.length}</span> 篇</span>
           {selectedOnPage.length > 0 ? (
-            <>
-              {' '}
-              · 已选 <span className="numeric">{selectedOnPage.length}</span> 篇
-            </>
+            <span className="meta-pill">
+              已选 <span className="numeric">{selectedOnPage.length}</span> 篇
+            </span>
           ) : null}
         </span>
         {articles.length > 0 && (
@@ -284,6 +295,7 @@ export default function AdminArticlesManager({
       </div>
 
       {/* 文章列表 */}
+      <InlinePendingRegion label="加载文章列表…">
       <div id="articlesList">
         {articles.map((a, i) => (
           <article
@@ -354,6 +366,7 @@ export default function AdminArticlesManager({
       </div>
 
       <AdminPager page={pagination.page} pages={pagination.pages} href={qs} />
+      </InlinePendingRegion>
 
       {/* 批量操作：选中后从底部浮出。底座固定在视口底部，故补一段占位空白。 */}
       {selectedOnPage.length > 0 && (
@@ -380,17 +393,21 @@ export default function AdminArticlesManager({
               type="button"
               className="btn btn-primary admin-dock__btn"
               disabled={busy}
+              aria-busy={busyAction === 'category' || undefined}
               onClick={batchUpdate}
             >
-              更新栏目
+              {busyAction === 'category' ? <span className="btn-spinner" aria-hidden="true" /> : null}
+              <span>更新栏目</span>
             </button>
             <button
               type="button"
               className="btn btn-secondary admin-dock__btn"
               disabled={busy}
+              aria-busy={busyAction === 'featured' || undefined}
               onClick={batchFeatured}
             >
-              设为精选
+              {busyAction === 'featured' ? <span className="btn-spinner" aria-hidden="true" /> : null}
+              <span>设为精选</span>
             </button>
             <a className="btn btn-secondary admin-dock__btn" href={downloadHref}>
               下载原文

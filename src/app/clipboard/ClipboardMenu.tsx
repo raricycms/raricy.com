@@ -121,7 +121,7 @@ export default function ClipboardMenu() {
         </div>
       </div>
 
-      {loadingList && <RaricyLoader label="加载剪贴板…" />}
+      {loadingList && <RaricyLoader delayMs={0} label="加载剪贴板…" />}
       {!loadingList && loadError && (
         <EmptyState
           icon={AlertCircle}

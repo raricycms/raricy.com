@@ -12,6 +12,8 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import ButtonSpinner from './ButtonSpinner';
+import { beginNavigation } from './navigation-progress';
 import { BLOG_VISIBILITIES, VISIBILITY_LABEL } from '@/lib/blog-visibility';
 import type { BlogVisibility } from '@/lib/blog-visibility';
 
@@ -146,8 +148,10 @@ export function BlogVisibilityDialog({
               className="button button-warning"
               onClick={saveVisibility}
               disabled={visBusy}
+              aria-busy={visBusy || undefined}
             >
-              确认修改
+              {visBusy ? <ButtonSpinner /> : null}
+              <span>{visBusy ? '保存中…' : '确认修改'}</span>
             </button>
           </div>
         </div>
@@ -193,6 +197,7 @@ export function BlogDeleteDialog({
       const data = await res.json().catch(() => ({ code: res.status, message: '删除失败' }));
       if (data.code === 200) {
         toast('文章已删除', 'success');
+        beginNavigation('route');
         window.location.href = '/blog';
       } else {
         toast(data.message || '删除失败', 'error');
@@ -248,8 +253,10 @@ export function BlogDeleteDialog({
               className="button button-warning"
               onClick={confirmDelete}
               disabled={deleteBusy}
+              aria-busy={deleteBusy || undefined}
             >
-              确认删除
+              {deleteBusy ? <ButtonSpinner /> : null}
+              <span>{deleteBusy ? '删除中…' : '确认删除'}</span>
             </button>
           </div>
         </div>

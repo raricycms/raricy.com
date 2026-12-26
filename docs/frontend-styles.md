@@ -23,7 +23,7 @@
    无论主要按钮、次级按钮、导航切页、点赞投喂收藏，还是统计胶囊与首页引导标签，全站所有彩色交互都归于同一条递进链：
    `透明灰（静默） → 10%–16% 淡底 + 主色字（待命 / 选中 / 标记） → 100% 实底 + 白字（激发 / 确认）`；每张表单或弹窗至多允许 1 枚终结实底主按钮（`primary-solid` / 危险确认 `danger-solid`）。
 3. **单一光源（只用品牌蓝光，零常态阴影与黑色阴影）**
-   全站严守**常态 0 投影、0 黑色/中性投影**，只留一束品牌蓝光，按用途分为三档：浮层/吸顶态工具条与可点卡片悬停的**抬起光**、字段与收起态下拉外壳悬停/聚焦的**聚焦光**、小圆钮/单复选/未读点开启的**点亮光**（首页四张功能卡与个人主页积木墙按各自色相走同档柔光）。
+   全站严守**常态 0 投影、0 黑色/中性投影**，只留一束品牌蓝光，按用途分为三档：浮层/吸顶态工具条与可点卡片悬停的**抬起光**、字段与收起态下拉外壳键盘聚焦的**聚焦光**、小圆钮/单复选/未读点开启的**点亮光**（首页四张功能卡与个人主页积木墙按各自色相走同档柔光）。
 4. **同心胶囊几何（圆角即元素身份）**
    圆角只用来区分「这是哪一类元素」：单行可操作物与小标记一律是**胶囊（`999px`）**，主内容容器是**大圆角卡片（`30px`，窄屏 `20px`）**，多行输入、代码块、贴边浮层与内层嵌套卡向内收一档为 **`20px`**；次级块与内容查看器为 **`10px`**；行内代码与复选框为 **`5px`**；胶囊原地展开为面板时，圆角锁死为**收起高度的一半**以维持同心感。身份形状：头像统一 **`8%` 圆角方形**（代表「人」），淡底图标底座、单选框与纯图标钮统一 **`50%` 圆形**（代表「符号/动作」）。
 5. **两档节奏与同壳生长（动效长在组件上）**
@@ -68,7 +68,7 @@
 | 界面与正文 | `--font-body` | `'Kumbh Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Segoe UI', sans-serif` | 全局默认；`button/input/select/textarea` 显式继承 |
 | 品牌英文 | `--font-brand` | `Outfit` | 顶栏品牌英文标准字 `Raricy` |
 | 代码 | `--font-mono` | `JetBrains Mono` | 行内代码、代码块与代码编辑器 |
-| 数据数字 | `--font-numeric` | `Raricy Numeric` | 裁剪自 JetBrains Mono 的等宽数字子集（`0` 取无斜杠 `O` 轮廓），配合 `tabular-nums`，只用于 `.numeric`、`<time>` 与数字输入 |
+| 数据数字 | `--font-numeric` | `Raricy Numeric` | 裁剪自 JetBrains Mono 的等宽数字子集（`0` 取无斜杠 `O` 轮廓，`ascent-override: 96% / descent-override: 25%` 对齐正文与中文基线），配合 `tabular-nums`，只用于 `.numeric`、`<time>` 与数字输入 |
 
 **字重与 8 级字阶**：
 - **四档整数字重**：全站严格收束为 `400`（正文/输入/说明）、`500`（轻元信息/标签/导航）、`600`（按钮/卡片标题/H2-H3/弹窗标题/选中态）、`700`（页 H1/品牌名/关键数字/`<strong>`），弃用 `bold / normal / 650`；仅首页主舞台与 404/500 纯数字错误码保留 `800` 舞台特例。
@@ -97,7 +97,7 @@
 | 光晕令牌 | 浅色 | 深色 | 职责 |
 | --- | --- | --- | --- |
 | `--shadow-card-brand`（抬起） | `0 2px 25px rgba(37,99,235,.15)` | `0 2px 20px rgba(35,165,255,.1)` | 固定顶栏、页脚、吸顶态工具条（常态 0 投影）、展开中的同壳面板、贴边浮层菜单、整卡可点的悬停态 |
-| `--shadow-focus-brand`（聚焦） | `0 0 25px rgba(37,99,235,.28)` | `0 0 20px rgba(35,165,255,.32)` | 偏移为 0；单行/多行字段、搜索框、富文本面板、收起态下拉外壳悬停/聚焦反馈 |
+| `--shadow-focus-brand`（聚焦） | `0 0 25px rgba(37,99,235,.28)` | `0 0 20px rgba(35,165,255,.32)` | 偏移为 0；单行/多行字段、搜索框、富文本面板、收起态下拉外壳键盘聚焦（`:focus-visible`）反馈 |
 | `--shadow-glow-brand`（点亮） | `0 2px 14px rgba(37,99,235,.35)` | `0 2px 14px rgba(35,165,255,.38)` | 小型圆钮/样式 2 单复选/滑杆拇指/未读蓝点开启态发光 |
 
 - **两个刻意无阴影的浮层**：模态弹窗（遮罩与卡片底色已明确层级）、右上角 Toast（`78%` 卡片底混 `16%` 状态色 + `backdrop-filter: blur(14px)`）。
@@ -161,7 +161,7 @@
 
 ### 5.4 同壳展开控件与贴边浮层
 
-触发器与展开内容共享同一个圆角外壳（`expand-shell` + `expand-panel`）：收起态外壳在精确指针悬停或 `:focus-within` 时**仅亮 `--shadow-focus-brand`**（触发钮不换底、不闪实蓝）；展开时锁死半高圆角并切换为 L1 卡底 + `--shadow-card-brand`，选项一律沿 `btn-tab` 口径（未选辅灰字，悬停/当前品牌淡底蓝字），面板按真实内容高度以 `grid-template-rows: 0fr → 1fr` 展开。这套机制覆盖全站五个核心场景：
+触发器与展开内容共享同一个圆角外壳（`expand-shell` + `expand-shell-hover` + `expand-panel`），作为全站**标准选择框与下拉菜单样式**（同时覆盖正文 Reactive MD 下拉与日期选择器）：收起态外壳在精确指针悬停时**零阴影**，改切**不透明 10% 品牌淡蓝底（`@include m.expand-shell-hover`，首页毛玻璃顶栏走 `--color-brand-secondary`）+ `--color-brand-primary` 品牌蓝字/箭头**（不闪实蓝，保持清晰胶囊轮廓，且收起动画期间不透出底下内容），仅键盘聚焦（`:focus-visible`）时亮 `--shadow-focus-brand`；展开时锁死半高圆角并平滑切换为 L1 卡底 + `--shadow-card-brand`，选项一律沿 `btn-tab` 口径（未选辅灰字，悬停/当前品牌淡底蓝字），面板按真实内容高度以 `grid-template-rows: 0fr → 1fr` 展开。这套机制覆盖全站五个核心场景：
 
 1. **顶栏用户菜单**：高 `48px` / 圆角 `24px`，向下展开并错峰浮现菜单项。
 2. **博客栏目下拉（`BlogCategorySelect`）**：高 `42px` / 圆角 `21px`，按内容宽度横向伸缩，支持二级子栏目嵌套展开。
@@ -177,7 +177,7 @@
 
 ### 5.6 分页、弹窗、反馈、空态与加载
 
-- **分页（`SitePager` / `AdminPager`）**：页码走 `btn-tab` 与 `tabular-nums` 等宽数字，触屏统一 `44px` 命中区，跳页输入走 L2 胶囊 + 聚焦光晕。
+- **分页（`SitePager` / `AdminPager` + `PagerShell`）**：与顶部筛选条同级的高一级控制器，采用 L1 卡片底大胶囊底座（窄屏 `26px`，常态 0 阴影）；`±2` 窗口页码走 `btn-tab` 与 `tabular-nums` 等宽数字、首末页保留禁用态 `<` / `>` 防跳动、居中 `<MoreHorizontal />` 省略图标、触屏统一 `44px` 隐形命中区；跳页采用与 `.search-field` 同源的 `36px`（触屏 `40px`）L2 复合胶囊（左侧 `输入页码` 纯数字输入 + 右侧 `30×30px` 同心正圆 `btn-primary` 向右小箭头钮 `ChevronRight`，聚焦光晕挂 `:focus-within`）；翻页期间选页栏原地稳停且 0ms 乐观高亮目标页码（支持中途打断重选），仅正文卡片区无错峰水平移出淡出（零高斯模糊）→ 超 `95ms` 衔接纯净舞台 `RaricyLoader` → 首帧绘制前静默归顶（长列表同步让在屏选页栏向下平滑滑出屏幕底沿，短列表原地不动）并按实测透明度原位 0px 淡出 → 新页正文无错峰同向水平滑入淡入（同页筛选/搜索/排序仍保留原地高斯虚化）。
 - **统一弹窗（`Modal.tsx` & `ConfirmModal.tsx`）**：全站统一具备完整 `720ms` 升起 + `720ms` 落回、遮罩 `240ms` 淡入淡出、关闭瞬间释放指针、Escape 栈管理、焦点自动定位与归还的弹窗外壳（移动端卡片圆角降为 `20px`）。通过 `confirmDialog()` / `ConfirmDialogHost` 全面替代原生 `confirm()` / `alert()`（常规配 `primary-solid`，高危删除配 `danger-solid`）。
 - **Toast、就地复制与桌面 Tooltip**：
   - Toast：右上角 `≤360px` 长胶囊（多行退让为 `20px`），`78%` 卡底混 `16%` 状态色 + `blur(14px)`，无阴影无边框；移动端避让固定顶栏，关闭钮 `44×44px` 隐形热区，悬停暂停倒计时，同屏上限 `3` 条。
@@ -185,7 +185,7 @@
   - **桌面胶囊 Tooltip**：精确指针端支持 `[data-tooltip]` 无边框柔和发光胶囊提示，触屏端不触发。
 - **提示条（`.alert`）与进度条（`.progress`）**：`.alert` 为无边框 `10px` 淡底 + 左侧 `lucide-react` 图标，四态齐备（info / success / warning / danger）；`.progress` 为 L2 轨道上的无条纹纯净胶囊进度条。
 - **空状态（`EmptyState.tsx`）**：提供 `page`（50% 淡底图标底座 + 功能说明 + 可选 CTA）与 `compact`（卡内轻量居中）两档。
-- **加载与路由兜底（`RaricyLoader.tsx` / `loading.tsx` / `error.tsx`）**：全站**不做骨架屏**；区块与路由级加载统一采用原彩四色、零位移「空隙互补」Raricy Logo 动画（`~200ms` 防闪延迟），内容就绪后配合 `.stagger-enter` 错峰入场；全局 `error.tsx` 提供无边白卡 + 实蓝重试按钮。
+- **严格作用域加载与全站出入场动效（`RouteProgress.tsx` / `PageStage.tsx` / `SubShellPendingRegion.tsx` / `InlinePendingRegion.tsx` / `useOpticalCenter.ts` / `ModalOverlay.tsx` / `ButtonSpinner.tsx` / `RaricyLoader.tsx` / `error.tsx`）**：全站**不做骨架屏**，不设会提前清空旧页面的分段 `loading.tsx`，且**禁止在加载动画背后套无关空卡片**；按「只动变化区域、不越界波及外壳」严格划分四级边界——跨顶层页跳转（`global`）触发顶沿 `2.5px` 进度条与顶栏下全视口毛玻璃 `RaricyLoader`（浅色 `64% + blur(12px)` / 深色 `54% + blur(14px)`，`300ms` 淡入、`280ms` 淡出）；共享子壳内切页（`subshell`，如 `/admin/*` ↔ `/audit`、`/quotes/*`）与同路径列表筛选/排序/搜索/翻页（`inline`）统一对内容本体施加无切边原生高斯虚化（浅色 `blur(8px) + opacity: 0.48` / 深色 `blur(10px) + opacity: 0.42`），绝不盖生硬矩形毛玻璃补丁，且全站各级加载动画均精准落于加载可见区的 `45%` 心理学视觉中心；行内按钮统一 `ButtonSpinner` 单色细环；条件挂载型弹窗（`.modal-overlay`）、图片灯箱与表情面板补齐对称退场。
 
 ## 6. 交互状态与动效
 
@@ -225,8 +225,8 @@
 
 列表与筛选交互的核心样本：
 - **双栏骨架**：满幅白底 Hero 下，左侧 `280px` 吸顶个人侧栏 + `30px` 间距 + 右列内容区。
-- **吸顶胶囊筛选条**：L1 白底大胶囊内控件统一 `42px` 高（内嵌搜索框 + 同壳伸展栏目下拉 + 2 选 1 排序滑块），常态 0 投影，吸顶后底部以渐隐遮罩柔和消隐滚动经过的卡片；`≤992px` 收为两行，个人侧栏收拢为右下角 `129×70` 悬浮胶囊并同壳向左上展开。
-- **文章卡片与加载态**：`30px`（窄屏 `20px`）无边白卡整卡可点，加载态使用 `RaricyLoader` 与 `.stagger-enter` 平滑衔接。
+- **吸顶胶囊筛选条**：L1 白底大胶囊内控件统一 `42px` 高（内嵌搜索框 + 同壳伸展栏目下拉 + 2 选 1 排序滑块），常态 0 投影；全站吸顶横栏（博客/探索筛选条、通知工具条、管理端工具条与移动导航条、个人主页编辑栏）统一复用 `@mixin sticky-bar-mask` 常驻像素锚点渐隐蒙版，快速下滑 0ms 零露底且静止时不压首卡；`≤992px` 收为两行，个人侧栏收拢为右下角 `129×70` 悬浮胶囊并同壳向左上展开。
+- **文章卡片与加载态**：`30px`（窄屏 `20px`）无边白卡整卡可点，卡片右下时间戳与详情页常态统一（智能相对发布时间 + 6% 浅灰编辑微胶囊，纯服务端零 JS），加载态使用 `RaricyLoader` 与 `.stagger-enter` 平滑衔接。
 
 ### 7.3 博客详情页（`/blog/[id]`）
 
@@ -260,7 +260,7 @@
 | 圆角、间距、动效、遮罩、层级与断点 | `src/styles-scss/abstracts/_variables.scss`、`_breakpoints.scss`、`src/lib/motion.ts` |
 | 按钮配方、字段表面、同壳展开、热区、滚动条、模态与容器 | `src/styles-scss/abstracts/_mixins.scss` |
 | 公共框架与标准控件样式 | `src/styles-scss/layout/` 与 `src/styles-scss/components/` |
-| 公共交互原语组件 | `Modal.tsx`、`ConfirmModal.tsx`、`ExpandSelect.tsx`、`RaricyLoader.tsx`、`EmptyState.tsx`、`CopyButton.tsx`、`PasswordInput.tsx`、`ProseCodeCopy.tsx`、`loading.tsx`、`error.tsx` |
+| 公共交互原语组件 | `Modal.tsx`、`ModalOverlay.tsx`、`ConfirmModal.tsx`、`ExpandSelect.tsx`、`RaricyLoader.tsx`、`RouteProgress.tsx`、`PageStage.tsx`、`SubShellPendingRegion.tsx`、`InlinePendingRegion.tsx`、`useOpticalCenter.ts`、`ButtonSpinner.tsx`、`EmptyState.tsx`、`CopyButton.tsx`、`PasswordInput.tsx`、`ProseCodeCopy.tsx`、`error.tsx` |
 | 核心页面样式 | `pages/_home.scss`、`pages/blog/`、`pages/_notifications.scss`、`pages/admin/`、`pages/_tool-*.scss` |
 
 ### 8.2 复用与样式边界

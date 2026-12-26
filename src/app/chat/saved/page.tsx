@@ -49,9 +49,9 @@ function Item({ item }: { item: SavedMessageItem }) {
             ? '该消息已不可查看'
             : item.preview || '（空消息）'}
       </span>
-      <span className="saved-msg__meta">
-        {item.channelTitle ? `与 ${item.channelTitle} 的私聊` : ''}
-        {item.authorName ? ` · ${item.authorName}` : ''}
+      <span className="saved-msg__meta meta-row">
+        {item.channelTitle && <span>与 {item.channelTitle} 的私聊</span>}
+        {item.authorName && <span>{item.authorName}</span>}
       </span>
     </>
   );

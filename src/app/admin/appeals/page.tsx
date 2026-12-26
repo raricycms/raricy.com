@@ -7,6 +7,7 @@ import AdminAppealActions from '@/app/components/AdminAppealActions';
 import AdminEmpty from '@/app/components/AdminEmpty';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AdminPager from '@/app/components/AdminPager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 
 export const dynamic = 'force-dynamic';
 
@@ -83,8 +84,7 @@ export default async function AdminAppealsPage({
         title="操作申诉"
         subtitle={
           <>
-            共 <span className="numeric">{result.total}</span> 条申诉 ·
-            通过申诉时会尝试自动撤回原动作（禁言可自动解除）
+            共 <span className="numeric">{result.total}</span> 条申诉，通过申诉时会尝试自动撤回原动作（禁言可自动解除）
           </>
         }
       />
@@ -110,6 +110,7 @@ export default async function AdminAppealsPage({
           </div>
         </div>
 
+        <InlinePendingRegion label="加载申诉列表…">
         {result.items.length === 0 ? (
           <AdminEmpty
             icon={Scale}
@@ -160,12 +161,10 @@ export default async function AdminAppealsPage({
                     <AdminAppealActions appealId={a.id} />
                   </div>
                 ) : (
-                  <p className="admin-appeal__decision">
-                    裁决：{a.decision || '（无批注）'}
-                    {a.decider ? ` · 由 ${a.decider.username ?? a.decider.id}` : ''}
-                    <span className="numeric">
-                      {a.decidedAt ? ` · ${fmt(a.decidedAt)}` : ''}
-                    </span>
+                  <p className="admin-appeal__decision meta-row">
+                    <span>裁决：{a.decision || '（无批注）'}</span>
+                    {a.decider && <span>处理人：{a.decider.username ?? a.decider.id}</span>}
+                    {a.decidedAt && <span className="numeric">{fmt(a.decidedAt)}</span>}
                   </p>
                 )}
               </article>
@@ -174,6 +173,7 @@ export default async function AdminAppealsPage({
         )}
 
         <AdminPager page={result.page} pages={result.pages} href={qs} />
+        </InlinePendingRegion>
       </div>
     </>
   );

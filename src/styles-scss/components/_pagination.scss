@@ -1,77 +1,171 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
+// ── 站内分页底座（L1 大胶囊，与顶部筛选条首尾呼应，常态 0 阴影）────────────────
 .pagination {
     display: flex;
-    justify-content: center;
-    margin-top: 1rem;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.2rem;
+    justify-content: center;
+    gap: 8px 10px;
+    width: fit-content;
+    max-width: 100%;
+    margin: 28px auto 0;
+    padding: 6px 8px;
+    border-radius: 999px;
+    background: var(--color-background-card);
 }
-/* 页码归「切页档」：当前页常驻最高级空闲态，按下不叠加变化。
-   原先当前页是实底白字（那是最高级的 hover 态），且每个页码都带 1px 描边、
-   6px 圆角 —— 与全站胶囊 + 无边框的语言不一致。 */
+
+.pagination__pages {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+}
+
+// 页码归「切页档」：当前页常驻品牌淡底，按下不闪实底；
+// 首末页箭头保留禁用占位，翻页时零横向跳动。
 .page-link {
     @include m.btn-tab;
     @include m.hit-target-44(-4px);
-    padding: 4px 10px;
-    font-size: 0.85rem;
-    font-variant-numeric: tabular-nums;
-    text-decoration: none;
     display: inline-flex;
     align-items: center;
     justify-content: center;
     min-width: 36px;
-    min-height: 36px;
-}
-
-@media (hover: none) and (pointer: coarse) {
-    .page-link {
-        min-width: 44px;
-        min-height: 44px;
-    }
-
-    .page-input {
-        min-height: 44px;
-        font-size: 1rem;
-    }
-}
-.page-ellipsis {
-    padding: 0.4rem 0.3rem;
+    height: 36px;
+    padding: 0 10px;
     font-size: 0.85rem;
-    color: var(--color-text-secondary);
+    font-variant-numeric: tabular-nums;
+    text-decoration: none;
+
+    &--nav {
+        width: 36px;
+        padding: 0;
+    }
+
+    &.is-disabled {
+        opacity: 0.45;
+        cursor: not-allowed;
+        pointer-events: none;
+    }
 }
+
+.page-ellipsis {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 26px;
+    height: 36px;
+    color: var(--color-text-secondary);
+    opacity: 0.72;
+    user-select: none;
+}
+
+// 跳页复合胶囊（与顶部 .search-field 同源：L2 等高 36px 胶囊内嵌输入 + 30px 正圆折角回车钮）
 .page-jump {
     display: inline-flex;
     align-items: center;
-    margin-left: 0.8rem;
-}
-/* 单行数字 → 胶囊，与全站字段同一套外观（原为 6px 圆角 + 描边 + 卡片底色） */
-.page-input {
-    width: 3.5rem;
-    padding: 0.4rem 0.6rem;
-    border: none;
+    gap: 4px;
+    height: 36px;
+    padding: 3px 3px 3px 14px;
     border-radius: 999px;
-    font-size: 0.85rem;
-    text-align: center;
     background: var(--color-background-content);
-    color: var(--color-text-primary);
     transition: box-shadow v.$feedback-duration v.$feedback-easing;
-    -moz-appearance: textfield;
 
-    &:focus {
-        outline: 0;
+    &:focus-within {
         box-shadow: var(--shadow-focus-brand);
     }
 }
+
+.page-input {
+    width: 4.3rem;
+    height: 100%;
+    padding: 0 2px;
+    border: none;
+    background: transparent;
+    font-family: inherit;
+    font-size: 0.82rem;
+    text-align: left;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-primary);
+    -moz-appearance: textfield;
+
+    &::placeholder {
+        color: var(--color-text-secondary);
+        opacity: 0.72;
+    }
+
+    &:focus {
+        outline: 0;
+    }
+}
+
 .page-input::-webkit-outer-spin-button,
 .page-input::-webkit-inner-spin-button {
     -webkit-appearance: none;
     margin: 0;
 }
+
 .page-btn {
-    cursor: pointer;
-    margin-left: 0.3rem;
-    white-space: nowrap;
+    @include m.btn-primary;
+    @include m.hit-target-44(-7px);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    padding: 0;
+    border-radius: 50%;
+    flex: none;
+}
+
+@media (max-width: 576px) {
+    .pagination {
+        width: 100%;
+        border-radius: 26px;
+        padding: 10px 8px;
+        gap: 10px;
+    }
+
+    .pagination__pages {
+        width: 100%;
+        gap: 1px;
+    }
+
+    .page-link {
+        @include m.hit-target-44(-7px);
+        min-width: 31px;
+        height: 31px;
+        padding: 0 5px;
+        font-size: 0.82rem;
+
+        &--nav {
+            width: 31px;
+            padding: 0;
+        }
+    }
+
+    .page-ellipsis {
+        width: 16px;
+        height: 31px;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .page-jump {
+        height: 40px;
+        padding: 4px 4px 4px 16px;
+    }
+
+    .page-input {
+        width: 4.8rem;
+        font-size: 1rem;
+    }
+
+    .page-btn {
+        @include m.hit-target-44(-6px);
+        width: 32px;
+        height: 32px;
+    }
 }

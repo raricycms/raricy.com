@@ -43,6 +43,26 @@
 $hero-theme-duration: 1100ms;
 $hero-theme-easing: cubic-bezier(0.28, 0.08, 0.22, 1);
 
+// 首页专属编排曲线家族（统一覆盖开屏、第二幕镜头/蒙层/卡片与第三幕底栏，通用控件悬停不纳入）：
+// · 场景 / 抽屉：$hero-enter-easing（零起步空等、去 0.16,1,0.3,1 的猛冲感、长尾柔和落定）
+// · 文字 / 卡片：$hero-copy-easing（配合缓起淡入，留出清晰优雅的可见滑行）
+// · 透明度显影：$hero-fade-easing（从 0 柔和起势，告别 ease-out 前 120ms 骤亮/骤灭）
+$hero-enter-easing: cubic-bezier(0.22, 0.78, 0.32, 1);
+$hero-copy-easing: cubic-bezier(0.22, 0.62, 0.32, 1);
+$hero-fade-easing: cubic-bezier(0.35, 0, 0.45, 1);
+$hero-stage-duration: 860ms;      // 镜头推进、蒙层虚化（与 HeroLandscape LENS_MS 同步）
+$hero-scrim-fade-duration: 520ms; // 蒙层压暗与首页顶栏毛玻璃↔实体融切同拍
+$hero-footer-duration: 780ms;     // 底栏抽屉滑入/滑出与卡片组同步让位
+
+/* 首页顶栏毛玻璃 ↔ 实体切换与第二幕蒙层压暗同拍（520ms），避免 240ms 抢跑断层；
+   紧跟在后的 html.home-theme-morph 同权重靠后，主题切换时仍无缝接管为 1100ms。 */
+body:has(.home-stage) .site-navbar {
+  transition: background-color $hero-scrim-fade-duration $hero-enter-easing,
+              box-shadow $hero-scrim-fade-duration $hero-enter-easing,
+              backdrop-filter $hero-scrim-fade-duration $hero-enter-easing,
+              -webkit-backdrop-filter $hero-scrim-fade-duration $hero-enter-easing;
+}
+
 /* 首页切主题期间让顶栏、底栏与首屏按钮同步走 1100ms 柔顺色变，消除 240ms 抢跑断层；
    结束后摘除该类，恢复所有交互控件 240ms 轻快悬停反馈。 */
 html.home-theme-morph {
@@ -85,6 +105,8 @@ html.home-theme-morph {
   --hero-forest-far: color-mix(in srgb, var(--color-accent-cyan) 40%, var(--color-text-primary));
   --hero-forest: color-mix(in srgb, var(--color-brand-primary) 26%, var(--color-text-primary));
   --hero-forest-light: color-mix(in srgb, var(--color-accent-cyan) 30%, var(--color-text-primary));
+  --hero-explore-bg: color-mix(in srgb, var(--color-brand-primary) 18%, color-mix(in srgb, #fff 12%, transparent));
+  --hero-explore-ink: var(--color-brand-primary);
   background: radial-gradient(ellipse at 85% 15%, var(--hero-sky-blue), transparent 65%), var(--hero-sky);
   color: var(--hero-ink);
   transition: --hero-sky $hero-theme-duration $hero-theme-easing,
@@ -125,8 +147,8 @@ html.home-theme-morph {
 
 .js body:has(.home-stage.is-footer-anim) .site-footer {
   transition:
-    transform v.$motion-duration v.$motion-easing,
-    visibility 0s linear v.$motion-duration;
+    transform $hero-footer-duration $hero-enter-easing,
+    visibility 0s linear $hero-footer-duration;
 }
 
 .js body:has(.home-stage.is-footer-open) .site-footer {
@@ -134,7 +156,7 @@ html.home-theme-morph {
   visibility: visible;
   pointer-events: auto;
   transition:
-    transform v.$motion-duration v.$motion-easing,
+    transform $hero-footer-duration $hero-enter-easing,
     visibility 0s;
 }
 
@@ -175,9 +197,9 @@ html.home-theme-morph {
   backdrop-filter: blur(0);
   transition:
     background-color $hero-theme-duration $hero-theme-easing,
-    opacity v.$feedback-duration v.$feedback-easing,
-    backdrop-filter v.$motion-duration v.$motion-easing,
-    -webkit-backdrop-filter v.$motion-duration v.$motion-easing;
+    opacity 380ms $hero-fade-easing,
+    backdrop-filter 600ms $hero-enter-easing,
+    -webkit-backdrop-filter 600ms $hero-enter-easing;
 }
 
 [data-theme='dark'] .hero-section {
@@ -201,21 +223,21 @@ html.home-theme-morph {
   --hero-forest-far: color-mix(in srgb, var(--color-accent-cyan) 14%, var(--color-background-page));
   --hero-forest: color-mix(in srgb, var(--color-brand-primary) 6%, var(--color-background-page));
   --hero-forest-light: color-mix(in srgb, var(--color-accent-cyan) 18%, var(--color-background-page));
+  --hero-explore-bg: color-mix(in srgb, var(--color-brand-primary) 20%, color-mix(in srgb, #fff 8%, transparent));
+  --hero-explore-ink: color-mix(in srgb, var(--color-brand-primary) 75%, #fff);
 }
 
-// 首屏入场编排：文字自上而下逐条带出，山景在文字尾部就起步，两者有交叠、中间不停顿。
-// 下面这几个量就是整条时间线，改节奏只改这里。
-$hero-copy-step: 80ms;   // 相邻两行文字的间隔
-$hero-copy-count: 5;     // eyebrow / 标题 / 副标题 / 说明 / 按钮
-$hero-layer-step: 60ms;  // 相邻两层插图的起飞间隔
-// 山景与第一行 eyebrow 同时起步（0ms）：文字刚开始带出，地面层已经在往上升。
-// 五层各自 +60ms，远山在 240ms 起飞、960ms 落定；文字最后一行 1040ms 收尾，整体由它带住。
+// 首屏入场编排：沿用上方统一的首页曲线家族，让山景、日月与文字在 ~1.2s 同拍收尾。
+$hero-copy-duration: 860ms;
+$hero-copy-fade-duration: 680ms;
+$hero-copy-step: 90ms;    // 相邻两行文字的间隔（0 / 90 / 180 / 270 / 360ms，1220ms 落定）
+$hero-copy-count: 5;      // eyebrow / 标题 / 副标题 / 说明 / 按钮
+$hero-layer-duration: 920ms;
+$hero-layer-step: 75ms;   // 相邻两层插图的起飞间隔（0 / 75 / 150 / 225 / 300ms，1220ms 落定）
 $hero-layer-start: 0ms;
-// 日月比插图晚 120ms 起步：地面先露头，天体随后长出来。
-// 时长是 720 + 60×4 = 960ms（覆盖地面起飞到远山落定的整段跨度），
-// 起点后移后收束在 1080ms，比最后一层晚一点点。
-$hero-orb-start: $hero-layer-start + 120ms;
-$hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
+// 日月在近景露头后紧跟着长出，与远山及末行按钮在 ~1.2s 同拍收尾（150 + 1050 = 1200ms）。
+$hero-orb-start: $hero-layer-start + 150ms;
+$hero-orb-duration: 1050ms;
 
 .hero-scene {
   position: absolute;
@@ -246,7 +268,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   &__layer:not([data-depth='0.12']) {
     // 透视消逝点锚定在主峰山腰 (1330, 350)，使推进与滚动缩放围绕主峰向外扩张并托高主峰。
     transform-origin: 1330px 350px;
-    animation: hero-layer-rise v.$motion-duration v.$motion-easing backwards;
+    animation: hero-layer-rise $hero-layer-duration $hero-enter-easing backwards;
   }
 
   // 由近及远：地面 → 丘陵 → 湖 → 主山 → 远山。
@@ -279,7 +301,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
     circle {
       transform-box: fill-box;
       transform-origin: center;
-      animation: hero-orb-in $hero-orb-duration v.$motion-easing $hero-orb-start backwards;
+      animation: hero-orb-in $hero-orb-duration $hero-enter-easing $hero-orb-start backwards;
     }
   }
 
@@ -307,6 +329,11 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   opacity: 1;
   -webkit-backdrop-filter: blur(10px) saturate(115%);
   backdrop-filter: blur(10px) saturate(115%);
+  transition:
+    background-color $hero-theme-duration $hero-theme-easing,
+    opacity $hero-scrim-fade-duration $hero-fade-easing,
+    backdrop-filter $hero-stage-duration $hero-enter-easing,
+    -webkit-backdrop-filter $hero-stage-duration $hero-enter-easing;
 }
 
 // 插图从画面下方插入：只写 from，终值取元素自身（无位移）。
@@ -329,48 +356,25 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
 .hero-content {
   position: relative;
   max-width: 510px;
-  // 舞台从视口顶端起算，上内距让开固定顶栏并将主体压到首屏中线略偏下。
-  padding-top: calc(var(--navbar-height) + 96px);
+  // 舞台从视口顶端起算，上内距按视口高度自适应：高屏压到中线略偏下，矮屏避免按钮撞进左侧远山雪顶。
+  padding-top: calc(var(--navbar-height) + clamp(44px, 8vh, 88px));
   padding-bottom: 48px;
 }
 
-// 动画结束后释放 opacity/transform，按钮的背景模糊才能采样下方山景。
-// 禁用 JS 时直接展示静态文字。
-// 入场按「自上而下」逐个错峰：eyebrow → 标题 → 副标题 → 说明 → 按钮。
-// 位移与透明度分成两条：位移走形变档（720ms 贝塞尔），透明度走反馈档
-// （240ms ease-out）—— 文字先变清楚、再滑到位；绑成一条会让字在移动途中一直半透明。
-.js .hero-content > * {
+// 仅首次开屏入场使用 @keyframes（无需 JS 切类即可首帧播放），
+// 开屏落定或首次切幕后（.is-interacted）永久切为纯 CSS transition（规则排在下方
+// .hero-eyebrow / .hero-title / .hero-explore 基础样式之后，避免被单条 transition: color 覆写）。
+.js .home-stage:not(.is-interacted) .hero-content > * {
   // backwards：延迟期间保持起始帧，播完回到元素自身样式，
   // 不留 opacity/transform 的填充值（否则按钮的 backdrop-filter 采不到山景）。
   animation:
-    hero-copy-in v.$motion-duration v.$motion-easing backwards,
-    hero-copy-fade v.$feedback-duration v.$feedback-easing backwards;
+    hero-copy-in $hero-copy-duration $hero-copy-easing backwards,
+    hero-copy-fade $hero-copy-fade-duration $hero-fade-easing backwards;
 }
 
 @for $i from 1 through $hero-copy-count {
-  .js .hero-content > :nth-child(#{$i}) {
+  .js .home-stage:not(.is-interacted) .hero-content > :nth-child(#{$i}) {
     animation-delay: $hero-copy-step * ($i - 1);
-  }
-}
-
-/* 展开：入场的严格倒放 —— 同一段位移、同一组两档时长、同样 80ms 错峰，
-   文字依次向上退出。收起时动画换回入场那一组，从下方重新浮上来。
-   用 keyframes 而不是过渡：过渡从「当前计算值」起步，入场动画刚结束时
-   计算值还带着动画的收尾状态，两者叠在一起就会读成一顿。 */
-.home-stage.is-expanded .hero-content > * {
-  animation:
-    hero-copy-out v.$motion-duration v.$motion-easing both,
-    hero-copy-out-fade v.$feedback-duration v.$feedback-easing both;
-  // 静态末态：动画在跑时由 animation 接管，减少动态效果时直接落到这里，
-  // 文字才不会留在卡片上面。
-  opacity: 0;
-  translate: -48px 0;
-}
-
-@for $i from 1 through $hero-copy-count {
-  // 离场不做错峰：五段文字同时起步，一起向左退出。
-  .home-stage.is-expanded .hero-content > :nth-child(#{$i}) {
-    animation-delay: 0ms;
   }
 }
 
@@ -379,29 +383,9 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   pointer-events: none;
 }
 
-/* 起始帧必须写全：动画用 both 填充，延迟期间要停在“原位、不透明”，
-   否则会落回上面那条静态末态，文字一开始就是隐形的。 */
-@keyframes hero-copy-out {
-  from {
-    translate: 0;
-  }
-  to {
-    translate: -48px 0;
-  }
-}
-
-@keyframes hero-copy-out-fade {
-  from {
-    opacity: 1;
-  }
-  to {
-    opacity: 0;
-  }
-}
-
 @keyframes hero-copy-in {
   from {
-    translate: 0 28px;
+    translate: 0 48px;
   }
 }
 
@@ -456,11 +440,70 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   min-height: 48px;
   padding: 12px 24px;
   font-size: 0.95rem;
+  text-decoration: none;
+  color: var(--hero-explore-ink);
+  // 通透品牌蓝毛玻璃胶囊：深浅两色采用同构配方（品牌蓝 + 轻白雾半透 + 背景模糊），
+  // 严守按钮常态零投影，单靠玻璃明度与模糊即与天空、远山、雪顶清晰分层。
+  background-color: var(--hero-explore-bg);
+  -webkit-backdrop-filter: blur(16px) saturate(140%);
+  backdrop-filter: blur(16px) saturate(140%);
+  transition: color v.$feedback-duration v.$feedback-easing,
+              background-color v.$feedback-duration v.$feedback-easing,
+              filter v.$feedback-duration v.$feedback-easing;
+}
 
-  // 与 Toast 一致的毛玻璃配方：78% 卡片底混 16% 品牌蓝 + 14px 背景模糊，避免山景色彩透出弄脏按钮。
-  background-color: color-mix(in srgb, var(--color-background-card) 78%, var(--color-brand-primary) 16%);
-  -webkit-backdrop-filter: blur(14px);
-  backdrop-filter: blur(14px);
+/* ── 首屏文案可打断切幕轨道（必须在 .hero-eyebrow / .hero-title / .hero-explore 之后）──
+   · 返场（Stage 1 → Stage 0）：760ms 位移 / 540ms 淡入 + 55ms 错峰（0 → 220ms），从容舒展；
+   · 离场（Stage 0 → Stage 1）：560ms 左移 -56px / 380ms 柔淡出 + 0ms 延迟，随时丝滑折返；
+   · 权重严格分层：文本 (0,1,0) < 按钮 (0,2,0) < 主题切换 html.home-theme-morph (0,2,1) < 减动效 (0,4,0)。 */
+:where(.js .home-stage.is-interacted) .hero-content > * {
+  animation: none;
+  opacity: 1;
+  translate: 0 0;
+  transition:
+    translate 760ms $hero-copy-easing,
+    opacity 540ms $hero-fade-easing,
+    color $hero-theme-duration $hero-theme-easing;
+}
+
+@for $i from 1 through ($hero-copy-count - 1) {
+  :where(.js .home-stage.is-interacted:not(.is-expanded)) .hero-content > :nth-child(#{$i}) {
+    $d: ($i - 1) * 55ms;
+    transition-delay: $d, $d, 0ms;
+  }
+}
+
+:where(.js .home-stage.is-interacted.is-expanded) .hero-content > * {
+  opacity: 0;
+  translate: -56px 0;
+  transition:
+    translate 560ms $hero-copy-easing,
+    opacity 380ms $hero-fade-easing,
+    color $hero-theme-duration $hero-theme-easing;
+  transition-delay: 0ms;
+}
+
+:where(.js .home-stage.is-interacted) .hero-content > .hero-explore {
+  transition:
+    translate 760ms $hero-copy-easing,
+    opacity 540ms $hero-fade-easing,
+    color v.$feedback-duration v.$feedback-easing,
+    background-color v.$feedback-duration v.$feedback-easing,
+    filter v.$feedback-duration v.$feedback-easing;
+}
+
+:where(.js .home-stage.is-interacted:not(.is-expanded)) .hero-content > .hero-explore {
+  transition-delay: 220ms, 220ms, 0ms, 0ms, 0ms;
+}
+
+:where(.js .home-stage.is-interacted.is-expanded) .hero-content > .hero-explore {
+  transition:
+    translate 560ms $hero-copy-easing,
+    opacity 380ms $hero-fade-easing,
+    color v.$feedback-duration v.$feedback-easing,
+    background-color v.$feedback-duration v.$feedback-easing,
+    filter v.$feedback-duration v.$feedback-easing;
+  transition-delay: 0ms;
 }
 
 .hero-explore:focus-visible {
@@ -688,7 +731,7 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   gap: 8px;
   padding: calc(var(--navbar-height) + 12px) v.$space-4 clamp(56px, 9vh, 96px);
   transform: translate3d(0, 0, 0);
-  transition: transform v.$motion-duration v.$motion-easing;
+  transition: transform $hero-footer-duration $hero-enter-easing;
   pointer-events: none;
 
   .home-display {
@@ -726,15 +769,22 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   border-radius: 36px;
 }
 
-/* 标题与四张卡各自入场：从下方升起并淡入，依次错开。 */
+/* 标题与四张卡各自入场 / 退场：
+   · 行程分级：标题/副标题 44px、四张大卡 68px（匹配缓起淡入，显影后保留 ~38px 清晰上浮）；
+   · 入场（进入探索）：860ms 位移 + 580ms 淡入 + 清晰波浪错峰（40 / 100 / 150 → 375ms，75ms 卡片间隔对齐开屏山景，总落定 ~1.24s）；
+   · 退场（返回首屏）：0ms 延迟立刻从当前中途值折返（460ms 位移 / 280ms 淡出），高压打断零卡滞。 */
 .home-features .home-display,
 .home-features .home-subtitle,
 .home-features .home-grid-item {
   opacity: 0;
-  translate: 0 32px;
+  translate: 0 44px;
   transition:
-    translate v.$motion-duration v.$motion-easing,
-    opacity v.$feedback-duration v.$feedback-easing;
+    translate 460ms $hero-copy-easing,
+    opacity 280ms $hero-fade-easing;
+}
+
+.home-features .home-grid-item {
+  translate: 0 68px;
 }
 
 .home-stage.is-footer-open .home-features {
@@ -749,15 +799,34 @@ $hero-orb-duration: v.$motion-duration + $hero-layer-step * 4;
   .home-grid-item {
     opacity: 1;
     translate: 0;
+    transition:
+      translate 860ms $hero-copy-easing,
+      opacity 580ms $hero-fade-easing;
   }
 
-  .home-display { transition-delay: 60ms; }
-  .home-subtitle { transition-delay: 95ms; }
+  .home-display { transition-delay: 40ms; }
+  .home-subtitle { transition-delay: 100ms; }
 }
 
 @for $i from 1 through 4 {
   .home-stage.is-expanded .home-features .home-grid-item:nth-child(#{$i}) {
-    transition-delay: 60ms + $i * 70ms;
+    transition-delay: 75ms + $i * 75ms;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body:has(.home-stage) .site-navbar,
+  .home-stage.is-expanded .home-stage__scrim,
+  .js .home-stage:not(.is-interacted) .hero-content > *,
+  .js .home-stage.is-interacted .hero-content > *,
+  .js .home-stage.is-interacted.is-expanded .hero-content > *,
+  .js .home-stage.is-interacted .hero-content > .hero-explore,
+  .js .home-stage.is-interacted.is-expanded .hero-content > .hero-explore,
+  .home-stage.is-expanded .home-features .home-display,
+  .home-stage.is-expanded .home-features .home-subtitle,
+  .home-stage.is-expanded .home-features .home-grid-item {
+    animation: none;
+    transition: none;
   }
 }
 

@@ -10,6 +10,8 @@
 // 负责；这里只管**表单语义**：字段校验、长度上限、档位与匿名开关、提交与跳转，
 // 以及「发布成功后清草稿」这一下。
 import { useEffect, useMemo, useRef, useState } from 'react';
+import ButtonSpinner from './ButtonSpinner';
+import { beginNavigation } from './navigation-progress';
 import MarkdownEditor, { type MarkdownEditorHandle } from './MarkdownEditor';
 import ExpandSelect, {
   type ExpandSelectGroup,
@@ -149,6 +151,7 @@ export default function BlogForm({ categories, blog = null, banInfo = null }: Bl
   const [title, setTitle] = useState(blog?.title ?? '');
   /** 同一时刻只允许一笔提交在飞：新建态两笔 POST = 两篇文章。 */
   const savingRef = useRef(false);
+  const [saving, setSaving] = useState(false);
   /**
    * 新建成功后**留在页面上**时会钉住的那篇文章（null = 这一页还没建出过文章）。
    *
@@ -262,6 +265,7 @@ export default function BlogForm({ categories, blog = null, banInfo = null }: Bl
     // ★ 先占锁，再等格式判定 ★ 判定是异步的（worker），不占锁的话连点两下就是
     // 两笔并发的 prepare + 两笔 POST（新建态 = 两篇文章）。
     savingRef.current = true;
+    setSaving(true);
     try {
       // 提交的是**这一刻**的表单：之后不管用户怎么改，成功回调都用这一份做判断。
       let snapshot = readFields(form);
@@ -401,7 +405,10 @@ export default function BlogForm({ categories, blog = null, banInfo = null }: Bl
             return;
           }
           // 地址取自**这一次响应**（不是页面上后来的任何状态）
-          if (targetBlogId) window.location.href = result.redirect || `/blog/${targetBlogId}`;
+          if (targetBlogId) {
+            beginNavigation('route');
+            window.location.href = result.redirect || `/blog/${targetBlogId}`;
+          }
         },
         isEdit ? 800 : 1500
       );
@@ -409,6 +416,7 @@ export default function BlogForm({ categories, blog = null, banInfo = null }: Bl
       if (aliveRef.current) toast('出现错误，请稍后重试', 'error');
     } finally {
       savingRef.current = false;
+      if (aliveRef.current) setSaving(false);
     }
   }
 
@@ -601,8 +609,18 @@ export default function BlogForm({ categories, blog = null, banInfo = null }: Bl
           {/* 「已经建出过一篇、现在是留在页面上改它」时按钮改口叫保存修改：
               这时再点提交走的是 PUT（见 pinnedId），文案说「提交」会让人以为
               又要发一篇新的，于是不敢点。 */}
-          <button type="submit" className="button button-primary">
-            {isEdit || pinnedId ? '保存修改' : '提交'}
+          <button
+            type="submit"
+            className="button button-primary"
+            disabled={saving}
+            aria-busy={saving || undefined}
+          >
+            {saving ? <ButtonSpinner /> : null}
+            <span>
+              {saving
+                ? (isEdit || pinnedId ? '保存中…' : '提交中…')
+                : (isEdit || pinnedId ? '保存修改' : '提交')}
+            </span>
           </button>
           {isEdit && (
             <a href={`/blog/${blog!.id}`} className="button button-secondary">

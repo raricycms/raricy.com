@@ -35,6 +35,7 @@ import type { NotificationDTO } from '@/lib/notification-service';
 import { CHAT_NOTIFY_OBJECT_TYPE } from '@/lib/chat-shared';
 import Avatar from './Avatar';
 import EmptyState from './EmptyState';
+import InlinePendingRegion from './InlinePendingRegion';
 import { confirmDialog } from './confirm';
 import { showToast } from './toast';
 
@@ -425,7 +426,7 @@ function DayDeck({
             role: 'is-stack-front',
             stackAction: 'expand-day',
             stackGroup: 'day',
-            pillText: unreadInDay ? `${unreadInDay} 未读 · 还有 ${moreCount} 条` : `还有 ${moreCount} 条`,
+            pillText: unreadInDay ? `${unreadInDay} 未读，还有 ${moreCount} 条` : `还有 ${moreCount} 条`,
             pillUnread: unreadInDay > 0,
           });
         } else if (idx === 1) {
@@ -535,7 +536,7 @@ function DayDeck({
               role: 'is-stack-front',
               stackAction: 'expand-read',
               stackGroup: 'read',
-              pillText: `已读 · ${poolList.length} 条`,
+              pillText: `已读 ${poolList.length} 条`,
               pillUnread: false,
             });
           } else if (idx === 1) {
@@ -1375,6 +1376,7 @@ export default function NotificationItems({
               href="/notifications"
               className={`segmented__btn${!unreadOnly ? ' is-active' : ''}`}
               aria-current={!unreadOnly ? 'page' : undefined}
+              data-no-progress="true"
               onClick={(e) => handleSwitchFilter('all', e)}
             >
               <span>全部</span>
@@ -1384,6 +1386,7 @@ export default function NotificationItems({
               href="/notifications?filter=unread"
               className={`segmented__btn${unreadOnly ? ' is-active' : ''}`}
               aria-current={unreadOnly ? 'page' : undefined}
+              data-no-progress="true"
               onClick={(e) => handleSwitchFilter('unread', e)}
             >
               <span>未读</span>
@@ -1418,47 +1421,50 @@ export default function NotificationItems({
         </div>
       </div>
 
-      <div className="notifications-list">
-        {groups.map((group) => (
-          <DayDeck
-            key={`${page}-${group.key}`}
-            group={group}
-            activeFilter={activeFilter}
-            isStacked={!!dayStacked[group.key]}
-            isReadExpanded={!!readExpanded[group.key]}
-            reason={reason}
-            busy={busy}
-            onToggleDayStack={handleToggleDayStack}
-            onExpandDay={handleExpandDay}
-            onExpandRead={handleExpandRead}
-            onFoldRead={handleFoldRead}
-            onMarkOne={markOne}
-            onDeleteOne={deleteOne}
-            onOpenCard={openCard}
-          />
-        ))}
-      </div>
-
-      {totalVisibleCount === 0 && (
-        <div className="notifications-empty-card fade-enter">
-          <EmptyState
-            icon={Bell}
-            title={unreadOnly ? '没有未读通知' : '暂时没有通知'}
-            description={unreadOnly ? '所有通知都已读过。' : '收到新的评论、点赞或站务消息后会显示在这里。'}
-            action={
-              unreadOnly ? (
-                <Link
-                  href="/notifications"
-                  className="btn btn-primary"
-                  onClick={(e) => handleSwitchFilter('all', e)}
-                >
-                  查看全部通知
-                </Link>
-              ) : undefined
-            }
-          />
+      <InlinePendingRegion label="加载通知列表…">
+        <div className="notifications-list">
+          {groups.map((group) => (
+            <DayDeck
+              key={`${page}-${group.key}`}
+              group={group}
+              activeFilter={activeFilter}
+              isStacked={!!dayStacked[group.key]}
+              isReadExpanded={!!readExpanded[group.key]}
+              reason={reason}
+              busy={busy}
+              onToggleDayStack={handleToggleDayStack}
+              onExpandDay={handleExpandDay}
+              onExpandRead={handleExpandRead}
+              onFoldRead={handleFoldRead}
+              onMarkOne={markOne}
+              onDeleteOne={deleteOne}
+              onOpenCard={openCard}
+            />
+          ))}
         </div>
-      )}
+
+        {totalVisibleCount === 0 && (
+          <div className="notifications-empty-card fade-enter">
+            <EmptyState
+              icon={Bell}
+              title={unreadOnly ? '没有未读通知' : '暂时没有通知'}
+              description={unreadOnly ? '所有通知都已读过。' : '收到新的评论、点赞或站务消息后会显示在这里。'}
+              action={
+                unreadOnly ? (
+                  <Link
+                    href="/notifications"
+                    className="btn btn-primary"
+                    data-no-progress="true"
+                    onClick={(e) => handleSwitchFilter('all', e)}
+                  >
+                    查看全部通知
+                  </Link>
+                ) : undefined
+              }
+            />
+          </div>
+        )}
+      </InlinePendingRegion>
     </>
   );
 }

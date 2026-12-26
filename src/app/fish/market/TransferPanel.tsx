@@ -2,6 +2,8 @@
 
 import { useRef, useState } from 'react';
 import Avatar from '@/app/components/Avatar';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
+import ModalOverlay from '@/app/components/ModalOverlay';
 import {
   AMOUNT_ERROR,
   fmtFish,
@@ -282,8 +284,8 @@ export default function TransferPanel({ balance: initialBalance }: { balance: nu
         />
       )}
 
-      {confirmOpen && recipient && (
-        <div className="modal-overlay show" onClick={() => !busy && setConfirmOpen(false)}>
+      <ModalOverlay open={Boolean(confirmOpen && recipient)} onClose={() => !busy && setConfirmOpen(false)}>
+        {recipient ? (
           <div
             className="modal-dialog market-confirm"
             role="dialog"
@@ -338,15 +340,16 @@ export default function TransferPanel({ balance: initialBalance }: { balance: nu
                     className="market-confirm__ok"
                     onClick={() => void submit()}
                     disabled={busy}
+                    aria-busy={busy || undefined}
                   >
-                    {busy ? '转账中…' : '确认转账'}
+                    {busy ? <><ButtonSpinner /> 转账中…</> : '确认转账'}
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </ModalOverlay>
     </>
   );
 }

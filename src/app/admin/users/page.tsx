@@ -6,6 +6,7 @@ import Avatar from '@/app/components/Avatar';
 import AdminEmpty from '@/app/components/AdminEmpty';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AdminPager from '@/app/components/AdminPager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import AdminUserActions from '@/app/components/AdminUserActions';
 
 export const dynamic = 'force-dynamic';
@@ -122,6 +123,7 @@ export default async function AdminUsersPage({
           </span>
         </form>
 
+        <InlinePendingRegion label="加载用户列表…">
         <section className="admin-panel" aria-labelledby="admin-users-title">
           <div className="admin-section-head">
             <h2 className="admin-section-title" id="admin-users-title">
@@ -193,6 +195,7 @@ export default async function AdminUsersPage({
         </section>
 
         <AdminPager page={result.page} pages={result.pages} href={qs} />
+        </InlinePendingRegion>
       </div>
     </>
   );

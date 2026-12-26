@@ -4,6 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Briefcase } from 'lucide-react';
 import EmptyState from '@/app/components/EmptyState';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
+import ModalOverlay from '@/app/components/ModalOverlay';
 import { AMOUNT_ERROR, fmtFish, parseFishAmount, roundFish } from '@/lib/fish-amount';
 import { FISH_UNIT_SCALE, unitsToFish } from '@/lib/fish-units';
 import { settleClose, formatFeeRate, liquidationPrice } from '@/lib/market-math';
@@ -699,14 +701,14 @@ export default function TradePanel({
                           <span className="trade-position__lev numeric">{p.leverage}×</span>
                         )}
                         <span className="trade-position__stake numeric">{fmtFish(p.stake)} 鱼干</span>
-                        <span className="trade-position__entry">
-                          开仓 <span className="numeric">{fmtPrice(p.entryPrice)}</span>
+                        <span className="trade-position__entry meta-row">
+                          <span>开仓 <span className="numeric">{fmtPrice(p.entryPrice)}</span></span>
                           {/* 爆仓价只要**那条线存在**就显示 —— 判据是 `> 0`，不是 `杠杆 > 1`：
                               1× 多头是 0（写「爆仓 0 USDT」是在说一件不可能发生的事），
                               而 1× 空头有一条真实爆仓价（2 × 开仓价），漏显示它等于
                               把「这笔会爆」这件事藏起来。 */}
-                          {p.liquidationPrice > 0 && <> · 爆仓 <span className="numeric">{fmtPrice(p.liquidationPrice)}</span></>}
-                          <span className="trade-position__time numeric"> · {fmtOpenedAt(p.openedAt)}</span>
+                          {p.liquidationPrice > 0 && <span>爆仓 <span className="numeric">{fmtPrice(p.liquidationPrice)}</span></span>}
+                          <span className="trade-position__time numeric">{fmtOpenedAt(p.openedAt)}</span>
                         </span>
                         {/* 「较开仓」而不是光写一个百分数：行情卡上那个百分数是**24 小时**涨跌，
                             两个数会在同一屏里各说各话。取不到价就整行不渲染（不是显示 0.00%）。
@@ -770,8 +772,8 @@ export default function TradePanel({
         </div>
       </div>
 
-      {buyOpen && current && (
-        <div className="modal-overlay show" onClick={() => !busy && setBuyOpen(false)}>
+      <ModalOverlay open={Boolean(buyOpen && current)} onClose={() => !busy && setBuyOpen(false)}>
+        {current ? (
           <div
             className="modal-dialog trade-confirm"
             role="dialog"
@@ -895,18 +897,19 @@ export default function TradePanel({
                     className="trade-confirm__ok"
                     onClick={() => void submitBuy()}
                     disabled={busy}
+                    aria-busy={busy || undefined}
                   >
-                    {busy ? `${openWord}中…` : `确认${openWord}`}
+                    {busy ? <><ButtonSpinner /> {openWord}中…</> : `确认${openWord}`}
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </ModalOverlay>
 
-      {sellTarget && (
-        <div className="modal-overlay show" onClick={() => !busy && setSellTarget(null)}>
+      <ModalOverlay open={Boolean(sellTarget)} onClose={() => !busy && setSellTarget(null)}>
+        {sellTarget ? (
           <div
             className="modal-dialog trade-confirm"
             role="dialog"
@@ -1064,15 +1067,16 @@ export default function TradePanel({
                     className="trade-confirm__ok"
                     onClick={() => void submitSell()}
                     disabled={busy}
+                    aria-busy={busy || undefined}
                   >
-                    {busy ? `${closeWord}中…` : `确认${closeWord}`}
+                    {busy ? <><ButtonSpinner /> {closeWord}中…</> : `确认${closeWord}`}
                   </button>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        ) : null}
+      </ModalOverlay>
     </>
   );
 }

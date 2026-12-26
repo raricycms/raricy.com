@@ -23,7 +23,7 @@ export default async function FishPage() {
   // 练手盘入口按专注模式整段不渲染（见 CLAUDE.md「档位阶梯」的专注模式例外）。
   const showTrade = !isFocusFishTradeBlocked(user);
 
-  return <div className="container fish-page">
+  return <div className="container fish-page stagger-enter">
     <PageHeader title="小鱼干" />
 
     <section className="fish-card fish-overview" aria-label="账户余额与操作">

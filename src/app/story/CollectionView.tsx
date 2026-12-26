@@ -53,7 +53,7 @@ export function CollectionView({
         {children.length === 0 ? (
           <div className="story-empty">这个合集中还没有内容。</div>
         ) : (
-          <div className="story-grid">
+          <div className="story-grid stagger-enter">
             {children.map((child) => {
               const target = basePath
                 ? `/story/${basePath}/${child.slug}`

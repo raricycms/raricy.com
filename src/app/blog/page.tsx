@@ -23,6 +23,7 @@ import SearchForm from './SearchForm';
 import BlogSort from './BlogSort';
 import SitePager from '@/app/components/SitePager';
 import RaricyLoader from '@/app/components/RaricyLoader';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 
 export const dynamic = 'force-dynamic'; // 依赖查询参数，禁用静态化
 
@@ -222,9 +223,13 @@ export default async function BlogListPage({
             {result === null ? (
               <SearchRateLimited />
             ) : (
-              <Suspense fallback={<RaricyLoader size={56} variant="block" />}>
-                <BlogListSection key={`${scope}:${sp.category}:${sp.featured}:${sp.search}:${effectiveSort}:${sp.page}`} result={result} qs={qs} sort={effectiveSort} scopeLabel={scopeLabel} resetFiltersHref={resetFiltersHref} />
-              </Suspense>
+              <InlinePendingRegion label="加载文章列表…">
+                <Suspense
+                  fallback={<RaricyLoader size={56} variant="block" delayMs={0} label="加载文章列表…" />}
+                >
+                  <BlogListSection result={result} qs={qs} sort={effectiveSort} scopeLabel={scopeLabel} resetFiltersHref={resetFiltersHref} />
+                </Suspense>
+              </InlinePendingRegion>
             )}
           </main>
         </div>

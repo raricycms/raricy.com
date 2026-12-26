@@ -8,6 +8,7 @@ import { signedFish } from '@/lib/fish-amount';
 import { ymdhm } from '@/lib/format';
 import PageHeader from '@/app/components/PageHeader';
 import SitePager from '@/app/components/SitePager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import EmptyState from '@/app/components/EmptyState';
 
 export const dynamic = 'force-dynamic';
@@ -73,47 +74,49 @@ export default async function FishTransactionsPage({
         ))}
       </div>
 
-      {data.transactions.length > 0 ? (
-        <>
-          <div className="fish-transaction-list">
-            {data.transactions.map((tx) => (
-              <div key={tx.id} className="fish-transaction">
-                <div className="fish-transaction__icon">
-                  {tx.amount > 0 ? (
-                    <span className="fish-transaction__icon-in fish-transaction__icon--in">+</span>
-                  ) : (
-                    <span className="fish-transaction__icon-out fish-transaction__icon--out">-</span>
-                  )}
-                </div>
-                <div className="fish-transaction__info">
-                  <div className="fish-transaction__desc">
-                    {tx.description || tx.type}
+      <InlinePendingRegion label="加载小鱼干流水…">
+        {data.transactions.length > 0 ? (
+          <>
+            <div className="fish-transaction-list stagger-enter">
+              {data.transactions.map((tx) => (
+                <div key={tx.id} className="fish-transaction">
+                  <div className="fish-transaction__icon">
+                    {tx.amount > 0 ? (
+                      <span className="fish-transaction__icon-in fish-transaction__icon--in">+</span>
+                    ) : (
+                      <span className="fish-transaction__icon-out fish-transaction__icon--out">-</span>
+                    )}
                   </div>
-                  <div className="fish-transaction__meta">
-                    <span className={`fish-transaction__type-tag fish-transaction__type-tag--${tx.type}`}>
-                      {tx.type}
-                    </span>
-                    <span className="fish-transaction__time numeric">{ymdhm(tx.createdAt)}</span>
+                  <div className="fish-transaction__info">
+                    <div className="fish-transaction__desc">
+                      {tx.description || tx.type}
+                    </div>
+                    <div className="fish-transaction__meta">
+                      <span className={`fish-transaction__type-tag fish-transaction__type-tag--${tx.type}`}>
+                        {tx.type}
+                      </span>
+                      <span className="fish-transaction__time numeric">{ymdhm(tx.createdAt)}</span>
+                    </div>
+                  </div>
+                  <div
+                    className={`numeric fish-transaction__amount ${tx.amount > 0 ? 'fish-transaction__amount--in' : 'fish-transaction__amount--out'}`}
+                  >
+                    {signedFish(tx.amount)}
                   </div>
                 </div>
-                <div
-                  className={`numeric fish-transaction__amount ${tx.amount > 0 ? 'fish-transaction__amount--in' : 'fish-transaction__amount--out'}`}
-                >
-                  {signedFish(tx.amount)}
-                </div>
-              </div>
-            ))}
-          </div>
+              ))}
+            </div>
 
-          <SitePager page={data.page} pages={data.pages} href={hrefFor} />
-        </>
-      ) : (
-        <EmptyState
-          icon={Fish}
-          title="暂无流水"
-          description="还没有小鱼干交易记录，快去签到赚取吧！"
-        />
-      )}
+            <SitePager page={data.page} pages={data.pages} href={hrefFor} />
+          </>
+        ) : (
+          <EmptyState
+            icon={Fish}
+            title="暂无流水"
+            description="还没有小鱼干交易记录，快去签到赚取吧！"
+          />
+        )}
+      </InlinePendingRegion>
     </div>
   );
 }

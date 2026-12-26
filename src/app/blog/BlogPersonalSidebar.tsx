@@ -65,11 +65,18 @@ export default function BlogPersonalSidebar({
   const [open, setOpen] = useState(false);
   const [narrow, setNarrow] = useState(false);
   const [settled, setSettled] = useState(false);
+  const [optimisticScope, setOptimisticScope] = useState<BlogScope | null>(null);
   const host = useRef<HTMLElement>(null);
   const shell = useRef<HTMLDivElement>(null);
   const panelInner = useRef<HTMLDivElement>(null);
   const toggle = useRef<HTMLButtonElement>(null);
   const params = useSearchParams();
+
+  useEffect(() => {
+    setOptimisticScope(null);
+  }, [scope, params]);
+
+  const activeScope = optimisticScope ?? scope;
 
   // 面板展开高度的唯一来源：内容自然高度（受 max-height 夹住后的值）。
   // 写进 --blog-personal-panel-height 后，外壳高度从收起态的 70px **线性**过渡到
@@ -152,8 +159,11 @@ export default function BlogPersonalSidebar({
     return p.size ? `${basePath}?${p}` : basePath;
   }
 
-  /** 点范围链接即收起窄屏面板（桌面没有展开态，setOpen 无害）。 */
-  const closePanel = () => setOpen(false);
+  /** 点范围链接即 0ms 乐观高亮并收起窄屏面板（桌面没有展开态，setOpen 无害）。 */
+  const handleRangeClick = (next: BlogScope) => {
+    setOptimisticScope(next);
+    setOpen(false);
+  };
 
   const toggleLabel = user
     ? (open ? '收起我的博客' : '展开我的博客')
@@ -224,13 +234,13 @@ export default function BlogPersonalSidebar({
                 {summary ? (
                   <Suspense
                     fallback={
-                      <SidebarCounts summary={null} loading showRanges={showRanges} scope={scope} scopeHref={scopeHref} onNavigate={closePanel} />
+                      <SidebarCounts summary={null} loading showRanges={showRanges} scope={activeScope} scopeHref={scopeHref} onNavigate={handleRangeClick} />
                     }
                   >
-                    <SidebarCountsAsync summary={summary} showRanges={showRanges} scope={scope} scopeHref={scopeHref} onNavigate={closePanel} />
+                    <SidebarCountsAsync summary={summary} showRanges={showRanges} scope={activeScope} scopeHref={scopeHref} onNavigate={handleRangeClick} />
                   </Suspense>
                 ) : (
-                  <SidebarCounts summary={null} loading={false} showRanges={showRanges} scope={scope} scopeHref={scopeHref} onNavigate={closePanel} />
+                  <SidebarCounts summary={null} loading={false} showRanges={showRanges} scope={activeScope} scopeHref={scopeHref} onNavigate={handleRangeClick} />
                 )}
               </>
             ) : (
@@ -290,7 +300,7 @@ function SidebarCounts({
   showRanges: boolean;
   scope: BlogScope;
   scopeHref: (next: BlogScope) => string;
-  onNavigate: () => void;
+  onNavigate: (next: BlogScope) => void;
 }) {
   return (
     <>
@@ -307,7 +317,7 @@ function SidebarCounts({
               href={scopeHref(item.value)}
               className={`blog-personal__range${scope === item.value ? ' is-active' : ''}`}
               aria-current={scope === item.value ? 'page' : undefined}
-              onClick={onNavigate}
+              onClick={() => onNavigate(item.value)}
               scroll={false}
               prefetch={false}
             >
@@ -331,7 +341,7 @@ function SidebarCountsAsync({
   showRanges: boolean;
   scope: BlogScope;
   scopeHref: (next: BlogScope) => string;
-  onNavigate: () => void;
+  onNavigate: (next: BlogScope) => void;
 }) {
   return <SidebarCounts {...rest} loading={false} summary={use(summary)} />;
 }

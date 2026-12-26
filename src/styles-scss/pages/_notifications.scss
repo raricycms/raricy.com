@@ -115,7 +115,7 @@ body {
   pointer-events: none;
 }
 
-/* 吸顶外壳：本身无背景色，专职承担 sticky 定位与底部渐隐蒙版（::before, z:0）；
+/* 吸顶外壳：本身无背景色，专职承担 sticky 定位与常驻零滞后底部渐隐蒙版（::before, z:0）；
    真正的 L1 白胶囊 .notifications-toolbar 位于 z:1，稳居蒙版之上不被遮挡。 */
 .notifications-toolbar-wrap {
   position: sticky;
@@ -123,27 +123,9 @@ body {
   z-index: $z-sticky;
   margin-bottom: 34px;
 
-  &::before {
-    content: '';
-    position: absolute;
-    z-index: 0;
-    pointer-events: none;
-    top: -14px;
-    bottom: -36px;
-    left: -16px;
-    right: -16px;
-    background: var(--color-background-page);
-    -webkit-mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.96) 56%, transparent 100%);
-    mask-image: linear-gradient(to bottom, #000 0%, rgba(0, 0, 0, 0.96) 56%, transparent 100%);
-    opacity: 0;
-    transition: opacity $feedback-duration $feedback-easing;
-  }
+  @include m.sticky-bar-mask($top: -16px, $fade: 26px, $bleed-x: 20px, $surface: null);
 
   &.is-stuck {
-    &::before {
-      opacity: 1;
-    }
-
     .notifications-toolbar {
       box-shadow: var(--shadow-card-brand);
     }
@@ -939,6 +921,7 @@ body {
 @media (max-width: 576px) {
   .notifications-toolbar-wrap {
     margin-bottom: 24px;
+    @include m.sticky-bar-mask($top: -14px, $fade: 22px, $bleed-x: 16px, $surface: null);
   }
 
   .notifications-toolbar {

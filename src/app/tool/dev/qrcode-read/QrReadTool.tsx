@@ -94,7 +94,7 @@ export default function QrReadTool() {
       }
       setDecoded(code.data);
       setStatus(
-        `识别成功 · 图片 ${width}×${height}px${scale < 1 ? '（已等比缩小）' : ''} · 二维码版本 ${code.version}`
+        `识别成功，图片 ${width}×${height}px${scale < 1 ? '（已等比缩小）' : ''}，二维码版本 ${code.version}`
       );
     } catch (e) {
       setStatus('');

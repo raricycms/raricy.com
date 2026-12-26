@@ -21,6 +21,7 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import RaricyLoader from '@/app/components/RaricyLoader';
 import type {
   FocusCategoryOption,
   FocusSettingsValues,
@@ -124,7 +125,7 @@ export default function FocusPanel({ onAlert }: Props) {
   }
 
   if (!state) {
-    return <p className="settings-card__desc">加载中…</p>;
+    return <RaricyLoader size={36} variant="compact" label="加载专注模式设置…" />;
   }
 
   const { settings, categories, selected, customized } = state;

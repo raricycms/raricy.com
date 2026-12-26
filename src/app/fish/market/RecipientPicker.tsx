@@ -5,6 +5,7 @@ import { Users } from 'lucide-react';
 import Avatar from '@/app/components/Avatar';
 import EmptyState from '@/app/components/EmptyState';
 import RaricyLoader from '@/app/components/RaricyLoader';
+import { useExitTransition } from '@/app/components/useExitTransition';
 
 // 收款人选择弹窗 —— 搜索任意用户（服务端已排除自己）。
 //
@@ -79,8 +80,18 @@ export default function RecipientPicker({
     return () => clearTimeout(t);
   }, [query, load]);
 
+  const { leaving, requestClose } = useExitTransition(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [requestClose]);
+
   return (
-    <div className="modal-overlay show" onClick={onClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div
         className="modal-dialog market-picker"
         onClick={(e) => e.stopPropagation()}
@@ -90,7 +101,7 @@ export default function RecipientPicker({
         <div className="modal-content">
           <div className="modal-header">
             <h3 className="modal-title">选择收款人</h3>
-            <button type="button" className="market-modal-close" onClick={onClose} aria-label="关闭">
+            <button type="button" className="market-modal-close" onClick={requestClose} aria-label="关闭">
               ×
             </button>
           </div>
@@ -105,7 +116,7 @@ export default function RecipientPicker({
             />
             <div className="market-picker__list">
               {loading ? (
-                <RaricyLoader size={28} label="加载用户…" />
+                <RaricyLoader size={28} variant="compact" delayMs={0} label="加载用户…" />
               ) : users.length === 0 ? (
                 <EmptyState variant="compact" icon={Users} title="没有匹配的用户" />
               ) : (

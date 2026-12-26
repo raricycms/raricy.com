@@ -1,0 +1,871 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>文章时间眉标 & 展开界面重构对比（基于方案 A）</title>
+  <style>
+    :root, [data-theme="light"] {
+      --bg-page: #F8FAFC;
+      --bg-card: #FFFFFF;
+      --bg-content: #F3F5F8;
+      --tint: color-mix(in srgb, #0F172A 6%, transparent);
+      --ink: #0F172A;
+      --ink-2: #64748B;
+      --border: #E2E8F0;
+      --brand: #2563EB;
+      --brand-soft: rgba(37, 99, 235, 0.10);
+      --accent-cyan: #06B6D4;
+      --accent-cyan-soft: rgba(6, 182, 212, 0.12);
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.10);
+      --shadow-card: 0 2px 25px rgba(37, 99, 235, 0.15);
+      --shadow-focus: 0 0 25px rgba(37, 99, 235, 0.28);
+      --shadow-glow: 0 2px 14px rgba(37, 99, 235, 0.35);
+    }
+    [data-theme="dark"] {
+      --bg-page: #131517;
+      --bg-card: #181A1D;
+      --bg-content: #1E2227;
+      --tint: color-mix(in srgb, #F1F5F9 6%, transparent);
+      --ink: #F1F5F9;
+      --ink-2: #94A3B8;
+      --border: #334155;
+      --brand: #23A5FF;
+      --brand-soft: rgba(35, 165, 255, 0.10);
+      --accent-cyan: #22D3EE;
+      --accent-cyan-soft: rgba(34, 211, 238, 0.16);
+      --success: #10B981;
+      --success-soft: rgba(16, 185, 129, 0.12);
+      --shadow-card: 0 2px 20px rgba(35, 165, 255, 0.10);
+      --shadow-focus: 0 0 20px rgba(35, 165, 255, 0.32);
+      --shadow-glow: 0 2px 14px rgba(35, 165, 255, 0.38);
+    }
+
+    :root {
+      --ease-motion: cubic-bezier(0.16, 1, 0.3, 1);
+      --dur-motion: 720ms;
+      --dur-feedback: 240ms;
+      --font-body: 'Kumbh Sans', 'PingFang SC', 'Hiragino Sans GB', 'Noto Sans SC', 'Noto Sans', 'Microsoft YaHei UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      padding: 28px 20px 100px;
+      background: var(--bg-page);
+      color: var(--ink);
+      font-family: var(--font-body);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color var(--dur-feedback) ease-out, color var(--dur-feedback) ease-out;
+    }
+
+    .toolbar {
+      max-width: 900px;
+      margin: 0 auto 28px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+    .toolbar h2 { margin: 0; font-size: 1.15rem; font-weight: 700; }
+    .toolbar p { margin: 4px 0 0; font-size: 0.85rem; color: var(--ink-2); }
+    .toolbar__actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+
+    .seg {
+      display: inline-flex;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      gap: 2px;
+    }
+    .seg button, .pill-btn {
+      border: none;
+      border-radius: 999px;
+      padding: 7px 14px;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 0.82rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: background-color var(--dur-feedback) ease-out, color var(--dur-feedback) ease-out;
+    }
+    .seg button:hover, .pill-btn:hover { color: var(--ink); }
+    .seg button.is-active { background: var(--brand-soft); color: var(--brand); font-weight: 600; }
+    .pill-btn { background: var(--bg-card); color: var(--ink); font-weight: 600; }
+    .pill-btn:hover { background: var(--brand-soft); color: var(--brand); }
+
+    .demo-section { max-width: 900px; margin: 0 auto 36px; }
+    .demo-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      gap: 10px;
+      margin: 0 0 12px 6px;
+    }
+    .demo-tag {
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: var(--brand);
+      background: var(--brand-soft);
+      padding: 3px 10px;
+      border-radius: 999px;
+    }
+    .demo-desc { font-size: 0.85rem; color: var(--ink-2); }
+
+    /* 模拟真实 .read-card + 方案 A 居中页眉 */
+    .read-card {
+      background: var(--bg-card);
+      border-radius: 30px;
+      padding: 48px 44px 40px;
+    }
+    @media (max-width: 768px) {
+      .read-card { border-radius: 20px; padding: 28px 20px; }
+    }
+
+    .hero-a {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      margin-bottom: 36px;
+    }
+    .hero-a h1 {
+      margin: 16px 0 18px;
+      font-size: clamp(1.85rem, 3.6vw, 2.5rem);
+      font-weight: 700;
+      line-height: 1.28;
+      letter-spacing: -0.025em;
+      text-wrap: balance;
+    }
+    .hero-a__author {
+      display: inline-flex;
+      align-items: center;
+      gap: 9px;
+      padding: 5px 14px 5px 8px;
+      border-radius: 999px;
+      color: var(--ink);
+      text-decoration: none;
+      font-size: 0.9rem;
+      font-weight: 600;
+      transition: background-color var(--dur-feedback) ease-out, color var(--dur-feedback) ease-out;
+    }
+    .hero-a__author:hover { background: var(--brand-soft); color: var(--brand); }
+    .av {
+      width: 26px; height: 26px; border-radius: 8%; flex: none;
+      background: conic-gradient(from 90deg at 50% 50%, #be3455 0 25%, #f4f4f6 0 50%, #be3455 0 75%, #e11d48 0);
+      background-size: 50% 50%;
+    }
+    .sample-prose { font-size: 1.05rem; line-height: 1.95; color: var(--ink); }
+    .sample-prose h3 { margin: 0 0 10px; font-size: 1.25rem; font-weight: 700; }
+    .sample-prose p { margin: 0; color: var(--ink-2); }
+
+    /* 公共数字与图标 */
+    .num { font-variant-numeric: tabular-nums; font-family: var(--font-mono); letter-spacing: -0.02em; }
+    .icon { flex: none; display: block; }
+    .chev {
+      flex: none;
+      transition: transform var(--dur-motion) var(--ease-motion);
+    }
+    .is-open .chev { transform: rotate(180deg); }
+
+    /* =====================================================================
+       方向 1：同壳中心生长（Strict Same-Shell · 对标 ExpandSelect / BlogCategorySelect）
+       收起态是一枚居中胶囊，展开态由外壳自身向下并横向柔和长成卡片，触发栏留在顶部。
+       绝对定位悬浮于标题上方，完全不挤动下方标题布局。
+       ===================================================================== */
+    .ts1-anchor {
+      position: relative;
+      height: 36px;
+      display: flex;
+      justify-content: center;
+      z-index: 20;
+    }
+    .ts1-shell {
+      position: absolute;
+      top: 0;
+      left: 50%;
+      transform: translateX(-50%);
+      width: var(--ts1-w, max-content);
+      max-width: calc(100vw - 40px);
+      border-radius: 18px; /* 收起高 36px / 2 = 18px，同壳展开锁定半高 */
+      background: transparent;
+      overflow: hidden;
+      transition:
+        width var(--dur-motion) var(--ease-motion),
+        background-color var(--dur-feedback) ease-out,
+        box-shadow var(--dur-feedback) ease-out;
+    }
+    .ts1-shell:not(.is-open):hover {
+      background: var(--brand-soft);
+    }
+    .ts1-shell.is-open {
+      width: min(312px, calc(100vw - 40px));
+      background: var(--bg-card);
+      box-shadow: var(--shadow-card);
+    }
+    .ts1-trigger {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 7px;
+      width: 100%;
+      height: 36px;
+      padding: 0 14px;
+      border: none;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 0.82rem;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: color var(--dur-feedback) ease-out;
+    }
+    .ts1-shell:hover .ts1-trigger,
+    .ts1-shell.is-open .ts1-trigger { color: var(--brand); }
+    .ts1-trigger .ts-date { color: var(--ink); font-weight: 500; transition: color var(--dur-feedback) ease-out; }
+    .ts1-shell:hover .ts-date,
+    .ts1-shell.is-open .ts-date { color: var(--brand); }
+    .ts1-edited {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      font-size: 0.75rem;
+      color: var(--ink-2);
+      transition: color var(--dur-feedback) ease-out;
+    }
+    .ts1-edited::before {
+      content: '';
+      width: 5px;
+      height: 5px;
+      border-radius: 50%;
+      background: var(--brand);
+      box-shadow: var(--shadow-glow);
+    }
+    .ts1-shell:hover .ts1-edited,
+    .ts1-shell.is-open .ts1-edited { color: var(--brand); }
+
+    .ts1-panel {
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+      transition: grid-template-rows var(--dur-motion) var(--ease-motion), visibility 0s var(--dur-motion);
+    }
+    .ts1-shell.is-open .ts1-panel {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      transition: grid-template-rows var(--dur-motion) var(--ease-motion), visibility 0s;
+    }
+    .ts1-clip { min-height: 0; overflow: hidden; }
+    .ts1-body {
+      padding: 4px 10px 12px;
+      display: grid;
+      gap: 6px;
+      text-align: left;
+      opacity: 0;
+      transition: opacity var(--dur-feedback) ease-out;
+    }
+    .ts1-shell.is-open .ts1-body { opacity: 1; transition-delay: 80ms; }
+    .ts1-row {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 9px 12px;
+      border-radius: 10px;
+      background: var(--bg-content);
+    }
+    .ts1-badge-ico {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      flex: none;
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .ts1-badge-ico--edit {
+      background: var(--accent-cyan-soft);
+      color: var(--accent-cyan);
+    }
+    .ts1-row-text { display: flex; flex-direction: column; gap: 1px; min-width: 0; }
+    .ts1-row-label { font-size: 0.75rem; font-weight: 500; color: var(--ink-2); line-height: 1.3; }
+    .ts1-row-time { font-size: 0.85rem; font-weight: 500; color: var(--ink); line-height: 1.35; }
+    .ts1-foot {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 5px;
+      padding: 2px 4px 0;
+      font-size: 0.75rem;
+      color: var(--ink-2);
+    }
+
+    /* =====================================================================
+       方向 2：原地展开「时间轨抽屉」（Inline Editorial Track · 零遮挡标题）
+       收起态是极轻的 6% 胶囊；点击后在眉标与标题之间以 720ms 柔和撑开一条
+       无阴影 L2 水平双节点时间轨，绝不盖住文章主标题一个字。
+       ===================================================================== */
+    .ts2-wrap {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      width: 100%;
+    }
+    .ts2-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 7px;
+      height: 32px;
+      padding: 0 13px;
+      border: none;
+      border-radius: 999px;
+      background: var(--tint);
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 0.8rem;
+      cursor: pointer;
+      transition: background-color var(--dur-feedback) ease-out, color var(--dur-feedback) ease-out;
+    }
+    .ts2-trigger:hover,
+    .ts2-wrap.is-open .ts2-trigger {
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .ts2-date { color: var(--ink); font-weight: 500; transition: color var(--dur-feedback) ease-out; }
+    .ts2-trigger:hover .ts2-date,
+    .ts2-wrap.is-open .ts2-date { color: var(--brand); }
+    .ts2-sep { width: 3px; height: 3px; border-radius: 50%; background: currentColor; opacity: 0.45; }
+
+    .ts2-drawer {
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+      width: 100%;
+      max-width: 480px;
+      transition: grid-template-rows var(--dur-motion) var(--ease-motion), visibility 0s var(--dur-motion);
+    }
+    .ts2-wrap.is-open .ts2-drawer {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      transition: grid-template-rows var(--dur-motion) var(--ease-motion), visibility 0s;
+    }
+    .ts2-clip { min-height: 0; overflow: hidden; }
+    .ts2-track-outer {
+      padding-top: 12px;
+      opacity: 0;
+      transition: opacity var(--dur-feedback) ease-out;
+    }
+    .ts2-wrap.is-open .ts2-track-outer { opacity: 1; transition-delay: 80ms; }
+    .ts2-track {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 16px;
+      padding: 14px 20px;
+      border-radius: 20px;
+      background: var(--bg-content);
+    }
+    @media (max-width: 576px) {
+      .ts2-track { flex-direction: column; align-items: stretch; gap: 10px; padding: 14px 16px; }
+      .ts2-line { display: none; }
+    }
+    .ts2-node {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
+      gap: 2px;
+      min-width: 0;
+    }
+    .ts2-node__k {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--ink-2);
+    }
+    .ts2-dot {
+      width: 7px; height: 7px; border-radius: 50%;
+      background: var(--ink-2); opacity: 0.55;
+    }
+    .ts2-dot--live {
+      background: var(--brand); opacity: 1;
+      box-shadow: var(--shadow-glow);
+    }
+    .ts2-node__v { font-size: 0.85rem; font-weight: 500; color: var(--ink); }
+    .ts2-line {
+      flex: 1;
+      min-width: 24px;
+      height: 1px;
+      background: linear-gradient(90deg, var(--border), var(--brand-soft), var(--brand));
+      border-radius: 999px;
+      opacity: 0.85;
+    }
+    .ts2-zone {
+      margin: 8px 0 0;
+      font-size: 0.75rem;
+      color: var(--ink-2);
+    }
+
+    /* =====================================================================
+       方向 3：极简无底色眉标 + 居中精密时间线浮层（支持点击就地 Copy → ✓）
+       收起态彻底 0 灰底零负担；展开态为居中 20px 蓝光浮层，顶部轻标 UTC+8，
+       中间 L2 圆角容器内纵轴时间线，点任意时间行即可就地复制精确时间戳。
+       ===================================================================== */
+    .ts3-anchor {
+      position: relative;
+      display: inline-flex;
+      justify-content: center;
+      z-index: 15;
+    }
+    .ts3-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      height: 34px;
+      padding: 0 14px;
+      border: none;
+      border-radius: 999px;
+      background: transparent;
+      color: var(--ink-2);
+      font: inherit;
+      font-size: 0.84rem;
+      cursor: pointer;
+      transition: background-color var(--dur-feedback) ease-out, color var(--dur-feedback) ease-out;
+    }
+    .ts3-trigger:hover,
+    .ts3-anchor.is-open .ts3-trigger {
+      background: var(--brand-soft);
+      color: var(--brand);
+    }
+    .ts3-pill-edited {
+      display: inline-flex;
+      align-items: center;
+      padding: 1px 8px;
+      margin-left: 2px;
+      border-radius: 999px;
+      background: var(--tint);
+      color: var(--ink-2);
+      font-size: 0.75rem;
+      font-weight: 500;
+      line-height: 1.5;
+      transition: background-color var(--dur-feedback) ease-out, color var(--dur-feedback) ease-out;
+    }
+    .ts3-trigger:hover .ts3-pill-edited,
+    .ts3-anchor.is-open .ts3-pill-edited {
+      background: color-mix(in srgb, var(--brand) 14%, transparent);
+      color: var(--brand);
+    }
+
+    .ts3-pop {
+      position: absolute;
+      top: calc(100% + 8px);
+      left: 50%;
+      transform: translateX(-50%);
+      width: min(304px, calc(100vw - 40px));
+      display: grid;
+      grid-template-rows: 0fr;
+      visibility: hidden;
+      border-radius: 20px;
+      background: var(--bg-card);
+      box-shadow: none;
+      transition:
+        grid-template-rows var(--dur-motion) var(--ease-motion),
+        box-shadow var(--dur-feedback) ease-out,
+        visibility 0s var(--dur-motion);
+    }
+    .ts3-anchor.is-open .ts3-pop {
+      grid-template-rows: 1fr;
+      visibility: visible;
+      box-shadow: var(--shadow-card);
+      transition:
+        grid-template-rows var(--dur-motion) var(--ease-motion),
+        box-shadow var(--dur-feedback) ease-out,
+        visibility 0s;
+    }
+    .ts3-clip { min-height: 0; overflow: hidden; border-radius: 20px; }
+    .ts3-inner {
+      padding: 14px;
+      text-align: left;
+      opacity: 0;
+      transition: opacity var(--dur-feedback) ease-out;
+    }
+    .ts3-anchor.is-open .ts3-inner { opacity: 1; transition-delay: 60ms; }
+    .ts3-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 0 4px 10px;
+    }
+    .ts3-title { font-size: 0.78rem; font-weight: 600; color: var(--ink); }
+    .ts3-tz {
+      padding: 2px 9px;
+      border-radius: 999px;
+      background: var(--bg-content);
+      color: var(--ink-2);
+      font-size: 0.75rem;
+      font-weight: 500;
+    }
+    .ts3-timeline {
+      position: relative;
+      padding: 6px;
+      border-radius: 10px;
+      background: var(--bg-content);
+      display: grid;
+      gap: 4px;
+    }
+    .ts3-step {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      width: 100%;
+      padding: 9px 10px 9px 28px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: inherit;
+      font: inherit;
+      text-align: left;
+      cursor: pointer;
+      transition: background-color var(--dur-feedback) ease-out;
+    }
+    .ts3-step:hover { background: var(--brand-soft); }
+    .ts3-step::before {
+      content: '';
+      position: absolute;
+      left: 11px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ink-2);
+      opacity: 0.55;
+      z-index: 2;
+    }
+    .ts3-step--latest::before {
+      background: var(--brand);
+      opacity: 1;
+      box-shadow: var(--shadow-glow);
+    }
+    .ts3-timeline--multi::after {
+      content: '';
+      position: absolute;
+      left: 20px;
+      top: 26px;
+      bottom: 26px;
+      width: 1px;
+      background: var(--border);
+      z-index: 1;
+    }
+    .ts3-step-main { display: flex; flex-direction: column; gap: 1px; }
+    .ts3-step-k { font-size: 0.75rem; color: var(--ink-2); font-weight: 500; }
+    .ts3-step-v { font-size: 0.85rem; color: var(--ink); font-weight: 500; }
+    .ts3-copy {
+      width: 26px; height: 26px; border-radius: 50%;
+      display: grid; place-items: center; flex: none;
+      color: var(--ink-2);
+      opacity: 0.55;
+      transition: color var(--dur-feedback) ease-out, opacity var(--dur-feedback) ease-out, background-color var(--dur-feedback) ease-out;
+    }
+    .ts3-step:hover .ts3-copy { opacity: 1; color: var(--brand); }
+    .ts3-step.is-copied .ts3-copy { opacity: 1; color: var(--success); background: var(--success-soft); }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after { transition: none !important; animation: none !important; }
+    }
+  </style>
+</head>
+<body>
+  <div class="toolbar">
+    <div>
+      <h2>方案 A 页眉 · 时间眉标与展开界面重构</h2>
+      <p>点击任一时间眉标体验 720ms 双向展开/收起（支持点击空白或按 Esc 关闭）</p>
+    </div>
+    <div class="toolbar__actions">
+      <div class="seg" role="group" aria-label="文章状态">
+        <button class="is-active" data-mode="same-day">同日已编辑</button>
+        <button data-mode="cross-day">跨日已编辑</button>
+        <button data-mode="fresh">首次发布</button>
+      </div>
+      <button class="pill-btn" id="themeToggle">切换深色</button>
+    </div>
+  </div>
+
+  <!-- 方向 1 -->
+  <section class="demo-section">
+    <div class="demo-head">
+      <span class="demo-tag">方向 1（推荐 · 同壳生长）</span>
+      <span class="demo-desc">严格对标 ExpandSelect / BlogCategorySelect：外壳本身从 36px 胶囊长成 18px 圆角蓝光卡，内嵌 L2 图标时间条，不挤动标题</span>
+    </div>
+    <div class="read-card">
+      <header class="hero-a">
+        <div class="ts1-anchor">
+          <div class="ts1-shell" data-widget="ts1">
+            <button type="button" class="ts1-trigger" aria-expanded="false">
+              <svg class="icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
+              <span>发布于</span>
+              <time class="ts-date num" data-bind="pub-ymd">2026-12-24</time>
+              <span class="ts1-edited" data-bind="edited-flag">已编辑</span>
+              <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+            </button>
+            <div class="ts1-panel">
+              <div class="ts1-clip">
+                <div class="ts1-body">
+                  <div class="ts1-row">
+                    <span class="ts1-badge-ico">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M8 2v4"/><path d="M16 2v4"/><rect width="18" height="18" x="3" y="4" rx="2"/><path d="M3 10h18"/></svg>
+                    </span>
+                    <div class="ts1-row-text">
+                      <span class="ts1-row-label">首次发布</span>
+                      <time class="ts1-row-time num" data-bind="pub-full">2026-12-24 14:22:08</time>
+                    </div>
+                  </div>
+                  <div class="ts1-row" data-bind="upd-row">
+                    <span class="ts1-badge-ico ts1-badge-ico--edit">
+                      <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.376 3.622a1 1 0 0 1 3.002 3.002L7.368 18.635a2 2 0 0 1-.855.506l-2.872.838a.5.5 0 0 1-.62-.62l.838-2.872a2 2 0 0 1 .506-.854z"/></svg>
+                    </span>
+                    <div class="ts1-row-text">
+                      <span class="ts1-row-label">最近更新</span>
+                      <time class="ts1-row-time num" data-bind="upd-full">2026-12-24 16:48:19</time>
+                    </div>
+                  </div>
+                  <div class="ts1-foot">
+                    <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"/><path d="M2 12h20"/></svg>
+                    <span>北京时间 · UTC+8</span>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h1>山间排版样式测试：链接、行内代码与代码块</h1>
+        <a href="javascript:void(0)" class="hero-a__author">
+          <span class="av"></span>
+          <span>motion-check</span>
+        </a>
+      </header>
+      <div class="sample-prose">
+        <h3>一、正文衔接预览</h3>
+        <p>观察点击顶部时间眉标时，外壳自身原地舒展成 L1 卡片、触发栏留在顶部形成一体感，同时不会推挤下方标题位置。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 方向 2 -->
+  <section class="demo-section">
+    <div class="demo-head">
+      <span class="demo-tag">方向 2（零遮挡时间轨）</span>
+      <span class="demo-desc">原地以 720ms 柔和撑开无阴影 L2 水平双节点时间轨，完全不遮挡文章大标题，窄屏自动转纵轴</span>
+    </div>
+    <div class="read-card">
+      <header class="hero-a">
+        <div class="ts2-wrap" data-widget="ts2">
+          <button type="button" class="ts2-trigger" aria-expanded="false">
+            <span>发布于</span>
+            <time class="ts2-date num" data-bind="pub-ymd">2026-12-24</time>
+            <span class="ts2-sep" data-bind="edited-flag"></span>
+            <span data-bind="edited-flag">已编辑</span>
+            <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="ts2-drawer">
+            <div class="ts2-clip">
+              <div class="ts2-track-outer">
+                <div class="ts2-track">
+                  <div class="ts2-node">
+                    <span class="ts2-node__k"><span class="ts2-dot"></span>发布</span>
+                    <time class="ts2-node__v num" data-bind="pub-full">2026-12-24 14:22:08</time>
+                  </div>
+                  <div class="ts2-line" data-bind="upd-row"></div>
+                  <div class="ts2-node" data-bind="upd-row">
+                    <span class="ts2-node__k"><span class="ts2-dot ts2-dot--live"></span>更新</span>
+                    <time class="ts2-node__v num" data-bind="upd-full">2026-12-24 16:48:19</time>
+                  </div>
+                </div>
+                <p class="ts2-zone">北京时间 · UTC+8</p>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h1>山间排版样式测试：链接、行内代码与代码块</h1>
+        <a href="javascript:void(0)" class="hero-a__author">
+          <span class="av"></span>
+          <span>motion-check</span>
+        </a>
+      </header>
+      <div class="sample-prose">
+        <h3>一、正文衔接预览</h3>
+        <p>点击上方时间眉标时，时间轨像精装书版权页一样顺滑舒展，全程 0 阴影且绝不遮挡主标题。</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- 方向 3 -->
+  <section class="demo-section">
+    <div class="demo-head">
+      <span class="demo-tag">方向 3（精密纵轴浮层 + 点击复制）</span>
+      <span class="demo-desc">收起态极简透明眉标，展开为 20px 蓝光卡片 + L2 纵轴发光时间线，点击任意时间行可就地 Copy → ✓</span>
+    </div>
+    <div class="read-card">
+      <header class="hero-a">
+        <div class="ts3-anchor" data-widget="ts3">
+          <button type="button" class="ts3-trigger" aria-expanded="false">
+            <span>发布于</span>
+            <time class="num" data-bind="pub-ymd">2026-12-24</time>
+            <span class="ts3-pill-edited" data-bind="edited-flag">已编辑</span>
+            <svg class="chev" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><path d="m6 9 6 6 6-6"/></svg>
+          </button>
+          <div class="ts3-pop">
+            <div class="ts3-clip">
+              <div class="ts3-inner">
+                <div class="ts3-head">
+                  <span class="ts3-title">文章时间记录</span>
+                  <span class="ts3-tz">UTC+8 北京时间</span>
+                </div>
+                <div class="ts3-timeline ts3-timeline--multi" id="ts3Timeline">
+                  <button type="button" class="ts3-step" data-copy-step>
+                    <span class="ts3-step-main">
+                      <span class="ts3-step-k">首次发布</span>
+                      <time class="ts3-step-v num" data-bind="pub-full">2026-12-24 14:22:08</time>
+                    </span>
+                    <span class="ts3-copy" aria-label="复制时间">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </span>
+                  </button>
+                  <button type="button" class="ts3-step ts3-step--latest" data-bind="upd-row" data-copy-step>
+                    <span class="ts3-step-main">
+                      <span class="ts3-step-k">最近更新</span>
+                      <time class="ts3-step-v num" data-bind="upd-full">2026-12-24 16:48:19</time>
+                    </span>
+                    <span class="ts3-copy" aria-label="复制时间">
+                      <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>
+                    </span>
+                  </button>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+        <h1>山间排版样式测试：链接、行内代码与代码块</h1>
+        <a href="javascript:void(0)" class="hero-a__author">
+          <span class="av"></span>
+          <span>motion-check</span>
+        </a>
+      </header>
+      <div class="sample-prose">
+        <h3>一、正文衔接预览</h3>
+        <p>展开浮层内的每一条精确时间均可直接点击复制，图标就地切换为 ✓ 并在 1.5s 后复位。</p>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const MODES = {
+      'same-day': { pubYmd: '2026-12-24', pubFull: '2026-12-24 14:22:08', updFull: '2026-12-24 16:48:19', edited: true },
+      'cross-day': { pubYmd: '2026-10-01', pubFull: '2026-10-01 23:58:00', updFull: '2026-10-02 00:03:00', edited: true },
+      'fresh': { pubYmd: '2026-12-24', pubFull: '2026-12-24 14:22:08', updFull: '', edited: false },
+    };
+
+    const widgets = [...document.querySelectorAll('[data-widget]')];
+
+    function measureTs1() {
+      const shell = document.querySelector('.ts1-shell');
+      const btn = shell.querySelector('.ts1-trigger');
+      const wasOpen = shell.classList.contains('is-open');
+      if (wasOpen) shell.classList.remove('is-open');
+      shell.style.setProperty('--ts1-w', 'max-content');
+      const w = Math.ceil(btn.scrollWidth);
+      shell.style.setProperty('--ts1-w', w + 'px');
+      if (wasOpen) shell.classList.add('is-open');
+    }
+
+    function setMode(modeKey) {
+      const d = MODES[modeKey];
+      document.querySelectorAll('[data-bind="pub-ymd"]').forEach(el => el.textContent = d.pubYmd);
+      document.querySelectorAll('[data-bind="pub-full"]').forEach(el => el.textContent = d.pubFull);
+      document.querySelectorAll('[data-bind="upd-full"]').forEach(el => el.textContent = d.updFull);
+      document.querySelectorAll('[data-bind="edited-flag"]').forEach(el => el.style.display = d.edited ? '' : 'none');
+      document.querySelectorAll('[data-bind="upd-row"]').forEach(el => el.style.display = d.edited ? '' : 'none');
+      document.getElementById('ts3Timeline').classList.toggle('ts3-timeline--multi', d.edited);
+      requestAnimationFrame(measureTs1);
+    }
+
+    document.querySelectorAll('.seg button').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.seg button').forEach(b => b.classList.remove('is-active'));
+        btn.classList.add('is-active');
+        setMode(btn.dataset.mode);
+      });
+    });
+
+    const themeBtn = document.getElementById('themeToggle');
+    themeBtn.addEventListener('click', () => {
+      const next = document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark';
+      document.documentElement.dataset.theme = next;
+      themeBtn.textContent = next === 'dark' ? '切换浅色' : '切换深色';
+    });
+
+    widgets.forEach(w => {
+      const trigger = w.querySelector('button[aria-expanded]');
+      trigger.addEventListener('click', (e) => {
+        e.stopPropagation();
+        const open = !w.classList.contains('is-open');
+        widgets.forEach(other => {
+          if (other !== w) {
+            other.classList.remove('is-open');
+            other.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', 'false');
+          }
+        });
+        w.classList.toggle('is-open', open);
+        trigger.setAttribute('aria-expanded', String(open));
+      });
+    });
+
+    document.addEventListener('pointerdown', (e) => {
+      widgets.forEach(w => {
+        if (!w.contains(e.target)) {
+          w.classList.remove('is-open');
+          w.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', 'false');
+        }
+      });
+    });
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        widgets.forEach(w => {
+          w.classList.remove('is-open');
+          w.querySelector('button[aria-expanded]')?.setAttribute('aria-expanded', 'false');
+        });
+      }
+    });
+
+    const COPY_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.85" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>';
+    const CHECK_SVG = '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>';
+
+    document.querySelectorAll('[data-copy-step]').forEach(step => {
+      let timer;
+      step.addEventListener('click', () => {
+        const text = step.querySelector('time')?.textContent?.trim();
+        if (text && navigator.clipboard) navigator.clipboard.writeText(text).catch(() => {});
+        const box = step.querySelector('.ts3-copy');
+        step.classList.add('is-copied');
+        box.innerHTML = CHECK_SVG;
+        clearTimeout(timer);
+        timer = setTimeout(() => {
+          step.classList.remove('is-copied');
+          box.innerHTML = COPY_SVG;
+        }, 1500);
+      });
+    });
+
+    measureTs1();
+    window.addEventListener('resize', measureTs1);
+  </script>
+</body>
+</html>

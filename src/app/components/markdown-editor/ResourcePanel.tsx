@@ -30,6 +30,8 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Check, ImageOff, Lock, RefreshCw } from 'lucide-react';
+import RaricyLoader from '../RaricyLoader';
+import { useExitTransition } from '../useExitTransition';
 import {
   RESOURCE_KINDS,
   filterResourceItems,
@@ -133,6 +135,8 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
     void load(kind, false);
   }, [kind, load]);
 
+  const { leaving, requestClose } = useExitTransition(onClose);
+
   // Esc 关闭（父级负责把焦点还给编辑区）+ 焦点锁在弹窗内。
   // Tab 那一段是**极简焦点陷阱**，照 FrameBuster 的既有做法（不引依赖、不做 inert 遍历）：
   // 弹窗自己声明了 aria-modal="true"，也就是「其余内容对辅助技术不可交互」——
@@ -149,7 +153,7 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
         //（用户只是想把候选收回去），而这不是报错、只是「面板莫名其妙自己没了」。
         if (e.isComposing || composingRef.current) return;
         e.stopPropagation();
-        onClose();
+        requestClose();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -176,7 +180,7 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [requestClose]);
 
   const items = state.status === 'ready' ? state.items : [];
   const filtered = useMemo(() => filterResourceItems(items, query), [items, query]);
@@ -213,7 +217,7 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
   }
 
   return (
-    <div className="modal-overlay show" onClick={onClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div
         className="modal-dialog md-res-modal"
         ref={dialogRef}
@@ -228,7 +232,7 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
         <div className="modal-content">
           <div className="modal-header">
             <h3 className="modal-title">插入引用</h3>
-            <button type="button" className="chat-modal-close" onClick={onClose} aria-label="关闭">
+            <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">
               ×
             </button>
           </div>
@@ -356,7 +360,9 @@ export default function ResourcePanel({ onClose, onInsert }: ResourcePanelProps)
               role="tabpanel"
               aria-labelledby={`md-res-tab-${kind}`}
             >
-              {state.status === 'loading' && <div className="md-res-state">加载中…</div>}
+              {state.status === 'loading' && (
+                <RaricyLoader size={36} variant="compact" delayMs={0} label={`加载${spec.label}列表…`} />
+              )}
 
               {state.status === 'unavailable' && (
                 <div className="md-res-state md-res-state--locked">

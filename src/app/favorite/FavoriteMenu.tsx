@@ -212,7 +212,7 @@ export default function FavoriteMenu({ favorites }: { favorites: Row[] }) {
           description="建一个收藏夹，然后在看文章时点文章底部星标收进来。"
         />
       ) : (
-        <div className="favorite-list">
+        <div className="favorite-list stagger-enter">
           {rows.map((row) => (
             <div className="favorite-item" key={row.id}>
               <div className="favorite-item__main">

@@ -13,6 +13,7 @@
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
+import RaricyLoader from './RaricyLoader';
 import {
   Ban,
   BellRing,
@@ -466,7 +467,7 @@ export default function AdminUserActions({
                   用户 &quot;{user.username}&quot; 的禁言历史：
                 </p>
                 {banHistoryLoading ? (
-                  <p className="user-modal-note">加载中…</p>
+                  <RaricyLoader size={32} variant="compact" delayMs={0} label="加载禁言历史…" />
                 ) : banHistory && banHistory.length > 0 ? (
                   <div className="user-ban-history">
                     {banHistory.map((ban, index) => (

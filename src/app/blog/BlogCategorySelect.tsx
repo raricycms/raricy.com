@@ -12,6 +12,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { ChevronDown } from 'lucide-react';
+import { beginNavigation } from '@/app/components/navigation-progress';
 
 export interface BlogCategoryChild {
   /** 筛选值：目录页是 slug，文章管理是 id 的字符串形式。 */
@@ -66,10 +67,17 @@ export default function BlogCategorySelect({ categories, currentValue, featured,
   const toggle = useRef<HTMLButtonElement>(null);
   const router = useRouter();
   const params = useSearchParams();
-  const selectedLabel = categories.flatMap((c) => [c, ...c.children]).find((c) => c.value === currentValue)?.name
-    ?? extraOptions.find((option) => option.value === currentValue)?.label;
+  const [optimistic, setOptimistic] = useState<{ value: string | null; featured?: string } | null>(null);
+  useEffect(() => {
+    setOptimistic(null);
+  }, [currentValue, featured, params]);
+
+  const effectiveValue = optimistic ? optimistic.value : currentValue;
+  const effectiveFeatured = optimistic ? optimistic.featured : featured;
+  const selectedLabel = categories.flatMap((c) => [c, ...c.children]).find((c) => c.value === effectiveValue)?.name
+    ?? extraOptions.find((option) => option.value === effectiveValue)?.label;
   const label = selectedLabel
-    ?? (currentValue ? '所选栏目' : featured === '1' ? '精选文章' : featured === '0' ? '非精选文章' : '全部栏目');
+    ?? (effectiveValue ? '所选栏目' : effectiveFeatured === '1' ? '精选文章' : effectiveFeatured === '0' ? '非精选文章' : '全部栏目');
   useLayoutEffect(() => {
     const element = host.current!;
     const options = element.querySelector<HTMLDivElement>('.blog-category-select__options')!;
@@ -156,7 +164,13 @@ export default function BlogCategorySelect({ categories, currentValue, featured,
     if (!keepFeatured) p.delete('featured');
     if (value) p.set('category', value);
     if (nextFeatured) p.set('featured', nextFeatured);
-    router.push(p.size ? `${basePath}?${p}` : basePath, { scroll: false });
+    const nextSearch = p.toString();
+    const currentSearch = params.toString();
+    if (nextSearch === currentSearch) return;
+    // 0ms 乐观切按钮文案并触发列表就地 RaricyLoader。
+    setOptimistic({ value, featured: nextFeatured ?? (keepFeatured ? featured : undefined) });
+    beginNavigation('inline');
+    router.push(nextSearch ? `${basePath}?${nextSearch}` : basePath, { scroll: false });
   }
 
   return (

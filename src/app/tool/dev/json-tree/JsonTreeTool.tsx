@@ -176,7 +176,7 @@ function TreeNode({ value, keyName, index, isRoot, path, depth, limit, isExpande
           <span className="devtool-tree__index">[{index}]</span>
         )}
         <span className="devtool-tree__type">
-          {isArray || isObject ? `${typeName(value)} · ${children.length} 项` : typeName(value)}
+          {isArray || isObject ? `${typeName(value)}（${children.length} 项）` : typeName(value)}
         </span>
         {!isArray && !isObject && (
           <span className={`devtool-tree__value devtool-tree__value--${scalarClass(value)}`}>

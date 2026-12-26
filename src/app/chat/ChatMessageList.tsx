@@ -124,7 +124,7 @@ function ChatMessageListInner({
           顶部按钮点一下往下放一页 —— 避免长会话把上万个节点堆在 DOM 里 */}
       {folded > 0 ? (
         <button type="button" className="chat-list__older numeric" onClick={onRevealOlder}>
-          已折叠 {folded} 条 · 展开更早
+          已折叠 {folded} 条，展开更早
         </button>
       ) : (
         hasMore &&

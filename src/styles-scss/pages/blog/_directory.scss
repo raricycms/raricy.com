@@ -28,29 +28,15 @@
   border-radius: 999px;
   background: var(--color-background-card);
 
-  // 蒙版在控件下、文章上；左右边界按视口测量，避免右栏居中产生颜色断层。
+  // 常驻零滞后渐隐蒙版：像素锚点从顶栏底沿到工具条下沿 100% 实色 L0，
+  // 仅在下方 22px 留白带内平滑溶隐（静止时不压首卡，快速下滑 0ms 零穿帮）。
+  // 左右按视口测量铺开（首帧兜底 ±16px 防露边），左侧栏 z:41 稳居蒙版之上。
+  @include m.sticky-bar-mask($top: -16px, $fade: 22px, $bleed-x: 16px);
+
   &::before {
-    content: '';
-    position: absolute;
-    z-index: -1;
-    pointer-events: none;
-    opacity: 0;
-    transition: opacity v.$feedback-duration v.$feedback-easing;
-    top: -12px;
-    bottom: -48px;
-    left: calc(-1 * var(--filters-left, 0px));
-    width: var(--filters-viewport, 100%);
-    background-color: var(--color-background-page);
-    mask-image: linear-gradient(to bottom, #000 0%, rgb(0 0 0 / 96%) 55%, transparent 100%);
-  }
-  &.is-stuck::before { opacity: 1; }
-  &::after {
-    content: '';
-    position: absolute;
-    inset: 0;
-    z-index: -1;
-    border-radius: inherit;
-    background: var(--color-background-card);
+    left: calc(-1 * var(--filters-left, 16px));
+    right: auto;
+    width: var(--filters-viewport, calc(100% + 32px));
   }
 
   .search-form { max-width: none; min-width: 0; }
@@ -90,14 +76,21 @@
                 box-shadow v.$feedback-duration v.$feedback-easing;
   }
 
-  // 收起态悬停（仅桌面指针）与键盘聚焦均仅在外壳亮聚焦光晕，与 ExpandSelect 拉齐。
+  // 收起态悬停（仅桌面指针）：零阴影，切标准不透明品牌淡蓝底 + 品牌蓝字/箭头，保持清晰胶囊轮廓；
+  // 仅键盘聚焦（:focus-visible）才在外壳亮 --shadow-focus-brand，与 ExpandSelect / 顶栏菜单拉齐。
   @media (hover: hover) and (pointer: fine) {
-    &:not(.is-open):hover .blog-category-select__shell {
-      box-shadow: var(--shadow-focus-brand);
+    &:not(.is-open):not(:has(:where(.blog-category-select__toggle:disabled))):hover {
+      .blog-category-select__shell {
+        @include m.expand-shell-hover;
+      }
+
+      .blog-category-select__toggle {
+        color: var(--color-brand-primary);
+      }
     }
   }
 
-  &:not(.is-open):focus-within .blog-category-select__shell {
+  &:not(.is-open):has(.blog-category-select__toggle:focus-visible) .blog-category-select__shell {
     box-shadow: var(--shadow-focus-brand);
   }
 
@@ -193,7 +186,6 @@
     width: var(--category-open-width, var(--category-closed-width, 120px));
     .blog-category-select__shell {
       @include m.expand-shell-open;
-      transition: width v.$motion-duration v.$motion-easing, box-shadow v.$feedback-duration v.$feedback-easing;
     }
     .blog-category-select__panel { @include m.expand-panel-open; }
     .blog-category-select__options {
@@ -303,7 +295,7 @@
     gap: 10px;
     padding: 12px;
     border-radius: 26px;
-    &::before { top: -8px; }
+    &::before { top: -12px; }
     .search-form { grid-column: 1 / -1; }
     .segmented__btn { padding: 8px 12px; }
   }
@@ -591,6 +583,5 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .blog-filters::before { transition: none; }
   .blog-category-select, .blog-category-select *, .blog-personal * { transition: none !important; }
 }

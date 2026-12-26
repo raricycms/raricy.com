@@ -11,9 +11,17 @@ export default function QuoteRevisionHistory({ revisions }: { revisions: Revisio
   return <details className="daily-quote-card__hint">
     <summary>稿件与审核历史</summary>
     {revisions.map((revision) => <div key={revision.revision}>
-      <p>版本 {revision.revision} · {revision.status === 'approved' ? '审核通过' : QUOTE_STATUS_LABELS[revision.status]}{revision.isBaseline ? ' · 迁移基线' : ''}</p>
+      <p className="meta-row">
+        <span>版本 <span className="numeric">{revision.revision}</span></span>
+        <span className="meta-pill">{revision.status === 'approved' ? '审核通过' : QUOTE_STATUS_LABELS[revision.status]}</span>
+        {revision.isBaseline && <span className="meta-pill">迁移基线</span>}
+      </p>
       <p className="daily-quote-submission-text">{revision.content}</p>
-      <p>{revision.category} · {revision.signature === 'anonymous' ? '匿名' : '昵称'} · {revision.sourceType === 'original' ? '原创' : `引用自：${revision.sourceName}`}</p>
+      <p className="meta-row">
+        <span>{revision.category}</span>
+        <span>{revision.signature === 'anonymous' ? '匿名' : '昵称'}</span>
+        <span>{revision.sourceType === 'original' ? '原创' : `引用自：${revision.sourceName}`}</span>
+      </p>
       {revision.reviewReason && <p>审核说明：{revision.reviewReason}</p>}
       <p className="numeric">{ymdhms(revision.reviewedAt ?? revision.createdAt)}</p>
     </div>)}

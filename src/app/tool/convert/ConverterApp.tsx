@@ -614,7 +614,7 @@ export default function ConverterApp() {
             <h1>格式转换器</h1>
             <p>换个格式，让文件用在你需要的地方。</p>
           </div>
-          <span className="fc-local">本地处理 · 文件不会上传</span>
+          <span className="fc-local">本地处理，文件不会上传</span>
         </header>
 
         <div className="fc-tabs" role="tablist" aria-label="文件分类">
@@ -699,10 +699,11 @@ export default function ConverterApp() {
                         <span className="fc-file__icon" aria-hidden="true"><span className="icon icon-journal-text" /></span>
                         <div className="fc-file__body">
                           <span className="fc-file__name">{p.file.name}</span>
-                          <span className="fc-file__meta">
-                            {p.inspect.sniff.ext.toUpperCase() || '未知格式'} · <span className="numeric">{formatBytes(p.file.size)}</span>
-                            <span className="numeric">{p.inspect.width ? ` · ${p.inspect.width}×${p.inspect.height}` : ''}</span>
-                            {p.inspect.animated ? ' · 动画' : ''}
+                          <span className="fc-file__meta meta-row">
+                            <span>{p.inspect.sniff.ext.toUpperCase() || '未知格式'}</span>
+                            <span className="numeric">{formatBytes(p.file.size)}</span>
+                            {p.inspect.width && <span className="numeric">{p.inspect.width}×{p.inspect.height}</span>}
+                            {p.inspect.animated && <span className="meta-pill">动画</span>}
                           </span>
                           {p.problem ? <span className="fc-file__problem">{p.problem}</span> : null}
                         </div>
@@ -720,7 +721,7 @@ export default function ConverterApp() {
               <details className="fc-support" key={categoryKey}>
                 <summary>支持的格式与使用限制</summary>
                 <p className="fc-hint">{category.hint}</p>
-                <p className="fc-support__formats">可选择：{category.accept.replaceAll('.', '').replaceAll(',', ' · ')}</p>
+                <p className="fc-support__formats">可选择：{category.accept.replaceAll('.', '').replaceAll(',', ' / ')}</p>
               </details>
             </section>
 
@@ -755,7 +756,7 @@ export default function ConverterApp() {
                         },
                         ...candidateEdges.map((e) => ({
                           value: e.id,
-                          label: `${e.group ? `${e.group} · ` : ''}${e.label}`,
+                          label: `${e.group ? `${e.group} / ` : ''}${e.label}`,
                         })),
                       ],
                     },
@@ -860,13 +861,17 @@ export default function ConverterApp() {
             </div>
           ) : (
             <>
-              <p className="fc-output__summary numeric">{snap.tasks.length} 个任务 · {succeededCount} 个已完成{activeCount ? ` · ${activeCount} 个处理中` : ''}</p>
+              <p className="fc-output__summary meta-row numeric">
+                <span>{snap.tasks.length} 个任务</span>
+                <span>{succeededCount} 个已完成</span>
+                {activeCount ? <span>{activeCount} 个处理中</span> : null}
+              </p>
               <ul className="fc-tasks">
                 {snap.tasks.map((t) => (
                   <li key={t.id} className={`fc-task fc-task--${t.status}`} data-edge={t.edgeId}>
                     <div className="fc-task__row">
                       <span className="fc-task__name">{t.fileName}</span>
-                      <span className="fc-task__status">{statusText(t)}{t.message ? ` · ${t.message}` : ''}</span>
+                      <span className="fc-task__status">{statusText(t)}{t.message ? `（${t.message}）` : ''}</span>
                     </div>
                     {(t.status === 'converting' || t.status === 'loading-engine' || t.status === 'probing') && <progress className="fc-progress" max={1} value={t.progress ?? undefined} aria-label={`${t.fileName} 进度`} />}
                     {t.status === 'failed' && t.error && (

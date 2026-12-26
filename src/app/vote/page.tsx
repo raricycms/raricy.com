@@ -30,18 +30,16 @@ export default async function VoteListPage() {
       </div>
 
       {votes.length > 0 ? (
-        <div className="vote-list">
+        <div className="vote-list stagger-enter">
           {votes.map((v) => (
             <Link key={v.id} href={`/vote/${v.id}`} className="vote-item">
               <div className="vote-item__header">
                 <span className="vote-item__header-title">{v.title}</span>
-                <span className="vote-item__header-meta">
-                  <span className="numeric">{v.optionCount}</span> 个选项 · <span className="numeric">{v.totalVotes}</span> 票
+                <span className="vote-item__header-meta meta-row">
+                  <span><span className="numeric">{v.optionCount}</span> 个选项</span>
+                  <span><span className="numeric">{v.totalVotes}</span> 票</span>
                   {v.isLocked && (
-                    <span
-                      className="vote-item__header-locked"
-                      style={{ marginLeft: '0.5rem' }}
-                    >
+                    <span className="vote-item__header-locked">
                       已锁定
                     </span>
                   )}

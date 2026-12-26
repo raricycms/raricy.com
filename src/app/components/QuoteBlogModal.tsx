@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { BookOpenText } from 'lucide-react';
+import RaricyLoader from './RaricyLoader';
+import { useExitTransition } from './useExitTransition';
 
 type BlogRow = {
   id: string;
@@ -31,6 +33,16 @@ export default function QuoteBlogModal({
   const [page, setPage] = useState(1);
   const [pages, setPages] = useState(1);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const { leaving, requestClose } = useExitTransition(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [requestClose]);
 
   useEffect(() => {
     // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
@@ -72,12 +84,12 @@ export default function QuoteBlogModal({
   }, [query]);
 
   return (
-    <div className="modal-overlay show" onClick={() => onClose()}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div className="modal-dialog chat-blog-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
           <div className="modal-header">
             <h3 className="modal-title">引用博客</h3>
-            <button type="button" className="chat-modal-close" onClick={onClose} aria-label="关闭">
+            <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">
               ×
             </button>
           </div>
@@ -92,7 +104,7 @@ export default function QuoteBlogModal({
             />
             <div className="chat-blog-list">
               {loading ? (
-                <div className="chat-new-empty">加载中…</div>
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="加载文章列表…" />
               ) : error ? (
                 <div className="chat-new-empty">
                   {error}{' '}
@@ -126,9 +138,9 @@ export default function QuoteBlogModal({
                     </span>
                     <span className="chat-blog-item__main">
                       <span className="chat-blog-item__title">{b.title}</span>
-                      <span className="chat-blog-item__meta">
-                        {b.author ? `@${b.author}` : '匿名'}
-                        <span className="numeric">{b.updated_at ? ` · 更新于 ${b.updated_at}` : ''}</span>
+                      <span className="chat-blog-item__meta meta-row">
+                        <span>{b.author ? `@${b.author}` : '匿名'}</span>
+                        {b.updated_at && <span className="numeric">更新于 {b.updated_at}</span>}
                       </span>
                     </span>
                   </button>

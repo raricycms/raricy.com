@@ -32,8 +32,9 @@
 // Escape 收起并把焦点还给触发钮、Tab 正常离开；收起的面板挂 inert，不会进入焦点序列。
 // 外部点击与焦点移出同样收起。
 // 触发钮和面板同在一个 overflow: hidden 的外壳里，按钮自己的聚焦光晕会被裁掉，
-// 所以收起态的聚焦反馈由外壳（:focus-within）承担；展开态与博客栏目同档，只有
-// 浮层阴影（见 components/_expand-select.scss）。
+// 所以收起态悬停改为品牌淡蓝底 + 品牌蓝字（零阴影，避免灰底叠影发糊）、键盘聚焦
+// 由外壳（:has(:focus-visible)）亮聚焦光晕；展开态与博客栏目同档，切 L1 + 浮层阴影
+// （见 components/_expand-select.scss）。
 
 import {
   Fragment,

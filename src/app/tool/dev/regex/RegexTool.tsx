@@ -248,8 +248,9 @@ export default function RegexTool() {
             <div className="devtool-row" key={`${match.index}-${index}`}>
               <span className="devtool-badge">#{index + 1}</span>
               <div className="devtool-regex__match">
-                <div className="devtool-regex__meta">
-                  index {match.index} · 长度 {match.value.length} ·{' '}
+                <div className="devtool-regex__meta meta-row">
+                  <span>index <span className="numeric">{match.index}</span></span>
+                  <span>长度 <span className="numeric">{match.value.length}</span></span>
                   <span className="mono">{JSON.stringify(match.value)}</span>
                 </div>
                 {match.groups.length > 0 ? (

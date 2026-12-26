@@ -125,8 +125,8 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     --rmd-select-height: 42px;
     --rmd-select-radius: calc(var(--rmd-select-height) / 2);
     --rmd-select-font-size: 0.9rem;
-    --rmd-select-background: var(--color-background-page);
-    --rmd-select-hover-background: var(--color-background-card);
+    --rmd-select-background: var(--color-background-content);
+    --rmd-select-hover-background: var(--local-accent-soft, var(--color-brand-secondary));
     --rmd-select-border-width: 0;
     --rmd-select-menu-border-width: 0;
     --rmd-select-menu-background: var(--color-background-card);
@@ -167,6 +167,16 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
       border-radius: var(--rmd-select-radius);
       min-block-size: var(--rmd-select-height);
       padding-inline: v.$space-4;
+      transition: background-color v.$feedback-duration v.$feedback-easing,
+                  color v.$feedback-duration v.$feedback-easing,
+                  box-shadow v.$feedback-duration v.$feedback-easing;
+
+      @media (hover: hover) and (pointer: fine) {
+        &:not([data-state='open']):not([data-disabled]):hover {
+          background-color: var(--local-accent-soft, var(--color-brand-secondary));
+          color: var(--local-accent-strong, var(--color-brand-primary));
+        }
+      }
 
       &[data-state='open'] {
         background-color: var(--rmd-select-menu-background);
@@ -347,8 +357,8 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
 
   .local-date-picker#{$owned} {
     --rmd-date-picker-height: 42px;
-    --rmd-date-picker-background: var(--color-background-page);
-    --rmd-date-picker-hover-background: var(--color-background-content);
+    --rmd-date-picker-background: var(--color-background-content);
+    --rmd-date-picker-hover-background: var(--local-accent-soft, var(--color-brand-secondary));
     --rmd-date-picker-border-width: 0;
     --rmd-date-picker-radius: #{v.$radius-max};
     --rmd-date-picker-popover-background: var(--color-background-card);
@@ -363,6 +373,12 @@ $option-row: ':is(.md-toggle-label, .local-checklist-item, .local-multi-option, 
     --rmd-calendar-selected-ink: var(--local-accent-strong, var(--color-brand-primary));
     --rmd-calendar-nav-press-scale: 1;
     --rmd-calendar-press-scale: 1;
+
+    @media (hover: hover) and (pointer: fine) {
+      button[aria-haspopup='dialog']:not([aria-expanded='true']):not(:disabled):hover {
+        color: var(--local-accent-strong, var(--color-brand-primary));
+      }
+    }
 
     @media (pointer: coarse) {
       --rmd-date-picker-height: 44px;

@@ -10,7 +10,7 @@ export default function ContactPage() {
     <div className="content-wrapper contact-page">
       <PageHeader title="联系我们" description="遇到问题或有建议时，可以通过以下方式联系。" />
 
-      <section className="contact-card" aria-label="联系方式">
+      <section className="contact-card fade-enter" aria-label="联系方式">
         <div className="contact-row">
           <span className="contact-row__icon" aria-hidden="true"><Mail /></span>
           <div className="contact-row__text">

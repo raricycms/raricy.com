@@ -22,6 +22,7 @@
 
 import { useEffect, useId, useRef, useState } from 'react';
 import { BookOpenText, Check, IdCard, Image as ImageIcon, Images, Smile, X } from 'lucide-react';
+import ButtonSpinner from './ButtonSpinner';
 import { IMAGE_ACCEPT } from '@/lib/image-client';
 import type { MentionScope } from '@/lib/mention-shared';
 import MentionInput from './MentionInput';
@@ -385,8 +386,15 @@ export default function RichComposer({
             className={`${className}__send`}
             onClick={onSend}
             disabled={sending || sendDisabled}
+            aria-busy={sending || undefined}
           >
-            {sending ? sendingLabel : sendLabel}
+            {sending ? (
+              <>
+                <ButtonSpinner /> {sendingLabel}
+              </>
+            ) : (
+              sendLabel
+            )}
           </button>
         </div>
       </div>

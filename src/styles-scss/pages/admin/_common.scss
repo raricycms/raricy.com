@@ -166,11 +166,14 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 8px;
-  margin-bottom: 18px;
+  margin-bottom: 20px;
   padding: 8px;
   border-radius: 999px;
   background: var(--color-background-card);
   animation: admin-rise v.$motion-duration v.$motion-easing backwards;
+
+  // 常驻零滞后渐隐蒙版：遮住顶部 12px 缝隙并在下方 20px 留白带内平滑溶隐。
+  @include m.sticky-bar-mask($top: -14px, $fade: 20px, $bleed-x: 12px);
 
   // 目录的搜索表单在 /blog 里被限宽 520px（右栏窄），这里让它吃掉工具栏余量。
   .search-form {
@@ -766,14 +769,25 @@
   height: 88px;
 }
 
-// ---- 分页 ----
+// ---- 分页（L1 胶囊底座，与站内 SitePager 视觉完全统一）----
 .admin-pager {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: center;
-  gap: 4px;
-  margin-top: 26px;
+  gap: 2px;
+  width: fit-content;
+  max-width: 100%;
+  margin: 28px auto 0;
+  padding: 6px 8px;
+  border-radius: 999px;
+  background: var(--color-background-card);
+
+  @media (max-width: 576px) {
+    border-radius: 26px;
+    padding: 8px;
+    gap: 1px;
+  }
 }
 
 .admin-pager__link {
@@ -783,21 +797,40 @@
   align-items: center;
   justify-content: center;
   min-width: 36px;
-  min-height: 36px;
-  padding: 4px 10px;
+  height: 36px;
+  padding: 0 10px;
   border-radius: 999px;
   color: var(--color-text-secondary);
   font-size: 0.85rem;
   font-variant-numeric: tabular-nums;
   text-decoration: none;
 
+  &--nav {
+    width: 36px;
+    padding: 0;
+  }
+
+  &.is-disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+    pointer-events: none;
+  }
+
   &:hover {
     text-decoration: none;
   }
 
-  @media (hover: none) and (pointer: coarse) {
-    min-width: 44px;
-    min-height: 44px;
+  @media (max-width: 576px) {
+    @include m.hit-target-44(-7px);
+    min-width: 31px;
+    height: 31px;
+    padding: 0 5px;
+    font-size: 0.82rem;
+
+    &--nav {
+      width: 31px;
+      padding: 0;
+    }
   }
 
   &.is-active {
@@ -807,16 +840,25 @@
   }
 
   svg {
-    width: 15px;
-    height: 15px;
+    width: 16px;
+    height: 16px;
   }
 }
 
 .admin-pager__gap {
-  min-width: 24px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 26px;
+  height: 36px;
   color: var(--color-text-secondary);
-  font-size: 0.85rem;
-  text-align: center;
+  opacity: 0.72;
+  user-select: none;
+
+  @media (max-width: 576px) {
+    width: 16px;
+    height: 31px;
+  }
 }
 
 // ---- 数据表（窄屏整行变成卡片）----
@@ -954,6 +996,10 @@
   .admin-toolbar {
     top: calc(var(--navbar-height) + 58px);
     border-radius: v.$radius-field;
+
+    &::before {
+      top: -10px;
+    }
   }
 }
 

@@ -647,6 +647,14 @@
   background: var(--color-background-subtle);
   border-radius: $radius-large;
 
+  &--loading {
+    min-height: 260px;
+    justify-content: center;
+    padding: $space-4 $space-4 $space-8;
+    background: transparent;
+    border-radius: 0;
+  }
+
   p {
     margin: 0;
   }

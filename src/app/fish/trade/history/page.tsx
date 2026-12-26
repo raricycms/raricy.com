@@ -9,6 +9,7 @@ import { fmtFish, signedFish } from '@/lib/fish-amount';
 import { ymdhms } from '@/lib/format';
 import PageHeader from '@/app/components/PageHeader';
 import EmptyState from '@/app/components/EmptyState';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import SitePager from '@/app/components/SitePager';
 import TradeNav from '../TradeNav';
 
@@ -32,6 +33,7 @@ export default async function TradeHistory({ searchParams }: { searchParams: Pro
     <div className="content-wrapper fish-page">
       <PageHeader title="练手盘交易记录" back={{ href: '/fish', label: '返回账户' }} />
       <TradeNav current="history" />
+      <InlinePendingRegion label="加载交易记录…">
       <section className="trade-card trade-settled">
         {rows.length ? (
           <ul className="trade-settled__list">
@@ -49,8 +51,9 @@ export default async function TradeHistory({ searchParams }: { searchParams: Pro
                 >
                   {row.status === 'liquidated' ? '爆仓' : '平仓'}
                 </span>
-                <span className="trade-settled__meta numeric">
-                  投入 {fmtFish(row.stake)} · <time>{ymdhms(row.closedAt)}</time>
+                <span className="trade-settled__meta meta-row numeric">
+                  <span>投入 {fmtFish(row.stake)}</span>
+                  <time>{ymdhms(row.closedAt)}</time>
                 </span>
                 <span
                   className={`numeric trade-settled__pnl${
@@ -71,6 +74,7 @@ export default async function TradeHistory({ searchParams }: { searchParams: Pro
         )}
       </section>
       <SitePager page={page} pages={Math.max(1, Math.ceil(total / 20))} href={(p) => '/fish/trade/history?page=' + p} />
+      </InlinePendingRegion>
       <p className="tstats-back-line">
         <Link href="/fish" className="read-btn">
           返回账户

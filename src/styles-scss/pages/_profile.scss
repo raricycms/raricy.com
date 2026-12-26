@@ -1070,10 +1070,12 @@
   align-items: center;
   gap: $space-3;
   flex-wrap: wrap;
-  margin-bottom: $space-4;
+  margin-bottom: 20px;
   padding: $space-3 $space-4;
   border-radius: 20px;
   background: var(--color-background-card);
+
+  @include m.sticky-bar-mask($top: -14px, $fade: 20px, $bleed-x: 16px);
 
   &__hint {
     display: inline-flex;
@@ -1598,6 +1600,10 @@
 
   .bento-toolbar {
     top: calc(var(--navbar-height) + 6px);
+
+    &::before {
+      top: -10px;
+    }
   }
 }
 

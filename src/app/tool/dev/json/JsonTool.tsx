@@ -131,8 +131,9 @@ export default function JsonTool() {
             输入
           </label>
           <span className="devtool-bar__spacer" />
-          <span className="devtool-status">
-            {input.length} 字符 · {sizeLabel(inputBytes)}
+          <span className="devtool-status meta-row numeric">
+            <span>{input.length} 字符</span>
+            <span>{sizeLabel(inputBytes)}</span>
           </span>
         </div>
         <textarea

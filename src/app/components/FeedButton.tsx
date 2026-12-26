@@ -15,6 +15,7 @@ import { useRouter } from 'next/navigation';
 import { ChevronLeft } from 'lucide-react';
 import type { BlogVisibility } from '@/lib/blog-visibility';
 import { decideBackTarget } from '@/lib/navigation-back';
+import { beginNavigation } from './navigation-progress';
 import BlogReactions from './BlogReactions';
 import BlogManageMenu from './BlogManageMenu';
 import { BlogLikersDialog, BlogFeedersDialog } from './BlogAudienceDialogs';
@@ -130,6 +131,7 @@ export default function FeedButton({
   // 判据与「为什么不用 document.referrer」见 src/lib/navigation-back.ts。
   function handleBack() {
     const target = decideBackTarget({ historyLength: window.history.length, isCore });
+    beginNavigation('route');
     if (target.kind === 'history-back') window.history.back();
     else router.push(target.href);
   }

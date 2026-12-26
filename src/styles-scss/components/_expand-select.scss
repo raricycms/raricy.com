@@ -55,6 +55,7 @@
     line-height: 1.5;
     text-align: left;
     cursor: pointer;
+    transition: color v.$feedback-duration v.$feedback-easing;
 
     &:focus { box-shadow: none; }
 
@@ -74,7 +75,8 @@
     width: 16px;
     height: 16px;
     color: var(--color-text-secondary);
-    transition: transform v.$motion-duration v.$motion-easing;
+    transition: transform v.$motion-duration v.$motion-easing,
+                color v.$feedback-duration v.$feedback-easing;
   }
 
   // 面板在外壳内部按内容高度伸展（节奏与博客栏目共用 expand-panel）。
@@ -150,15 +152,22 @@
     }
   }
 
-  // 悬停（仅桌面指针）与聚焦光晕均挂在外壳上：不换触发钮底色、不被外壳裁剪；
-  // 展开态不再叠这一圈，与 BlogCategorySelect 交互 100% 拉齐。
+  // 收起态悬停（仅桌面指针）：零阴影，切标准不透明品牌淡蓝底 + 品牌蓝字/箭头，避免 L2 灰底叠淡蓝影发糊；
+  // 仅键盘聚焦（:focus-visible）才在外壳亮 --shadow-focus-brand，与 BlogCategorySelect / 顶栏菜单拉齐。
   @media (hover: hover) and (pointer: fine) {
-    &:not(.is-open):not(.is-disabled):hover .expand-select__shell {
-      box-shadow: var(--shadow-focus-brand);
+    &:not(.is-open):not(.is-disabled):hover {
+      .expand-select__shell {
+        @include m.expand-shell-hover;
+      }
+
+      .expand-select__toggle,
+      .expand-select__chevron {
+        color: var(--color-brand-primary);
+      }
     }
   }
 
-  &:not(.is-open):focus-within .expand-select__shell {
+  &:not(.is-open):not(.is-disabled):has(.expand-select__toggle:focus-visible) .expand-select__shell {
     box-shadow: var(--shadow-focus-brand);
   }
 

@@ -25,9 +25,10 @@ describe('文章时间展示', () => {
     for (const updated of [PUBLISHED, '2026-09-30T12:00:00.000Z', null]) {
       const root = render(PUBLISHED, updated);
       expect(root.querySelectorAll('time')).toHaveLength(1);
-      expect(root.textContent).toBe('10月1日');
+      expect(root.textContent).toBe('10月1日发布');
+      expect(root.querySelector('.blog-timestamps__item--secondary')).toBeNull();
       expect(root.querySelector('time')?.getAttribute('aria-label')).toContain('发布于2026-10-01');
-      expect(root.textContent).not.toContain('更新于');
+      expect(root.textContent).not.toContain('编辑');
     }
   });
 
@@ -73,38 +74,46 @@ describe('文章时间展示', () => {
     }
   });
 
-  it('跨日编辑的列表只保留与排序对应的日期，完整发布和更新时间都在提示里', () => {
+  it('跨日编辑的列表与详情常态统一：默认排序露发布+编辑胶囊，按更新排序露编辑时间', () => {
     const published = render(PUBLISHED, UPDATED);
-    expect(published.textContent).toBe('10月1日');
+    expect(published.textContent).toBe('10月1日发布已编辑');
     expect(published.querySelectorAll('time')).toHaveLength(1);
+    expect(published.querySelector('.blog-timestamps__item--secondary')?.textContent).toBe('已编辑');
     const root = render(PUBLISHED, UPDATED, false, 'updated');
     const times = root.querySelectorAll('time');
     expect(times).toHaveLength(1);
-    expect(root.textContent).toBe('10月2日');
+    expect(root.textContent).toBe('10月2日编辑');
+    expect(root.querySelector('.blog-timestamps__item--secondary')).toBeNull();
     expect(times[0].title).toContain('发布时间：2026-10-01 23:58:00');
     expect(times[0].title).toContain('更新时间：2026-10-02 00:03:00');
     expect(times[0].dateTime).toBe('2026-10-02T00:03:00.000+08:00');
     expect(times[0].getAttribute('aria-label')).toContain('更新于2026-10-02');
   });
 
-  it('同日按更新排序时只显示更新日期；尚未编辑的文章仍标明发布', () => {
+  it('同日按更新排序时只显示更新短语；尚未编辑的文章仍标明发布', () => {
     const root = render(PUBLISHED, '2026-10-01T23:59:00.000Z');
     expect(root.querySelector('time')?.title).toContain('2026-10-01 23:58:00');
+    expect(root.textContent).toBe('10月1日发布已编辑');
     const sorted = render(PUBLISHED, '2026-10-01T23:59:00.000Z', false, 'updated');
     expect(sorted.querySelectorAll('time')).toHaveLength(1);
-    expect(sorted.textContent).toBe('10月1日');
+    expect(sorted.textContent).toBe('10月1日编辑');
     expect(sorted.querySelector('time')?.title).toContain('2026-10-01 23:59:00');
     expect(render(PUBLISHED, PUBLISHED, false, 'updated').querySelector('time')?.getAttribute('aria-label')).toContain('发布于2026-10-01');
   });
 
   it('跨年日期带年份，今年以北京时间判定而非真实 UTC 年份', () => {
+    // 真实 UTC 2026-12-31T16:05:00Z = 北京时间 2027-01-01 00:05:00
     vi.setSystemTime(new Date('2026-12-31T16:05:00.000Z'));
-    expect(render(PUBLISHED, null).textContent).toBe('2026年10月1日');
-    expect(render('2027-01-01T00:03:00.000Z', null).textContent).toBe('1月1日');
+    expect(render(PUBLISHED, null).textContent).toBe('2026年10月1日发布');
+    expect(render('2027-01-01T00:03:00.000Z', null).textContent).toBe('2分钟前发布');
+    // 推进到北京时间 2027-01-20，今年日期省年份、去年日期保留年份
+    vi.setSystemTime(new Date('2027-01-20T04:00:00.000Z'));
+    expect(render('2027-01-01T00:03:00.000Z', null).textContent).toBe('1月1日发布');
+    expect(render(PUBLISHED, null).textContent).toBe('2026年10月1日发布');
   });
 
   it('历史缺少发布时间仍可显示更新时间；全空或非法时间不留空壳', () => {
-    expect(render(null, UPDATED).textContent).toBe('10月2日');
+    expect(render(null, UPDATED).textContent).toBe('10月2日编辑');
     expect(render(null, UPDATED).querySelector('time')?.getAttribute('aria-label')).toContain('更新于2026-10-02');
     expect(render(null, null).innerHTML).toBe('');
     expect(render('invalid', 'invalid').innerHTML).toBe('');

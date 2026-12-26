@@ -183,7 +183,8 @@ export function VoteWidget({
               <div className="vote-embed-option-content">
                 <span className="vote-embed-option-label">{option.label}</span>
                 <span className="vote-embed-option-stats">
-                  {option.count} 票 · {option.percentage}%
+                  <span>{option.count} 票</span>
+                  <span className="vote-embed-option-pct">{option.percentage}%</span>
                 </span>
               </div>
             </div>

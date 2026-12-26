@@ -2,6 +2,7 @@ import { requireOwner } from '@/lib/guard';
 import { getTotalAudioBytes, listAllAudio } from '@/lib/audio-service';
 import { ymdhms } from '@/lib/format';
 import AudioAdminTable, { type AdminAudioRow } from '@/app/components/AudioAdminTable';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import SitePager from '@/app/components/SitePager';
 
 export const dynamic = 'force-dynamic';
@@ -77,17 +78,19 @@ export default async function AudioAdminPage({
         </form>
       </div>
 
-      {rows.length > 0 ? (
-        <AudioAdminTable items={rows} />
-      ) : (
-        <div className="image-hosting-grid__empty">
-          <p>{search ? '没有匹配的音频' : '还没有任何上传'}</p>
-        </div>
-      )}
+      <InlinePendingRegion label="加载音频列表…">
+        {rows.length > 0 ? (
+          <AudioAdminTable items={rows} />
+        ) : (
+          <div className="image-hosting-grid__empty">
+            <p>{search ? '没有匹配的音频' : '还没有任何上传'}</p>
+          </div>
+        )}
 
-      {/* 与 /image/admin 同款分页（也同 /blog、/notifications）：窗口页码 + 站内箭头 +
-          跳页胶囊。这里原先把**全部页码**平铺，音频一多就挤满整行。 */}
-      <SitePager page={data.page} pages={data.pages} href={pageHref} />
+        {/* 与 /image/admin 同款分页（也同 /blog、/notifications）：窗口页码 + 站内箭头 +
+            跳页胶囊。这里原先把**全部页码**平铺，音频一多就挤满整行。 */}
+        <SitePager page={data.page} pages={data.pages} href={pageHref} />
+      </InlinePendingRegion>
     </div>
   );
 }

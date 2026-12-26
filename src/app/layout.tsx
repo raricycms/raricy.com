@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next';
+import { Suspense } from 'react';
 import Script from 'next/script';
 // 全站样式：SCSS 入口，由 Next 自己编译（sassOptions 见 next.config.mjs）。
 // 改 SCSS 直接生效，dev 下走 HMR，不需要任何手工编译步骤。
@@ -14,6 +15,8 @@ import Scrollbars from './components/Scrollbars';
 import SmoothWheelScroll from './components/SmoothWheelScroll';
 import FrameBuster from './components/FrameBuster';
 import ConfirmDialogHost from './components/ConfirmDialogHost';
+import RouteProgress from './components/RouteProgress';
+import PageStage from './components/PageStage';
 import { getCurrentUser, isCoreUser } from '@/lib/auth';
 import { frameUrlFor } from '@/lib/frame-service';
 import { siteBaseUrl } from '@/lib/site-url';
@@ -88,6 +91,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <script dangerouslySetInnerHTML={{ __html: noFlashScript }} />
       </head>
       <body>
+        <Suspense fallback={null}>
+          <RouteProgress />
+        </Suspense>
         <Navbar user={user} frameUrl={frameUrlFor(user)} />
         {/* 移动端展开顶栏时的暗色蒙版。必须挂在 header 的**紧邻兄弟**上：放进 header
             内部的话，fixed 子元素再低的 z-index 也画在 header 背景之上，会把整条顶栏
@@ -99,7 +105,9 @@ export default async function RootLayout({ children }: { children: React.ReactNo
         <SiteScrollbar />
         <Scrollbars />
         <SmoothWheelScroll />
-        <main>{children}</main>
+        <main>
+          <PageStage>{children}</PageStage>
+        </main>
         {/* /chat 是满屏工作台，不渲染页脚（见 FooterGate） */}
         <FooterGate>
           <Footer />

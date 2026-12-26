@@ -47,8 +47,14 @@ html.home-nav-glass .site-navbar:not(.open) {
   backdrop-filter: blur(14px);
   box-shadow: none;
 
-  .site-user-dropdown:not(:hover):not(:focus-within):not(.open) .site-user-dropdown-shell {
+  .site-user-dropdown:not(.open) .site-user-dropdown-shell {
     background: transparent;
+  }
+
+  @media (hover: hover) and (pointer: fine) {
+    .site-user-dropdown:not(.open):hover .site-user-dropdown-shell {
+      background: var(--color-brand-secondary);
+    }
   }
 }
 
@@ -256,10 +262,27 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
                 background-color v.$feedback-duration v.$feedback-easing;
   }
 
-  &:hover &-shell,
-  &:focus-within &-shell,
+  // 标准同壳下拉交互：收起态悬停（仅桌面指针）零阴影，切品牌淡蓝底 + 品牌蓝字/箭头；
+  // 仅键盘聚焦（:focus-visible）亮聚焦光晕；展开态切 L1 卡片底 + 浮层抬起光。
+  @media (hover: hover) and (pointer: fine) {
+    &:not(.open):hover {
+      .site-user-dropdown-shell {
+        @include m.expand-shell-hover;
+      }
+
+      .site-user-dropdown-toggle,
+      .site-user-dropdown-chevron {
+        color: var(--color-brand-primary);
+      }
+    }
+  }
+
+  &:not(.open):has(.site-user-dropdown-toggle:focus-visible) &-shell {
+    box-shadow: var(--shadow-focus-brand);
+  }
+
   &.open &-shell {
-    box-shadow: var(--shadow-card-brand);
+    @include m.expand-shell-open;
   }
 
   &-toggle {
@@ -278,11 +301,21 @@ html[data-theme='dark'].home-nav-glass .site-navbar:not(.open) {
     font-size: 1rem;
     cursor: pointer;
     white-space: nowrap;
+    transition: color v.$feedback-duration v.$feedback-easing;
+
+    &:focus {
+      outline: none;
+    }
 
     &:focus-visible {
       outline: 2px solid var(--color-brand-primary);
       outline-offset: -2px;
     }
+  }
+
+  // 收起态键盘聚焦由外壳亮 --shadow-focus-brand，不叠加第二圈轮廓。
+  &:not(.open) &-toggle:focus-visible {
+    outline: none;
   }
 
   &-chevron {

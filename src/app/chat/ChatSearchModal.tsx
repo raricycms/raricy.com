@@ -9,6 +9,8 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useRef, useState } from 'react';
+import RaricyLoader from '@/app/components/RaricyLoader';
+import { useExitTransition } from '@/app/components/useExitTransition';
 import { Search } from 'lucide-react';
 import type { ChatMessageDTO } from '@/lib/chat-shared';
 import { fmtTime } from './ChatMessageItem';
@@ -115,13 +117,23 @@ export default function ChatSearchModal({
     }
   }
 
+  const { leaving, requestClose } = useExitTransition(onClose);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [requestClose]);
+
   return (
-    <div className="modal-overlay show" onClick={onClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div className="modal-dialog chat-new-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
           <div className="modal-header">
             <h3 className="modal-title">搜索「{channelTitle}」</h3>
-            <button type="button" className="chat-modal-close" onClick={onClose} aria-label="关闭">
+            <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">
               ×
             </button>
           </div>
@@ -136,7 +148,7 @@ export default function ChatSearchModal({
             />
             <div className="chat-new-list">
               {loading ? (
-                <div className="chat-new-empty">搜索中…</div>
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="搜索消息…" />
               ) : !query.trim() ? (
                 <div className="chat-new-empty">输入关键词开始搜索</div>
               ) : hits.length === 0 ? (

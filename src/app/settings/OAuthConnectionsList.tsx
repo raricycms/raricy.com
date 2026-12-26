@@ -90,7 +90,7 @@ export default function OAuthConnectionsList({ onAlert }: Props) {
     );
   }
   if (conns === null) {
-    return <RaricyLoader size={36} variant="block" />;
+    return <RaricyLoader size={36} variant="compact" />;
   }
   if (conns.length === 0) {
     return (
@@ -120,11 +120,11 @@ export default function OAuthConnectionsList({ onAlert }: Props) {
                 c.applicationName
               )}
             </div>
-            <div className="oauth-conn-row__meta">
-              {c.applicationDisabled && <>应用已停用　·　</>}
-              授权于 <span className="numeric">{fmt(c.firstAuthorizedAt)}</span>
-              {c.tokenCount > 1 && <>　·　<span className="numeric">{c.tokenCount}</span> 次授权</>}
-              　·　到期 <span className="numeric">{fmt(c.expiresAt)}</span>
+            <div className="oauth-conn-row__meta meta-row">
+              {c.applicationDisabled && <span className="meta-pill">应用已停用</span>}
+              <span>授权于 <span className="numeric">{fmt(c.firstAuthorizedAt)}</span></span>
+              {c.tokenCount > 1 && <span><span className="numeric">{c.tokenCount}</span> 次授权</span>}
+              <span>到期 <span className="numeric">{fmt(c.expiresAt)}</span></span>
             </div>
             <div className="oauth-conn-row__scopes">
               {c.scopes.map((s) => (

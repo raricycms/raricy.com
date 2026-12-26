@@ -8,6 +8,7 @@ import ObjId from '@/app/components/ObjId';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AdminEmpty from '@/app/components/AdminEmpty';
 import AdminPager from '@/app/components/AdminPager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import ExpandSelect, { type ExpandSelectGroup } from '@/app/components/ExpandSelect';
 import {
   WEB_AUDIT_ACTIONS,
@@ -164,11 +165,11 @@ export default async function AdminLogsPage({
         eyebrow={
           <>
             <ScrollText aria-hidden="true" />
-            系统 · 审计
+            系统审计
           </>
         }
         title="日志检索"
-        subtitle="全部管理动作（含内部日志）· 不设时间窗 · 管理员可见"
+        subtitle="全部管理动作（含内部日志），不设时间窗，仅管理员可见"
       />
 
       <div className="admin-container">
@@ -287,6 +288,7 @@ export default async function AdminLogsPage({
           </div>
         </form>
 
+        <InlinePendingRegion label="加载日志列表…">
         {result.items.length === 0 ? (
           <AdminEmpty
             icon={ScrollText}
@@ -388,6 +390,7 @@ export default async function AdminLogsPage({
         )}
 
         <AdminPager page={result.page} pages={result.pages} href={qs} />
+        </InlinePendingRegion>
       </div>
     </>
   );

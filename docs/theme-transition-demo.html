@@ -1,0 +1,1331 @@
+<!DOCTYPE html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Apple 同心反相深浅模式切换 Demo — Raricy 聪明山</title>
+  <style>
+    :root {
+      --font-body: 'Kumbh Sans', 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei UI', 'Microsoft YaHei', 'Noto Sans SC', 'Segoe UI', sans-serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+      --color-background-page: #F8FAFC;
+      --color-background-card: #FFFFFF;
+      --color-background-content: #F3F5F8;
+      --color-text-primary: #0F172A;
+      --color-text-secondary: #64748B;
+      --color-border: #E2E8F0;
+
+      --color-brand-primary: #2563EB;
+      --color-brand-secondary: rgba(37, 99, 235, 0.10);
+      --color-success-primary: #10B981;
+      --color-success-secondary: rgba(16, 185, 129, 0.10);
+      --color-accent-amber: #F59E0B;
+      --color-accent-amber-soft: rgba(245, 158, 11, 0.12);
+
+      --shadow-card-brand: 0 12px 28px rgba(37, 99, 235, 0.14);
+      --shadow-focus-brand: 0 0 0 3px rgba(37, 99, 235, 0.18);
+      --shadow-glow-brand: 0 0 12px rgba(37, 99, 235, 0.45);
+
+      --motion-duration: 720ms;
+      --motion-easing: cubic-bezier(0.16, 1, 0.3, 1);
+      --feedback-duration: 240ms;
+      --feedback-easing: ease-out;
+
+      --vt-mask: none;
+    }
+
+    html[data-theme="dark"] {
+      --color-background-page: #131517;
+      --color-background-card: #181A1D;
+      --color-background-content: #1E2227;
+      --color-text-primary: #F1F5F9;
+      --color-text-secondary: #94A3B8;
+      --color-border: #334155;
+
+      --color-brand-primary: #23A5FF;
+      --color-brand-secondary: rgba(35, 165, 255, 0.10);
+      --color-success-primary: #10B981;
+      --color-success-secondary: rgba(16, 185, 129, 0.12);
+      --color-accent-amber: #FBBF24;
+      --color-accent-amber-soft: rgba(251, 191, 36, 0.16);
+
+      --shadow-card-brand: 0 12px 28px rgba(35, 165, 255, 0.16);
+      --shadow-focus-brand: 0 0 0 3px rgba(35, 165, 255, 0.24);
+      --shadow-glow-brand: 0 0 12px rgba(35, 165, 255, 0.55);
+    }
+
+    html.theme-instant-swap,
+    html.theme-instant-swap *,
+    html.theme-instant-swap *::before,
+    html.theme-instant-swap *::after {
+      transition: none !important;
+    }
+
+    html.vt-active {
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html.vt-active.vt-pointer,
+    html.vt-active.vt-pointer body {
+      cursor: pointer !important;
+    }
+
+    /* ── View Transitions：全屏多波大雾化 + 顶栏主题钮独立顶层活态渲染 ── */
+    ::view-transition,
+    ::view-transition-group(*),
+    ::view-transition-image-pair(*),
+    ::view-transition-old(*),
+    ::view-transition-new(*) {
+      pointer-events: none;
+    }
+
+    ::view-transition-group(root),
+    ::view-transition-old(root),
+    ::view-transition-new(root) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    ::view-transition-old(root) {
+      z-index: 1;
+    }
+
+    ::view-transition-new(root) {
+      z-index: 9999;
+      -webkit-mask-image: var(--vt-mask);
+      mask-image: var(--vt-mask);
+      -webkit-mask-repeat: no-repeat;
+      mask-repeat: no-repeat;
+      -webkit-mask-size: 100% 100%;
+      mask-size: 100% 100%;
+    }
+
+    .theme-btn {
+      view-transition-name: theme-toggle;
+    }
+
+    ::view-transition-group(theme-toggle) {
+      z-index: 10000;
+      animation: none;
+    }
+
+    ::view-transition-old(theme-toggle) {
+      display: none;
+    }
+
+    ::view-transition-new(theme-toggle) {
+      animation: none;
+      mix-blend-mode: normal;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      height: 100%;
+    }
+
+    body {
+      min-height: 100%;
+      font-family: var(--font-body);
+      background: var(--color-background-page);
+      color: var(--color-text-primary);
+      line-height: 1.6;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    /* 模拟顶栏 */
+    .navbar {
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      height: 62px;
+      background: var(--color-background-card);
+      box-shadow: var(--shadow-card-brand);
+      display: flex;
+      align-items: center;
+      padding: 0 24px;
+    }
+
+    .navbar__inner {
+      width: 100%;
+      max-width: 960px;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    .navbar__brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 700;
+      font-size: 1.05rem;
+      color: var(--color-text-primary);
+    }
+
+    .navbar__logo {
+      width: 26px;
+      height: 26px;
+      display: block;
+    }
+
+    .navbar__nav {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .nav-pill {
+      height: 36px;
+      padding: 0 14px;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 500;
+      color: var(--color-text-secondary);
+      display: inline-flex;
+      align-items: center;
+      cursor: default;
+    }
+
+    .nav-pill.is-active {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+      font-weight: 600;
+    }
+
+    /* 顶栏主题按钮：严格只动色与光，不缩放不位移 */
+    .theme-btn {
+      --tb-idle-color: #64748B;
+      --tb-hover-bg: rgba(37, 99, 235, 0.10);
+      --tb-hover-color: #2563EB;
+      --tb-active-bg: #2563EB;
+      --tb-active-color: #FFFFFF;
+
+      position: relative;
+      width: 40px;
+      height: 40px;
+      border: none;
+      border-radius: 50%;
+      background: transparent;
+      color: var(--tb-idle-color);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        background-color var(--feedback-duration) var(--feedback-easing),
+        color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .theme-btn[data-btn-theme="dark"] {
+      --tb-idle-color: #94A3B8;
+      --tb-hover-bg: rgba(35, 165, 255, 0.10);
+      --tb-hover-color: #23A5FF;
+      --tb-active-bg: #23A5FF;
+      --tb-active-color: #FFFFFF;
+    }
+
+    .theme-btn::after {
+      content: '';
+      position: absolute;
+      inset: -4px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .theme-btn:hover,
+      .theme-btn.is-hovered {
+        background: var(--tb-hover-bg);
+        color: var(--tb-hover-color);
+      }
+    }
+
+    .theme-btn:active,
+    .theme-btn.is-pressed {
+      background: var(--tb-active-bg);
+      color: var(--tb-active-color);
+    }
+
+    .theme-btn:focus-visible {
+      outline: 2px solid var(--tb-hover-color);
+      outline-offset: 2px;
+    }
+
+    .theme-btn__svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    /* 主内容区 */
+    .stage {
+      max-width: 960px;
+      margin: 0 auto;
+      padding: 32px 20px 64px;
+      display: grid;
+      gap: 24px;
+    }
+
+    .card {
+      background: var(--color-background-card);
+      border-radius: 30px;
+      padding: 28px 32px;
+    }
+
+    .card__head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+
+    .card__title {
+      font-size: 1.3rem;
+      font-weight: 600;
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 4px 12px;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 600;
+    }
+
+    .badge--ok {
+      background: var(--color-success-secondary);
+      color: var(--color-success-primary);
+    }
+
+    .badge--warn {
+      background: var(--color-accent-amber-soft);
+      color: var(--color-accent-amber);
+    }
+
+    /* 单一放大检视条 */
+    .loupe-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+      padding: 20px 24px;
+      border-radius: 20px;
+      background: var(--color-background-content);
+      margin-bottom: 24px;
+    }
+
+    .loupe-item {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .loupe-circle {
+      border-radius: 50%;
+      background: var(--color-background-card);
+      color: var(--color-text-primary);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex: none;
+    }
+
+    .loupe-circle--lg {
+      width: 84px;
+      height: 84px;
+    }
+
+    .loupe-circle--lg svg {
+      width: 56px;
+      height: 56px;
+      display: block;
+    }
+
+    .loupe-circle--sm {
+      width: 40px;
+      height: 40px;
+    }
+
+    .loupe-circle--sm svg {
+      width: 22px;
+      height: 22px;
+      display: block;
+    }
+
+    .loupe-note {
+      flex: 1 1 260px;
+      font-size: 0.88rem;
+      color: var(--color-text-secondary);
+      line-height: 1.6;
+    }
+
+    .loupe-note strong {
+      color: var(--color-text-primary);
+      font-weight: 600;
+    }
+
+    /* 参数行 + 滑块 */
+    .controls {
+      display: grid;
+      gap: 14px;
+      margin-bottom: 22px;
+    }
+
+    .control-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px 14px;
+    }
+
+    .control-label {
+      width: 84px;
+      flex: none;
+      font-size: 0.85rem;
+      font-weight: 600;
+      color: var(--color-text-secondary);
+    }
+
+    .seg {
+      position: relative;
+      display: inline-flex;
+      flex-wrap: nowrap;
+      gap: 2px;
+      padding: 4px;
+      border-radius: 999px;
+      background: var(--color-background-content);
+      max-width: 100%;
+      overflow-x: auto;
+    }
+
+    .seg__thumb {
+      position: absolute;
+      top: 4px;
+      left: 0;
+      height: calc(100% - 8px);
+      border-radius: 999px;
+      background: var(--color-brand-secondary);
+      pointer-events: none;
+      transition: transform var(--motion-duration) var(--motion-easing),
+                  width var(--motion-duration) var(--motion-easing);
+    }
+
+    .seg__btn {
+      position: relative;
+      z-index: 1;
+      border: none;
+      border-radius: 999px;
+      min-height: 34px;
+      padding: 0 14px;
+      background: transparent;
+      color: var(--color-text-secondary);
+      font-family: inherit;
+      font-size: 0.84rem;
+      font-weight: 500;
+      white-space: nowrap;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      transition: color var(--feedback-duration) var(--feedback-easing);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .seg__btn:not(.is-active):hover {
+        color: var(--color-text-primary);
+      }
+    }
+
+    .seg__btn.is-active {
+      color: var(--color-brand-primary);
+      font-weight: 600;
+    }
+
+    .seg__btn:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
+    }
+
+    /* 操作行按钮：严格只动色与光，不缩放不位移 */
+    .action-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .btn {
+      border: none;
+      border-radius: 999px;
+      min-height: 42px;
+      padding: 0 22px;
+      font-family: inherit;
+      font-size: 0.92rem;
+      font-weight: 600;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+      transition:
+        background-color var(--feedback-duration) var(--feedback-easing),
+        color var(--feedback-duration) var(--feedback-easing),
+        box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+
+    .btn:focus-visible {
+      outline: 2px solid var(--color-brand-primary);
+      outline-offset: 2px;
+    }
+
+    .btn--solid {
+      background: var(--color-brand-primary);
+      color: #ffffff;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn--solid:hover,
+      .btn--solid.is-hovered {
+        box-shadow: var(--shadow-glow-brand);
+      }
+    }
+
+    .btn--solid:active,
+    .btn--solid.is-pressed {
+      box-shadow: var(--shadow-focus-brand);
+    }
+
+    .btn--soft {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .btn--soft:hover,
+      .btn--soft.is-hovered {
+        background: var(--color-brand-primary);
+        color: #ffffff;
+      }
+    }
+
+    .btn--soft:active,
+    .btn--soft.is-pressed {
+      background: var(--color-brand-primary);
+      color: #ffffff;
+      box-shadow: var(--shadow-glow-brand);
+    }
+
+    .status-meta {
+      margin-left: auto;
+      font-family: var(--font-mono);
+      font-size: 0.78rem;
+      color: var(--color-text-secondary);
+    }
+
+    /* 示意卡片 */
+    .preview-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 20px;
+    }
+
+    .article-card {
+      background: var(--color-background-card);
+      border-radius: 30px;
+      padding: 24px 26px;
+      transition: box-shadow var(--feedback-duration) var(--feedback-easing);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      .article-card:hover {
+        box-shadow: var(--shadow-card-brand);
+      }
+    }
+
+    .article-card__meta {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-bottom: 10px;
+      font-size: 0.8rem;
+      color: var(--color-text-secondary);
+    }
+
+    .tag {
+      padding: 3px 10px;
+      border-radius: 999px;
+      font-size: 0.75rem;
+      font-weight: 500;
+      background: var(--color-background-content);
+      color: var(--color-text-secondary);
+    }
+
+    .tag--blue {
+      background: var(--color-brand-secondary);
+      color: var(--color-brand-primary);
+    }
+
+    .article-card h3 {
+      font-size: 1.08rem;
+      font-weight: 600;
+      margin-bottom: 8px;
+    }
+
+    .article-card p {
+      font-size: 0.9rem;
+      color: var(--color-text-secondary);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .seg__thumb,
+      .theme-btn,
+      .btn {
+        transition: none;
+      }
+    }
+
+    @media (max-width: 768px) {
+      .navbar__nav {
+        display: none;
+      }
+      .card, .article-card {
+        border-radius: 20px;
+        padding: 20px;
+      }
+      .preview-grid {
+        grid-template-columns: 1fr;
+      }
+      .control-label {
+        width: 100%;
+      }
+      .status-meta {
+        margin-left: 0;
+        width: 100%;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="navbar">
+    <div class="navbar__inner">
+      <div class="navbar__brand">
+        <svg class="navbar__logo" viewBox="0 0 100 100" aria-hidden="true">
+          <circle cx="33" cy="37" r="24" fill="#61BCFC" />
+          <circle cx="71" cy="30" r="14" fill="#F9787B" />
+          <rect x="20" y="67" width="22" height="22" rx="4" transform="rotate(-12 31 78)" fill="#35CDBD" />
+          <polygon points="73,53 91,83 56,84" fill="#FDD970" />
+        </svg>
+        <span>聪明山 · 深浅模式切换终版</span>
+      </div>
+      <nav class="navbar__nav" aria-label="示意导航">
+        <span class="nav-pill is-active">博客</span>
+        <span class="nav-pill">工具箱</span>
+        <span class="nav-pill">讨论</span>
+      </nav>
+      <button class="theme-btn" id="navThemeBtn" data-btn-theme="light" type="button" title="点击切换深浅色（支持连点放波）" aria-label="切换深浅色">
+        <svg class="theme-btn__svg" id="navThemeSvg" viewBox="0 0 24 24"></svg>
+      </button>
+    </div>
+  </header>
+
+  <main class="stage">
+    <section class="card">
+      <div class="card__head">
+        <h1 class="card__title">无缝 Apple 同心反向旋流 × 全屏大雾波</h1>
+        <span class="badge badge--ok" id="supportBadge">检测中…</span>
+      </div>
+
+      <div class="loupe-bar">
+        <div class="loupe-item">
+          <span class="loupe-circle loupe-circle--lg" id="loupeLg" title="56px 放大检视">
+            <svg viewBox="0 0 24 24" data-sync-icon></svg>
+          </span>
+          <span class="loupe-circle loupe-circle--sm" title="22px 顶栏真实尺寸">
+            <svg viewBox="0 0 24 24" data-sync-icon></svg>
+          </span>
+        </div>
+        <div class="loupe-note">
+          <strong>零缝隙矢量修复</strong>：外半环外径直接埋入外圆环描边中线（<code>r=9.45</code>），内外半圆圆弧交界做 <code>0.20</code> 矢量微叠（<code>4.78 / 4.98</code>），静止与旋转交叠全程无抗锯齿白缝。仅保留<strong>动画 1（内外反向旋流）</strong>并与全屏雾波同帧起落。
+        </div>
+      </div>
+
+      <div class="controls">
+        <div class="control-row">
+          <span class="control-label">波速节奏</span>
+          <div class="seg" data-group="curve">
+            <span class="seg__thumb" aria-hidden="true"></span>
+            <button class="seg__btn" type="button" data-value="calm">从容 · 950ms</button>
+            <button class="seg__btn is-active" type="button" data-value="lush">舒展 · 1250ms</button>
+            <button class="seg__btn" type="button" data-value="velvet">慢漾 · 1600ms</button>
+            <button class="seg__btn" type="button" data-value="instant">瞬切</button>
+          </div>
+        </div>
+
+        <div class="control-row">
+          <span class="control-label">雾带宽度</span>
+          <div class="seg" data-group="feather">
+            <span class="seg__thumb" aria-hidden="true"></span>
+            <button class="seg__btn" type="button" data-value="soft">柔光 · 260px</button>
+            <button class="seg__btn is-active" type="button" data-value="mist">大雾化 · 440px</button>
+            <button class="seg__btn" type="button" data-value="cloud">厚云雾 · 640px</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="action-row">
+        <button class="btn btn--solid" id="cardThemeBtn" type="button">由此按钮连点放波</button>
+        <button class="btn btn--soft" id="iconOnlyBtn" type="button">仅单独预览图标</button>
+        <span class="status-meta" id="statusMeta">浅色 · 等待触发</span>
+      </div>
+    </section>
+
+    <section class="preview-grid" aria-label="页面材质示意">
+      <article class="article-card">
+        <div class="article-card__meta">
+          <span class="tag tag--blue">无抗锯齿缝</span>
+          <span class="tag">纯 currentColor</span>
+        </div>
+        <h3>为什么彻底没有细缝了？</h3>
+        <p>外层 C 形弧的外半径与外圆环中心线重合（吃进半个描边厚度），内层 D 形半圆与外弧内径保持 0.20 矢量微叠，不论在 22px 顶栏还是 56px 放大镜下都浑然一体。</p>
+      </article>
+
+      <article class="article-card">
+        <div class="article-card__meta">
+          <span class="tag tag--blue">完整规范对齐</span>
+          <span class="tag">零缩放 · 同频 · 可连点</span>
+        </div>
+        <h3>交互细节全部收口</h3>
+        <p>按钮严格只动色与光、不缩放不位移；多波同心追击、手型光标锁定、防连点误选文本、退场 0 跳闪全部验证就位。</p>
+      </article>
+    </section>
+  </main>
+
+  <script>
+    const html = document.documentElement;
+    const navBtn = document.getElementById('navThemeBtn');
+    const navThemeSvg = document.getElementById('navThemeSvg');
+    const cardBtn = document.getElementById('cardThemeBtn');
+    const iconOnlyBtn = document.getElementById('iconOnlyBtn');
+    const supportBadge = document.getElementById('supportBadge');
+    const statusMeta = document.getElementById('statusMeta');
+
+    const state = {
+      curve: 'lush',
+      feather: 'mist',
+    };
+
+    const CURVES = {
+      calm:    { duration: 950,  p1x: 0.42, p1y: 0, p2x: 0.36, p2y: 1 },
+      lush:    { duration: 1250, p1x: 0.42, p1y: 0, p2x: 0.35, p2y: 1 },
+      velvet:  { duration: 1600, p1x: 0.44, p1y: 0, p2x: 0.34, p2y: 1 },
+      instant: { duration: 0,    p1x: 0,    p1y: 0, p2x: 1,    p2y: 1 },
+    };
+
+    const FEATHERS = {
+      soft:  260,
+      mist:  440,
+      cloud: 640,
+    };
+
+    /* ── 无缝 Apple 双层同心反相黑白圆（仅动画 1：内外反向旋流） ──
+       - 外圆环：r = 9.45, stroke-width = 1.7（覆盖径向区间 [8.60, 10.30]）
+       - 外半环 C-arc：外径直接埋到 r = 9.45（吃进外环描边中线，零外缝！），内径 r = 4.78
+       - 内小半圆 D-semicircle：半径 r = 4.98（与外半环内径 4.78 形成 0.20 微叠，旋流交叠零内缝！）
+    */
+    const OUTER_RING_R = 9.45;
+    const R_OUT = 9.45;
+    const R_IN_C = 4.78;
+    const R_IN_D = 4.98;
+
+    const OUTER_C_PATH =
+      `M 12 ${(12 - R_OUT).toFixed(2)} ` +
+      `A ${R_OUT} ${R_OUT} 0 0 0 12 ${(12 + R_OUT).toFixed(2)} ` +
+      `L 12 ${(12 + R_IN_C).toFixed(2)} ` +
+      `A ${R_IN_C} ${R_IN_C} 0 0 1 12 ${(12 - R_IN_C).toFixed(2)} Z`;
+
+    const INNER_D_PATH =
+      `M 12 ${(12 - R_IN_D).toFixed(2)} ` +
+      `A ${R_IN_D} ${R_IN_D} 0 0 1 12 ${(12 + R_IN_D).toFixed(2)} Z`;
+
+    const ICON_MARKUP = `
+      <g class="ap-outer" transform="rotate(0 12 12)">
+        <path d="${OUTER_C_PATH}" fill="currentColor" />
+      </g>
+      <g class="ap-inner" transform="rotate(0 12 12)">
+        <path d="${INNER_D_PATH}" fill="currentColor" />
+      </g>
+      <circle cx="12" cy="12" r="${OUTER_RING_R}" fill="none" stroke="currentColor" stroke-width="1.7" />
+    `;
+
+    const allIconSvgs = [navThemeSvg, ...document.querySelectorAll('svg[data-sync-icon]')];
+    allIconSvgs.forEach((svg) => {
+      svg.innerHTML = ICON_MARKUP;
+    });
+
+    function solveCubicBezier(x, x1, y1, x2, y2) {
+      if (x <= 0) return 0;
+      if (x >= 1) return 1;
+      let t = x;
+      for (let i = 0; i < 6; i++) {
+        const mt = 1 - t;
+        const cx = 3 * mt * mt * t * x1 + 3 * mt * t * t * x2 + t * t * t;
+        const dx = 3 * mt * mt * x1 + 6 * mt * t * (x2 - x1) + 3 * t * t * (1 - x2);
+        if (Math.abs(dx) < 1e-6) break;
+        t = Math.max(0, Math.min(1, t - (cx - x) / dx));
+      }
+      const mt = 1 - t;
+      return 3 * mt * mt * t * y1 + 3 * mt * t * t * y2 + t * t * t;
+    }
+
+    /* ── 动画 1 时间轴（与页面大雾波 100% 同频） ── */
+    const iconState = {
+      baseTurns: 0,
+      pulses: [],
+      standaloneRaf: 0,
+    };
+
+    function renderAllIcons(now = performance.now()) {
+      let angle = iconState.baseTurns * 180;
+      const remaining = [];
+
+      for (let i = 0; i < iconState.pulses.length; i++) {
+        const w = iconState.pulses[i];
+        const rawT = w.duration <= 0 ? 1 : (now - w.start) / w.duration;
+        if (rawT >= 1) {
+          iconState.baseTurns += 1;
+          angle += 180;
+          continue;
+        }
+        remaining.push(w);
+        const p = solveCubicBezier(Math.max(0, rawT), w.p1x, w.p1y, w.p2x, w.p2y);
+        angle += 180 * p;
+      }
+      iconState.pulses = remaining;
+
+      const outerTf = `rotate(${angle.toFixed(2)} 12 12)`;
+      const innerTf = `rotate(${(-angle).toFixed(2)} 12 12)`;
+      for (const svg of allIconSvgs) {
+        svg.querySelector('.ap-outer')?.setAttribute('transform', outerTf);
+        svg.querySelector('.ap-inner')?.setAttribute('transform', innerTf);
+      }
+      return remaining.length > 0;
+    }
+
+    function pushIconPulse(waveSpec, runStandalone = false) {
+      if (reducedMotionMQ.matches || waveSpec.duration <= 0) {
+        iconState.pulses = [];
+        iconState.baseTurns += 1;
+        renderAllIcons();
+        return null;
+      }
+      const pulse = {
+        start: waveSpec.start,
+        duration: waveSpec.duration,
+        p1x: waveSpec.p1x,
+        p1y: waveSpec.p1y,
+        p2x: waveSpec.p2x,
+        p2y: waveSpec.p2y,
+      };
+      iconState.pulses.push(pulse);
+
+      if (runStandalone && !activeTransition) {
+        const loop = (now) => {
+          if (activeTransition) {
+            iconState.standaloneRaf = 0;
+            return;
+          }
+          if (renderAllIcons(now)) {
+            iconState.standaloneRaf = requestAnimationFrame(loop);
+          } else {
+            iconState.standaloneRaf = 0;
+          }
+        };
+        if (!iconState.standaloneRaf) {
+          iconState.standaloneRaf = requestAnimationFrame(loop);
+        }
+      }
+      return pulse;
+    }
+
+    function flushIcon() {
+      if (iconState.pulses.length > 0) {
+        iconState.baseTurns += iconState.pulses.length;
+        iconState.pulses = [];
+      }
+      renderAllIcons();
+    }
+
+    /* ── 多波大雾化 View Transitions 引擎 ── */
+    function evalWave(r, innerR, outerR) {
+      if (r <= innerR) return 1;
+      if (r >= outerR) return 0;
+      const u = (r - innerR) / (outerR - innerR);
+      return Math.pow(1 - u, 1.85);
+    }
+
+    function buildMultiWaveGradient(ox, oy, maxR, waves, now) {
+      const radiiSet = [0, maxR];
+      const waveBounds = [];
+      let allDone = true;
+
+      for (let i = 0; i < waves.length; i++) {
+        const w = waves[i];
+        const rawT = (now - w.start) / w.duration;
+        if (rawT < 1) allDone = false;
+        const p = rawT >= 1 ? 1 : solveCubicBezier(Math.max(0, rawT), w.p1x, w.p1y, w.p2x, w.p2y);
+        const travel = maxR + 20 + w.feather;
+        const outerR = p * travel;
+        const innerR = outerR - w.feather;
+        waveBounds.push({ innerR, outerR, sign: i % 2 === 0 ? 1 : -1 });
+
+        const lo = Math.max(0, Math.min(maxR, innerR));
+        const hi = Math.max(0, Math.min(maxR, outerR));
+        if (hi > lo + 0.5) {
+          const steps = 8;
+          for (let s = 0; s <= steps; s++) {
+            radiiSet.push(lo + ((hi - lo) * s) / steps);
+          }
+        }
+      }
+
+      radiiSet.sort((a, b) => a - b);
+      const sortedR = [radiiSet[0]];
+      for (let i = 1; i < radiiSet.length; i++) {
+        if (radiiSet[i] - sortedR[sortedR.length - 1] >= 0.5) {
+          sortedR.push(radiiSet[i]);
+        }
+      }
+
+      const stops = [];
+      for (let i = 0; i < sortedR.length; i++) {
+        const r = sortedR[i];
+        let a = 0;
+        for (let k = 0; k < waveBounds.length; k++) {
+          const wb = waveBounds[k];
+          a += wb.sign * evalWave(r, wb.innerR, wb.outerR);
+        }
+        a = Math.max(0, Math.min(1, a));
+        stops.push(`rgba(0,0,0,${a.toFixed(3)}) ${r.toFixed(1)}px`);
+      }
+
+      return {
+        gradient: `radial-gradient(circle at ${ox.toFixed(1)}px ${oy.toFixed(1)}px, ${stops.join(', ')})`,
+        allDone,
+      };
+    }
+
+    let logicalTheme = html.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    let domTheme = logicalTheme;
+
+    let sessionSeq = 0;
+    let activeTransition = null;
+    let holdAnim = null;
+    let rafId = 0;
+    let activeWaves = [];
+    let sessionOrigin = null;
+    let sessionMaxR = 0;
+    let finishing = false;
+
+    const supportsVT = typeof document.startViewTransition === 'function';
+    const reducedMotionMQ = window.matchMedia('(prefers-reduced-motion: reduce)');
+
+    const liveButtons = [
+      { el: navBtn, pad: 4, isThemeTrigger: true },
+      { el: cardBtn, pad: 0, isThemeTrigger: true },
+    ];
+
+    const pointerElements = [
+      navBtn,
+      cardBtn,
+      iconOnlyBtn,
+      ...document.querySelectorAll('.seg__btn'),
+    ];
+
+    function isPointOverInteractive(x, y) {
+      for (const el of pointerElements) {
+        const r = el.getBoundingClientRect();
+        const pad = el === navBtn ? 4 : 0;
+        if (x >= r.left - pad && x <= r.right + pad && y >= r.top - pad && y <= r.bottom + pad) {
+          return true;
+        }
+      }
+      return false;
+    }
+
+    function applyThemeInstant(targetTheme) {
+      if (domTheme !== targetTheme) {
+        html.classList.add('theme-instant-swap');
+        domTheme = targetTheme;
+        html.setAttribute('data-theme', domTheme);
+        void html.offsetWidth;
+        html.classList.remove('theme-instant-swap');
+      }
+    }
+
+    function cleanupSession(seq, syncTarget = logicalTheme) {
+      if (seq !== sessionSeq) return;
+      if (rafId) {
+        cancelAnimationFrame(rafId);
+        rafId = 0;
+      }
+      applyThemeInstant(syncTarget);
+      flushIcon();
+      try {
+        holdAnim?.cancel();
+      } catch {}
+      html.classList.remove('vt-active', 'vt-pointer');
+      activeTransition = null;
+      holdAnim = null;
+      activeWaves = [];
+      sessionOrigin = null;
+      finishing = false;
+      liveButtons.forEach((b) => {
+        b.el.classList.remove('is-hovered', 'is-pressed');
+      });
+    }
+
+    function abortActiveSession() {
+      if (!activeTransition) return;
+      const prevSeq = sessionSeq;
+      const vt = activeTransition;
+      applyThemeInstant(logicalTheme);
+      flushIcon();
+      try {
+        vt.skipTransition();
+      } catch {}
+      cleanupSession(prevSeq, logicalTheme);
+    }
+
+    function startWaveLoop(seq) {
+      const tick = (now) => {
+        if (seq !== sessionSeq || !activeTransition || finishing) return;
+
+        renderAllIcons(now);
+
+        const { gradient, allDone } = buildMultiWaveGradient(
+          sessionOrigin.x,
+          sessionOrigin.y,
+          sessionMaxR,
+          activeWaves,
+          now
+        );
+
+        if (!allDone) {
+          html.style.setProperty('--vt-mask', gradient);
+          rafId = requestAnimationFrame(tick);
+          return;
+        }
+
+        finishing = true;
+        flushIcon();
+        const endOnNew = activeWaves.length % 2 === 1;
+        html.style.setProperty(
+          '--vt-mask',
+          endOnNew ? 'none' : 'linear-gradient(transparent, transparent)'
+        );
+        if (!endOnNew) {
+          applyThemeInstant(logicalTheme);
+        }
+
+        rafId = requestAnimationFrame(() => {
+          if (seq !== sessionSeq) return;
+          rafId = requestAnimationFrame(() => {
+            if (seq !== sessionSeq) return;
+            try {
+              holdAnim?.cancel();
+            } catch {}
+          });
+        });
+      };
+
+      rafId = requestAnimationFrame(tick);
+    }
+
+    function hitLiveButton(x, y) {
+      for (const item of liveButtons) {
+        const rect = item.el.getBoundingClientRect();
+        if (
+          x >= rect.left - item.pad &&
+          x <= rect.right + item.pad &&
+          y >= rect.top - item.pad &&
+          y <= rect.bottom + item.pad
+        ) {
+          return item;
+        }
+      }
+      return null;
+    }
+
+    document.addEventListener(
+      'mousedown',
+      (e) => {
+        if (activeTransition) {
+          if (e.detail >= 2 || hitLiveButton(e.clientX, e.clientY)) {
+            e.preventDefault();
+          }
+          return;
+        }
+        if (e.detail >= 2 && e.target.closest?.('button')) {
+          e.preventDefault();
+        }
+      },
+      true
+    );
+
+    document.addEventListener(
+      'pointermove',
+      (e) => {
+        if (!activeTransition) return;
+        const hit = hitLiveButton(e.clientX, e.clientY);
+        liveButtons.forEach((b) => {
+          b.el.classList.toggle('is-hovered', b === hit);
+        });
+        html.classList.toggle('vt-pointer', isPointOverInteractive(e.clientX, e.clientY));
+      },
+      { passive: true }
+    );
+
+    document.addEventListener(
+      'pointerdown',
+      (e) => {
+        if (!activeTransition) return;
+        const hit = hitLiveButton(e.clientX, e.clientY);
+        if (hit) {
+          hit.el.classList.add('is-pressed', 'is-hovered');
+          html.classList.add('vt-pointer');
+        }
+      },
+      true
+    );
+
+    function clearPressed() {
+      liveButtons.forEach((b) => b.el.classList.remove('is-pressed'));
+    }
+    window.addEventListener('pointerup', clearPressed, true);
+    window.addEventListener('pointercancel', clearPressed, true);
+
+    document.addEventListener(
+      'click',
+      (e) => {
+        if (!activeTransition) return;
+        if (e.target !== document.documentElement && e.target !== document.body) return;
+
+        const { clientX, clientY } = e;
+        const hit = hitLiveButton(clientX, clientY);
+        if (hit && hit.isThemeTrigger) {
+          e.preventDefault();
+          e.stopPropagation();
+          toggleTheme(e, hit.el);
+          return;
+        }
+
+        abortActiveSession();
+        const underlying = document.elementFromPoint(clientX, clientY);
+        if (underlying && underlying !== document.documentElement && underlying !== document.body) {
+          const interactive = underlying.closest('button, a, input, select, textarea, label, [role="button"]');
+          if (interactive && !liveButtons.some((b) => b.el === interactive)) {
+            interactive.focus?.();
+            interactive.click?.();
+          }
+        }
+      },
+      true
+    );
+
+    window.addEventListener('scroll', abortActiveSession, { passive: true });
+    window.addEventListener('resize', () => {
+      abortActiveSession();
+      syncAllThumbs(false);
+    });
+
+    function toggleTheme(event, triggerEl) {
+      const prevTheme = logicalTheme;
+      const next = prevTheme === 'dark' ? 'light' : 'dark';
+      const curve = CURVES[state.curve];
+      const feather = FEATHERS[state.feather];
+
+      if (activeTransition && finishing) {
+        const oldSeq = sessionSeq;
+        const oldVt = activeTransition;
+        cleanupSession(oldSeq, prevTheme);
+        try {
+          oldVt.skipTransition();
+        } catch {}
+      }
+
+      logicalTheme = next;
+      navBtn.setAttribute('data-btn-theme', next);
+
+      const now = performance.now();
+      const waveSpec = {
+        start: now,
+        duration: activeTransition ? Math.max(curve.duration, 400) : curve.duration,
+        p1x: curve.p1x,
+        p1y: curve.p1y,
+        p2x: curve.p2x,
+        p2y: curve.p2y,
+        feather,
+      };
+
+      if (activeTransition) {
+        waveSpec.iconPulse = pushIconPulse(waveSpec, false);
+        activeWaves.push(waveSpec);
+        statusMeta.textContent = `${next === 'dark' ? '深色' : '浅色'} · 第 ${activeWaves.length} 道波同步追击`;
+        return;
+      }
+
+      const vw = Math.max(window.innerWidth, document.documentElement.clientWidth);
+      const vh = Math.max(window.innerHeight, document.documentElement.clientHeight);
+      const rect = triggerEl.getBoundingClientRect();
+      const x = rect.left + rect.width / 2;
+      const y = rect.top + rect.height / 2;
+
+      statusMeta.textContent = `${next === 'dark' ? '深色' : '浅色'} · 圆心 (${Math.round(x)}, ${Math.round(y)})`;
+
+      if (state.curve === 'instant' || !supportsVT || reducedMotionMQ.matches) {
+        applyThemeInstant(next);
+        iconState.baseTurns += 1;
+        flushIcon();
+        return;
+      }
+
+      const maxR = Math.hypot(Math.max(x, vw - x), Math.max(y, vh - y)) + 48;
+      const seq = ++sessionSeq;
+      sessionOrigin = { x, y };
+      sessionMaxR = maxR;
+      finishing = false;
+
+      if (iconState.standaloneRaf) {
+        cancelAnimationFrame(iconState.standaloneRaf);
+        iconState.standaloneRaf = 0;
+      }
+      waveSpec.iconPulse = pushIconPulse(waveSpec, false);
+      activeWaves = [waveSpec];
+
+      html.classList.add('vt-active');
+      if (window.matchMedia('(hover: hover)').matches) {
+        html.classList.add('vt-pointer');
+        if (triggerEl === navBtn || triggerEl === cardBtn) {
+          triggerEl.classList.add('is-hovered');
+        }
+      }
+
+      html.style.setProperty('--vt-mask', 'linear-gradient(transparent, transparent)');
+
+      const transition = document.startViewTransition(() => {
+        applyThemeInstant(next);
+      });
+      activeTransition = transition;
+
+      transition.ready
+        .then(() => {
+          if (seq !== sessionSeq) return;
+          holdAnim = document.documentElement.animate(
+            { opacity: [1, 1] },
+            {
+              duration: 60000,
+              iterations: Infinity,
+              pseudoElement: '::view-transition-new(root)',
+            }
+          );
+          if (activeWaves.length > 0) {
+            const readyNow = performance.now();
+            const delta = Math.max(0, readyNow - activeWaves[0].start);
+            for (const w of activeWaves) {
+              w.start += delta;
+              if (w.iconPulse) w.iconPulse.start += delta;
+            }
+          }
+          startWaveLoop(seq);
+        })
+        .catch(() => {
+          cleanupSession(seq, logicalTheme);
+        });
+
+      transition.finished.finally(() => {
+        cleanupSession(seq, logicalTheme);
+      });
+    }
+
+    function updateBadge() {
+      if (reducedMotionMQ.matches) {
+        supportBadge.className = 'badge badge--warn';
+        supportBadge.textContent = '减少动态效果已开启（自动瞬切）';
+      } else if (supportsVT) {
+        supportBadge.className = 'badge badge--ok';
+        supportBadge.textContent = '无缝同心旋流 · 与大雾波同频';
+      } else {
+        supportBadge.className = 'badge badge--warn';
+        supportBadge.textContent = '当前浏览器不支持，已自动退回瞬切';
+      }
+    }
+
+    function positionThumb(groupEl, animate = true) {
+      const thumb = groupEl.querySelector('.seg__thumb');
+      const active = groupEl.querySelector('.seg__btn.is-active');
+      if (!thumb || !active) return;
+      if (!animate) thumb.style.transition = 'none';
+      thumb.style.width = `${active.offsetWidth}px`;
+      thumb.style.transform = `translateX(${active.offsetLeft}px)`;
+      if (!animate) {
+        void thumb.offsetWidth;
+        thumb.style.transition = '';
+      }
+    }
+
+    const segGroups = Array.from(document.querySelectorAll('.seg'));
+    segGroups.forEach((groupEl) => {
+      const key = groupEl.dataset.group;
+      groupEl.querySelectorAll('.seg__btn').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state[key] = btn.dataset.value;
+          groupEl.querySelectorAll('.seg__btn').forEach((b) => {
+            b.classList.toggle('is-active', b === btn);
+          });
+          positionThumb(groupEl, true);
+        });
+      });
+    });
+
+    function syncAllThumbs(animate = false) {
+      segGroups.forEach((g) => positionThumb(g, animate));
+    }
+
+    navBtn.addEventListener('click', (e) => toggleTheme(e, navBtn));
+    cardBtn.addEventListener('click', (e) => toggleTheme(e, cardBtn));
+    iconOnlyBtn.addEventListener('click', () => {
+      const curve = CURVES[state.curve];
+      const waveSpec = {
+        start: performance.now(),
+        duration: Math.max(curve.duration, 720),
+        p1x: curve.p1x,
+        p1y: curve.p1y,
+        p2x: curve.p2x,
+        p2y: curve.p2y,
+      };
+      pushIconPulse(waveSpec, true);
+      statusMeta.textContent = `单独预览反向旋流 (${waveSpec.duration}ms)`;
+    });
+
+    reducedMotionMQ.addEventListener('change', updateBadge);
+    updateBadge();
+    renderAllIcons();
+    syncAllThumbs(false);
+  </script>
+</body>
+</html>

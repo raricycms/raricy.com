@@ -16,6 +16,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Check, Megaphone, Search } from 'lucide-react';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import ExpandSelect from '@/app/components/ExpandSelect';
+import RaricyLoader from '@/app/components/RaricyLoader';
 // 目标用户组与路由 / service 共用一份常量（不能从 broadcast-service 取：那是服务端
 // 模块，会把 Prisma 拖进浏览器包）。新增组名只改 broadcast-groups.ts 一处。
 import { TARGET_GROUPS } from '@/lib/broadcast-groups';
@@ -298,7 +299,7 @@ export default function AdminBroadcastPage() {
                 </label>
 
                 {usersLoading && users.length === 0 ? (
-                  <p className="admin-user-list__empty">加载中…</p>
+                  <RaricyLoader size={32} variant="compact" delayMs={0} label="加载用户列表…" />
                 ) : filteredUsers.length === 0 ? (
                   <p className="admin-user-list__empty">没有匹配的用户</p>
                 ) : (

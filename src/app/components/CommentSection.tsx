@@ -29,6 +29,8 @@ import Link from 'next/link';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { BookOpenText, ChevronDown, CornerUpLeft, Heart, MessageCircle, Trash2 } from 'lucide-react';
 import RichComposer, { type ComposerBlogQuote } from './RichComposer';
+import ButtonSpinner from './ButtonSpinner';
+import RaricyLoader from './RaricyLoader';
 import QuoteBlogModal from './QuoteBlogModal';
 import ImageLightbox from './ImageLightbox';
 import CommentMarkdown from './CommentMarkdown';
@@ -489,7 +491,9 @@ export default function CommentSection({
 
         {loading ? (
           <ul className="comment-list" id="comment-list">
-            <li className="comment-status">加载评论中…</li>
+            <li className="comment-status comment-status--loading">
+              <RaricyLoader size={36} variant="compact" delayMs={0} label="加载评论中…" />
+            </li>
           </ul>
         ) : loadError ? (
           // 失败与「还没有评论」必须可区分：把断网/权限/500 说成空态，读者会以为
@@ -514,7 +518,7 @@ export default function CommentSection({
             </li>
           </ul>
         ) : (
-          <ul className="comment-list" id="comment-list">
+          <ul className="comment-list stagger-enter" id="comment-list">
             {comments.map((c) => (
               <CommentItem
                 key={c.id}
@@ -597,8 +601,10 @@ export default function CommentSection({
                 className="button button-warning"
                 onClick={performDelete}
                 disabled={deleteBusy}
+                aria-busy={deleteBusy || undefined}
               >
-                确认删除
+                {deleteBusy ? <ButtonSpinner /> : null}
+                <span>{deleteBusy ? '删除中…' : '确认删除'}</span>
               </button>
             </div>
           </div>

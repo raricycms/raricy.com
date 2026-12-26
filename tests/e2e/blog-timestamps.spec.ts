@@ -60,11 +60,12 @@ test('实际编辑后的时间贯通详情、两种列表与个人主页，桌�
   const card = page.locator(`[id="id${id}"]`);
   await expectTimestamps(card.locator('.blog-timestamps'));
   await expect(card.locator('.blog-timestamps time')).toHaveCount(1);
-  await expect(card.locator('.blog-timestamps')).not.toContainText(/发布于|更新于|已编辑/);
-  await expect(card.locator('.blog-timestamps time')).toHaveText(/^\d{1,2}月\d{1,2}日$/);
+  await expect(card.locator('.blog-timestamps')).toContainText(/发布/);
+  await expect(card.locator('.blog-timestamps .blog-timestamps__item--secondary')).toContainText(/编辑/);
   await page.goto(`/blog?search=${encodeURIComponent(data.title)}&sort=updated`);
   await expect(card.locator('.blog-timestamps time')).toHaveAttribute('aria-label', /^更新于/);
-  await expect(card.locator('.blog-timestamps')).not.toContainText(/发布于|更新于|已编辑/);
+  await expect(card.locator('.blog-timestamps')).toContainText(/编辑/);
+  await expect(card.locator('.blog-timestamps .blog-timestamps__item--secondary')).toHaveCount(0);
   await expect(card.locator('.blog-timestamps time')).toHaveAttribute('datetime', changed.updated_at.replace(/Z$/, '+08:00'));
   // 新账号的主页默认留空，先由作者放置要检查日期的文章。
   const placed = await page.request.put('/api/profile/blocks', {
@@ -89,7 +90,8 @@ test('实际编辑后的时间贯通详情、两种列表与个人主页，桌�
   await page.goto(`/explore?search=${encodeURIComponent(data.title)}`);
   const publicCard = page.locator('.blog-item').filter({ hasText: data.title });
   await expectTimestamps(publicCard.locator('.blog-timestamps'));
-  await expect(publicCard.locator('.blog-timestamps')).not.toContainText(/发布于|更新于|已编辑/);
+  await expect(publicCard.locator('.blog-timestamps')).toContainText(/发布/);
+  await expect(publicCard.locator('.blog-timestamps .blog-timestamps__item--secondary')).toContainText(/编辑/);
   await expect(publicCard.locator('.blog-author-link')).toHaveAttribute('href', `/u/${author.id}`);
 
   // 键盘也能展开：summary 是可聚焦控件，Enter 打开面板（触屏/键盘可达性）。

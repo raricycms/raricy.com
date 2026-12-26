@@ -24,7 +24,7 @@ export default async function CheckinPage() {
   const [status, countLb] = await Promise.all([getTodayStatus(user.id), getCountLeaderboard()]);
 
   return (
-    <div className="checkin-page">
+    <div className="checkin-page stagger-enter">
       <PageHeader
         title="每日签到"
         actions={<Link href="/quotes" className="page-header__action">每日一言</Link>}

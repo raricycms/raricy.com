@@ -168,7 +168,8 @@
     flex: 0 0 auto;
     position: sticky;
     top: var(--navbar-height);
-    z-index: calc(v.$z-sticky - 5);
+    // 稳居下方 .admin-toolbar（z-sticky）之上，防止其蒙版上溢遮住导航条。
+    z-index: calc(v.$z-sticky + 2);
     width: 100%;
     max-height: none;
     padding: 8px 0;
@@ -176,6 +177,18 @@
     background: var(--color-background-page);
     border-radius: 0;
     animation: none;
+
+    // 底部柔和渐隐延伸带：无筛选条的管理页滚动时内容不会在导航底沿硬切。
+    &::after {
+      content: '';
+      position: absolute;
+      left: -20px;
+      right: -20px;
+      top: 100%;
+      height: 16px;
+      pointer-events: none;
+      background: linear-gradient(to bottom, var(--color-background-page), transparent);
+    }
   }
 
   .admin-sidebar__brand {

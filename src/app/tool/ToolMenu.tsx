@@ -305,7 +305,7 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
               b.items.length > 0 ? (
                 <div className="tool-new-grid__section" data-section={b.key} key={b.key}>
                   <h2 className="tool-new-grid__section-title">{b.title}</h2>
-                  <div className="tool-new-grid__tools">
+                  <div className="tool-new-grid__tools stagger-enter">
                     {b.items.map((t) => (
                       <ToolCard t={t} key={t.title} />
                     ))}

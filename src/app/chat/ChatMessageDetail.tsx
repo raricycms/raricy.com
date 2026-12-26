@@ -18,6 +18,7 @@ import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { Bookmark, BookmarkCheck, Copy, Reply, Trash2 } from 'lucide-react';
 import Avatar from '@/app/components/Avatar';
+import { useExitTransition } from '@/app/components/useExitTransition';
 import type { ChatMessageDTO } from '@/lib/chat-shared';
 import ChatRmdMessage from './ChatRmdMessage';
 
@@ -80,15 +81,17 @@ export default function ChatMessageDetail({
     dialogRef.current?.focus({ preventScroll: true });
   }, []);
 
+  const { leaving, requestClose } = useExitTransition(onClose);
+
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
       e.preventDefault();
-      onClose();
+      requestClose();
     };
     document.addEventListener('keydown', onKeyDown);
     return () => document.removeEventListener('keydown', onKeyDown);
-  }, [onClose]);
+  }, [requestClose]);
 
   /** 先收起、再执行：回复要把焦点交给输入区，删除会弹 confirm / prompt。 */
   const runAndClose = (fn: (m: ChatMessageDTO) => void) => () => {
@@ -99,7 +102,7 @@ export default function ChatMessageDetail({
   const time = fmtFullTime(msg.created_at);
 
   return createPortal(
-    <div className="modal-overlay show" onClick={onClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div
         ref={dialogRef}
         className="modal-dialog chat-detail"
@@ -115,7 +118,7 @@ export default function ChatMessageDetail({
             <button
               type="button"
               className="chat-modal-close"
-              onClick={onClose}
+              onClick={requestClose}
               aria-label="关闭"
             >
               ×

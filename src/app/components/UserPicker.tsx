@@ -24,6 +24,8 @@
 import { useEffect, useRef, useState } from 'react';
 import { IdCard } from 'lucide-react';
 import Avatar from './Avatar';
+import RaricyLoader from './RaricyLoader';
+import { useExitTransition } from './useExitTransition';
 
 interface PickedUser {
   id: string;
@@ -97,22 +99,24 @@ export default function UserPicker({
     };
   }, [query]);
 
+  const { leaving, requestClose } = useExitTransition(onClose);
+
   // Esc 关掉（点遮罩关闭走的是外壳那层 onClick，与 ImagePickerModal 同款）
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') requestClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
-  }, [onClose]);
+  }, [requestClose]);
 
   return (
-    <div className="modal-overlay show" onClick={onClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div className="modal-dialog user-picker" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
           <div className="modal-header">
             <h3 className="modal-title">插入用户名片</h3>
-            <button type="button" className="chat-modal-close" onClick={onClose} aria-label="关闭">
+            <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">
               ×
             </button>
           </div>
@@ -128,7 +132,7 @@ export default function UserPicker({
 
             <div className="user-picker__list">
               {loading ? (
-                <div className="chat-new-empty">加载中…</div>
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="搜索用户…" />
               ) : failed ? (
                 <div className="chat-new-empty">搜索失败，请稍后重试</div>
               ) : users.length === 0 ? (

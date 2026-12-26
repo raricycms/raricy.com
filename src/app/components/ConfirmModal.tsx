@@ -5,6 +5,7 @@
 // 取消按钮使用无边框次级按钮（btn-secondary）。
 
 import { useRef } from 'react';
+import ButtonSpinner from './ButtonSpinner';
 import Modal from './Modal';
 
 export interface ConfirmModalProps {
@@ -63,10 +64,11 @@ export default function ConfirmModal({
             type="button"
             className={`btn ${tone === 'danger' ? 'btn-danger-solid' : 'btn-primary-solid'} confirm-modal__confirm`}
             disabled={busy}
-            aria-busy={busy}
+            aria-busy={busy || undefined}
             onClick={onConfirm}
           >
-            {confirmText}
+            {busy ? <ButtonSpinner /> : null}
+            <span>{confirmText}</span>
           </button>
         </>
       }

@@ -1,5 +1,7 @@
 import { isOwner, hasAdminRights, isCoreUser, type SafeUser } from '@/lib/auth';
 import AdminNav, { type AdminNavItem } from '@/app/components/AdminNav';
+import PageStage from '@/app/components/PageStage';
+import SubShellPendingRegion from '@/app/components/SubShellPendingRegion';
 import { ShieldCheck } from 'lucide-react';
 
 // 管理端母版 — admin-layout / admin-sidebar / admin-content 三块布局
@@ -63,7 +65,13 @@ export default function AdminShell({
           <main> 是无效的文档结构（屏幕阅读器会把地标念两遍）。这个位置只需要
           「内容列」语义，用 <div>；原 page-gutter 用例取的 `main h1` 仍由根 main
           兜住（该纯外观 spec 已于 Round4 退出）。 */}
-      <div className="admin-content">{children}</div>
+      <div className="admin-content">
+        <SubShellPendingRegion subShell="admin" label="加载管理页…">
+          <PageStage scope="subshell" subShell="admin">
+            {children}
+          </PageStage>
+        </SubShellPendingRegion>
+      </div>
     </div>
   );
 }

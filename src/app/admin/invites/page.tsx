@@ -6,6 +6,7 @@ import { INVITE_STATUS_LABELS } from '@/lib/invite-code';
 import { listInvitesForModeration } from '@/lib/member-invite-service';
 import AdminPageHeader from '@/app/components/AdminPageHeader';
 import AdminPager from '@/app/components/AdminPager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import { InviteActionButton } from '@/app/invites/InviteButtons';
 import styles from '@/app/invites/invites.module.scss';
 
@@ -33,13 +34,17 @@ export default async function AdminInvitesPage({ searchParams }: {
           {issuer && <Link href="/admin/invites" className="btn btn-secondary admin-toolbar__button">清除</Link>}
           <span className="admin-toolbar__hint">共 {total} 条</span>
         </form>
+        <InlinePendingRegion label="加载邀请码列表…">
         {rows.length === 0 ? <p>没有匹配的成员邀请码。</p> : (
           <ul className={styles.list}>
             {rows.map((row) => (
               <li key={row.id} className={styles.panel}>
                 <div>
                   <div className={styles.actions}><strong>#{row.id}</strong> {INVITE_STATUS_LABELS[row.status]}</div>
-                  <div className={styles.meta}>签发人 {row.issuer ?? '—'} · 生成于 {ymdhms(row.createdAt)}（北京时间）</div>
+                  <div className={`${styles.meta} meta-row`}>
+                    <span>签发人 {row.issuer ?? '—'}</span>
+                    <span>生成于 <span className="numeric">{ymdhms(row.createdAt)}</span>（北京时间）</span>
+                  </div>
                   {row.redeemer && <div className={styles.meta}>使用者 {row.redeemer}</div>}
                 </div>
                 {row.status === 'active' && (
@@ -52,6 +57,7 @@ export default async function AdminInvitesPage({ searchParams }: {
           </ul>
         )}
         <AdminPager page={page} pages={pages} href={(p) => `/admin/invites?page=${p}${issuer ? `&issuer=${encodeURIComponent(issuer)}` : ''}`} />
+        </InlinePendingRegion>
       </div>
     </>
   );

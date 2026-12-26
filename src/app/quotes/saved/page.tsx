@@ -3,6 +3,7 @@ import { Bookmark } from 'lucide-react';
 import { requireCoreUser } from '@/lib/guard';
 import { listSavedQuotes } from '@/lib/daily-quote-service';
 import SitePager from '@/app/components/SitePager';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import EmptyState from '@/app/components/EmptyState';
 import SavedQuotes from '@/app/favorite/quotes/SavedQuotes';
 import QuotePageShell from '../QuotePageShell';
@@ -13,8 +14,10 @@ export default async function SavedPage({searchParams}:{searchParams:Promise<{pa
   const user=await requireCoreUser('/quotes/saved'+(page?'?page='+encodeURIComponent(page):''));
   const result=await listSavedQuotes(user.id,Number(page??1));
   return <QuotePageShell title="我的收藏" current="saved">
-    <p className="daily-quote-page__note">私密 · {result.total} 条</p>
-    {result.total?<SavedQuotes rows={result.quotes}/>:<EmptyState icon={Bookmark} title="还没有收藏的一言" action={<Link href="/quotes/history" className="read-btn">看看往期一言</Link>} />}
-    <SitePager page={result.page} pages={result.pages} href={p=>'/quotes/saved?page='+p}/>
+    <p className="daily-quote-page__note meta-row"><span className="meta-pill">私密</span><span>共 <span className="numeric">{result.total}</span> 条</span></p>
+    <InlinePendingRegion label="加载收藏的一言…">
+      {result.total?<SavedQuotes rows={result.quotes}/>:<EmptyState icon={Bookmark} title="还没有收藏的一言" action={<Link href="/quotes/history" className="read-btn">看看往期一言</Link>} />}
+      <SitePager page={result.page} pages={result.pages} href={p=>'/quotes/saved?page='+p}/>
+    </InlinePendingRegion>
   </QuotePageShell>;
 }

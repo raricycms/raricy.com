@@ -4,9 +4,10 @@
 // 胶囊输入框 + 内嵌「搜索」按钮，有搜索词时右侧给「清除」。
 // 空搜索时拦截提交，去掉 search 参数并保留其他筛选。
 import Link from 'next/link';
-import { useRouter } from 'next/navigation';
-import { useEffect, useRef, useState, type FormEvent } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState, useTransition, type FormEvent } from 'react';
 import { X } from 'lucide-react';
+import { beginNavigation, endNavigation, subscribeNavigation } from '@/app/components/navigation-progress';
 
 export default function SearchForm({
   category,
@@ -41,24 +42,54 @@ export default function SearchForm({
   placeholder?: string;
 }) {
   const router = useRouter();
+  const currentParams = useSearchParams();
   const [query, setQuery] = useState(search);
+  const [submitting, setSubmitting] = useState(false);
+  const [isRefreshing, startRefresh] = useTransition();
+  const refreshTokenRef = useRef<number | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     setQuery(search);
+    setSubmitting(false);
   }, [search]);
 
+  useEffect(() => {
+    return subscribeNavigation((ev) => {
+      if (!ev.active) setSubmitting(false);
+    });
+  }, []);
+
+  useEffect(() => {
+    if (!isRefreshing && refreshTokenRef.current !== null) {
+      endNavigation(refreshTokenRef.current);
+      refreshTokenRef.current = null;
+      setSubmitting(false);
+    }
+  }, [isRefreshing]);
+
   function onSubmit(e: FormEvent<HTMLFormElement>) {
-    if (query.trim() === '') {
-      e.preventDefault();
-      const params = new URLSearchParams();
-      if (category) params.set('category', category);
-      if (featuredValue) params.set('featured', featuredValue);
-      else if (featured) params.set('featured', '1');
-      if (scope && scope !== 'all') params.set('scope', scope);
-      if (sort) params.set('sort', sort);
-      const s = params.toString();
-      router.push(s ? `${basePath}?${s}` : basePath);
+    e.preventDefault();
+    const trimmed = query.trim();
+    const params = new URLSearchParams();
+    if (category) params.set('category', category);
+    if (featuredValue) params.set('featured', featuredValue);
+    else if (featured) params.set('featured', '1');
+    if (scope && scope !== 'all') params.set('scope', scope);
+    if (sort) params.set('sort', sort);
+    if (trimmed) params.set('search', trimmed);
+    const nextSearch = params.toString();
+    const target = nextSearch ? `${basePath}?${nextSearch}` : basePath;
+
+    setSubmitting(true);
+    const token = beginNavigation('inline');
+    if (nextSearch === currentParams.toString()) {
+      refreshTokenRef.current = token;
+      startRefresh(() => {
+        router.refresh();
+      });
+    } else {
+      router.push(target);
     }
   }
 
@@ -98,8 +129,13 @@ export default function SearchForm({
             <X size={15} strokeWidth={1.75} aria-hidden="true" />
           </button>
         ) : null}
-        <button type="submit" className="search-btn">
-          搜索
+        <button type="submit" className="search-btn" aria-busy={submitting || undefined}>
+          <span className={submitting ? 'btn-label--hidden' : undefined}>搜索</span>
+          {submitting ? (
+            <span className="btn-spinner-overlay" aria-hidden="true">
+              <span className="btn-spinner" />
+            </span>
+          ) : null}
         </button>
       </div>
       {search && (

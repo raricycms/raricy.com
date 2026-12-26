@@ -10,6 +10,7 @@ import FocusPanel from './FocusPanel';
 import AddToHomeScreenGuide from '../components/AddToHomeScreenGuide';
 import PageHeader from '../components/PageHeader';
 import PasswordInput from '../components/PasswordInput';
+import RaricyLoader from '../components/RaricyLoader';
 
 interface ProfileState {
   /** 自己的 id：装备面板要拿它把框预览叠在**本人头像**上。 */
@@ -258,7 +259,7 @@ export default function SettingsPage() {
         </nav>
         <div className="settings-content">
           {loadState === 'ready' ? (
-            <>
+            <div className="stagger-enter">
       <section className="settings-section" id="profile" aria-labelledby="profile-heading"><h2 className="settings-section__title" id="profile-heading">个人资料</h2>
       {/* ====== Section 1: Bio ====== */}
       <div className="settings-card">
@@ -490,7 +491,7 @@ export default function SettingsPage() {
       </div>
 
       </section>
-            </>
+            </div>
           ) : loadState === 'error' ? (
             // 失败时整段可编辑区都不渲染（见 loadState 的注释）；这里只给结论与重试。
             <div className="settings-state" role="alert">
@@ -501,8 +502,8 @@ export default function SettingsPage() {
               </button>
             </div>
           ) : (
-            <div className="settings-state" role="status">
-              <p className="settings-state__title">正在加载设置…</p>
+            <div className="settings-state--loading" role="status">
+              <RaricyLoader size={56} variant="block" delayMs={0} label="加载设置…" />
             </div>
           )}
         </div>

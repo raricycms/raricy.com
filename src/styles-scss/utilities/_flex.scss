@@ -21,3 +21,24 @@
 .gap-2 { gap: v.$space-2 !important; }
 .gap-3 { gap: v.$space-3 !important; }
 
+// 同行多段元信息分组：以留白间距与基线对齐取代「·」分隔符，支持窄屏自然折行。
+.meta-row {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  column-gap: 12px;
+  row-gap: 4px;
+}
+
+.meta-pill {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 8px;
+  border-radius: v.$radius-max;
+  background: var(--color-surface-tint);
+  color: var(--color-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.35;
+}
+

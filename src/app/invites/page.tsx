@@ -6,6 +6,7 @@ import { redirectToLogin } from '@/lib/guard';
 import { INVITE_STATUS_LABELS } from '@/lib/invite-code';
 import { listOwnInvites } from '@/lib/member-invite-service';
 import PageHeader from '@/app/components/PageHeader';
+import InlinePendingRegion from '@/app/components/InlinePendingRegion';
 import { CopyInviteButton, InviteActionButton } from './InviteButtons';
 import styles from './invites.module.scss';
 
@@ -26,7 +27,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
   return (
     <div className={`container ${styles.page}`}>
       <PageHeader title="我的邀请码" />
-      <div className={styles.layout}>
+      <div className={`${styles.layout} stagger-enter`}>
         <section className={styles.card} aria-labelledby="invite-quota">
           <h2 className={styles.heading} id="invite-quota">本周额度</h2>
           <div className={styles.quotaInset}>
@@ -53,6 +54,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
 
         <section className={styles.card} aria-labelledby="invite-history">
           <h2 className={styles.heading} id="invite-history">生成记录</h2>
+          <InlinePendingRegion label="加载生成记录…">
           {result.rows.length === 0 ? (
             <div className={styles.empty}>
               <History size={24} aria-hidden="true" />
@@ -86,6 +88,7 @@ export default async function InvitesPage({ searchParams }: { searchParams: Prom
               {result.page < result.pages && <Link className="btn btn-secondary" href={`/invites?page=${result.page + 1}`}>下一页</Link>}
             </nav>
           )}
+          </InlinePendingRegion>
         </section>
       </div>
     </div>

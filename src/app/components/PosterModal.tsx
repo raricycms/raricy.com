@@ -1,6 +1,8 @@
 'use client';
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
+import RaricyLoader from './RaricyLoader';
+import { MOTION_MS } from '@/lib/motion';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // PosterModal — 画报 / 收款码的预览与下载弹窗
@@ -35,18 +37,46 @@ export default function PosterModal({
   triggerClassName: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [leaving, setLeaving] = useState(false);
+  const closeTimerRef = useRef<number | null>(null);
   const [attempt, setAttempt] = useState(0);
   const [state, setState] = useState<'loading' | 'ready' | 'failed'>('loading');
+
+  function requestClose() {
+    if (leaving) return;
+    const reduced =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    if (reduced) {
+      setOpen(false);
+      return;
+    }
+    setLeaving(true);
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null;
+      setLeaving(false);
+      setOpen(false);
+    }, MOTION_MS);
+  }
+
+  useEffect(() => {
+    return () => {
+      if (closeTimerRef.current !== null) window.clearTimeout(closeTimerRef.current);
+    };
+  }, []);
 
   // 每次打开都从头来一遍 —— 不然关掉再开会停在上一轮的 ready/failed
   useEffect(() => {
     if (!open) return;
+    setLeaving(false);
     setState('loading');
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') setOpen(false);
+      if (e.key === 'Escape') requestClose();
     };
     document.addEventListener('keydown', onKey);
     return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   return (
@@ -56,7 +86,7 @@ export default function PosterModal({
       </button>
 
       {open && (
-        <div className="modal-overlay show" onClick={() => setOpen(false)}>
+        <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
           <div className="modal-dialog poster-modal" onClick={(e) => e.stopPropagation()}>
             <div className="modal-content">
               <div className="modal-header">
@@ -64,7 +94,7 @@ export default function PosterModal({
                 <button
                   type="button"
                   className="poster-close"
-                  onClick={() => setOpen(false)}
+                  onClick={requestClose}
                   aria-label="关闭"
                 >
                   ×
@@ -85,7 +115,9 @@ export default function PosterModal({
                     onLoad={() => setState('ready')}
                     onError={() => setState('failed')}
                   />
-                  {state === 'loading' && <p className="poster-state">正在生成…</p>}
+                  {state === 'loading' && (
+                    <RaricyLoader size={44} variant="compact" delayMs={0} label="正在生成…" showLabel />
+                  )}
                   {state === 'failed' && (
                     <div className="poster-state" role="alert">
                       <p>生成失败，请重试。</p>

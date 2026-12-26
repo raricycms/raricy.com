@@ -186,8 +186,10 @@ function SettledList({ rows, hasMore }: { rows: SettledPositionView[]; hasMore: 
                 >
                   {r.status === 'liquidated' ? '爆仓' : r.direction === 'short' ? '平空' : '卖出'}
                 </span>
-                <span className="trade-settled__meta numeric">
-                  投入 {fmtFish(r.stake)} · 结清价 {formatPrice(r.exitPrice)} · {fmtSettledAt(r.closedAt)}
+                <span className="trade-settled__meta meta-row numeric">
+                  <span>投入 {fmtFish(r.stake)}</span>
+                  <span>结清价 {formatPrice(r.exitPrice)}</span>
+                  <span>{fmtSettledAt(r.closedAt)}</span>
                 </span>
                 <span
                   className={`numeric trade-settled__pnl${

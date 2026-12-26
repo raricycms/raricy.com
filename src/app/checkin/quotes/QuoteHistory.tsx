@@ -19,7 +19,7 @@ export default function QuoteHistory({ entries }: { entries: DailyQuoteHistoryEn
   const [states, setStates] = useState<Record<string, DailyQuoteView>>({});
 
   return (
-    <div className="daily-quote-list">
+    <div className="daily-quote-list stagger-enter">
       {entries.map((entry) =>
         entry.quote ? (
           <DailyQuoteCard

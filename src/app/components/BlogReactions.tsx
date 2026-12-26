@@ -13,6 +13,7 @@
 // 壳层 FeedButton 只保留布局、返回按钮、overlay 开合与 effect 编排。
 
 import { useEffect, useState } from 'react';
+import ButtonSpinner from './ButtonSpinner';
 import FavoriteButton from './FavoriteButton';
 
 const FEED_CAP = 5;
@@ -93,6 +94,13 @@ export default function BlogReactions({
       window.location.href = '/login';
       return;
     }
+    if (likeBusy) return;
+    // 0ms 乐观翻转：点赞是轻量可逆操作，立即反馈心形与计数，接口异常时无声回滚并提示。
+    const prevLiked = liked;
+    const prevLikes = likes;
+    const nextLiked = !prevLiked;
+    setLiked(nextLiked);
+    setLikes(Math.max(0, prevLikes + (nextLiked ? 1 : -1)));
     setLikeBusy(true);
     try {
       const res = await fetch(`/api/blogs/${blogId}/like`, {
@@ -106,9 +114,13 @@ export default function BlogReactions({
         setLikes(data.likes_count);
         toast(data.liked ? '已点赞' : '已取消点赞', data.liked ? 'success' : 'info');
       } else {
+        setLiked(prevLiked);
+        setLikes(prevLikes);
         toast(data.message || '操作失败', 'error');
       }
     } catch {
+      setLiked(prevLiked);
+      setLikes(prevLikes);
       toast('网络错误，请稍后重试', 'error');
     } finally {
       setLikeBusy(false);
@@ -239,8 +251,15 @@ export default function BlogReactions({
               id="feedConfirmBtn"
               onClick={doFeed}
               disabled={selected <= 0 || feedBusy}
+              aria-busy={feedBusy || undefined}
             >
-              确认投喂
+              {feedBusy ? (
+                <>
+                  <ButtonSpinner /> 投喂中…
+                </>
+              ) : (
+                '确认投喂'
+              )}
             </button>
           </div>
         </div>

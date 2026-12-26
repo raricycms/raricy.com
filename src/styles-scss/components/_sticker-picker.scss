@@ -13,6 +13,28 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
+@keyframes sticker-picker-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes sticker-picker-out {
+  from {
+    opacity: 1;
+    transform: none;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+}
+
 .sticker-picker {
   margin-top: 8px;
   border-radius: v.$radius-field;
@@ -20,12 +42,29 @@
   overflow: hidden;
   // 贴边浮层统一语言：20px 圆角 + L1 卡底 + 品牌蓝抬起光 + 零分割线 + btn-tab 胶囊选项。
   box-shadow: var(--shadow-card-brand);
+  animation: sticker-picker-in 280ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards;
+
+  &.is-leaving {
+    pointer-events: none;
+    animation: sticker-picker-out 200ms cubic-bezier(0.35, 0, 0.45, 1) forwards;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sticker-picker {
+    animation: none;
+  }
 }
 
 .sticker-picker__body {
   // 固定高度而不是「随内容长」：切合集时面板不该跳高跳矮
   height: 208px;
   overflow-y: auto;
+
+  &:has(> .raricy-loader-wrap) {
+    display: flex;
+    align-items: stretch;
+  }
 }
 
 .sticker-picker__grid {

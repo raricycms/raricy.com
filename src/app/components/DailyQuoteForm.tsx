@@ -3,7 +3,8 @@
 import { useEffect, useId, useRef, useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { CircleCheck, LoaderCircle } from 'lucide-react';
+import { CircleCheck } from 'lucide-react';
+import ButtonSpinner from './ButtonSpinner';
 import { QUOTE_CATEGORIES, QUOTE_CONTENT_MAX, quoteLength, type QuoteSubmissionDraft } from '@/lib/daily-quote';
 import ExpandSelect from './ExpandSelect';
 
@@ -114,7 +115,7 @@ export default function DailyQuoteForm({ submission, onSaved, onCancel }: {
     {submission && <p className="daily-quote-form__hint">保存后重新审核，旧稿与审核意见保留。</p>}
     {error && <p className="daily-quote-error" role="alert">{error}</p>}
     <button type="submit" className="daily-quote-primary daily-quote-form__submit" disabled={busy || !content.trim() || tooLong} aria-busy={busy}>
-      {busy ? <><LoaderCircle className="daily-quote-spin" size={18} aria-hidden="true" />保存中…</>
+      {busy ? <><ButtonSpinner />保存中…</>
         : submission ? submission.status === 'rejected' ? '修改并重新提交' : '保存修改' : '提交投稿'}
     </button>
     {onCancel && <button type="button" className="daily-quote-secondary" disabled={busy} onClick={onCancel}>取消编辑</button>}

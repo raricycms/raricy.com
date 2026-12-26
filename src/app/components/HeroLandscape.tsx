@@ -1,7 +1,6 @@
 'use client';
 
 import { useEffect, useId, useRef } from 'react';
-import { MOTION_MS } from '@/lib/motion';
 
 type OrientationEventConstructor = typeof DeviceOrientationEvent & {
   requestPermission?: () => Promise<'granted' | 'denied'>;
@@ -9,31 +8,26 @@ type OrientationEventConstructor = typeof DeviceOrientationEvent & {
 
 // 镜头推进：所有山景层共享 CSS transform-origin (1330px, 350px) 作为透视消逝点，
 // 推进时近景按景深围绕主峰向四周扩张退开，同时镜头横向对中 -430px，将主峰 (1330, 221) 托高到标题位置。
+// 采用闭式解析临界阻尼弹簧（ζ = 1，无过冲、任意帧率绝对稳定）：
+// 静止起手约 ~820ms 柔和落定（与开屏山景手感一致），任意时刻高频打断都保持位置与速度连续（C¹）平滑折返。
 const LENS_ZOOM = 1.7;
 const LENS_PAN_X = -430;
-const LENS_MS = MOTION_MS;
+const LENS_SPRING_OMEGA = 7.4;
 
-// 与前景 $motion-easing (0.16, 1, 0.3, 1) 同频但起步更从容的 cubic-bezier(0.22, 0.85, 0.36, 1)，
-// 既保证跟手不脱节，又保持优雅柔和的节奏与长尾减速。
-const easeMotion = (() => {
-  const x1 = 0.22;
-  const y1 = 0.85;
-  const x2 = 0.36;
-  const y2 = 1;
-  const curve = (a: number, b: number, t: number) =>
-    3 * a * t * (1 - t) ** 2 + 3 * b * t ** 2 * (1 - t) + t ** 3;
-  return (p: number) => {
-    let t = p;
-    for (let i = 0; i < 5; i += 1) {
-      const dx = curve(x1, x2, t) - p;
-      if (Math.abs(dx) < 1e-4) break;
-      const slope = 3 * x1 * (1 - t) ** 2 + 6 * (x2 - x1) * t * (1 - t) + 3 * (1 - x2) * t ** 2;
-      if (Math.abs(slope) < 1e-6) break;
-      t = Math.min(1, Math.max(0, t - dx / slope));
-    }
-    return curve(y1, y2, t);
-  };
-})();
+function stepCriticallyDampedSpring(
+  value: number,
+  velocity: number,
+  target: number,
+  omega: number,
+  dt: number,
+): [number, number] {
+  const x0 = value - target;
+  const decay = Math.exp(-omega * dt);
+  const coeff = velocity + omega * x0;
+  const nextValue = target + (x0 + coeff * dt) * decay;
+  const nextVelocity = (velocity - omega * coeff * dt) * decay;
+  return [nextValue, nextVelocity];
+}
 
 // 原创矢量山景：各层共享同一画幅，远山移动最少，近景移动和放大最多。
 // SVG 本身参与 SSR；无 JS 或减少动态效果偏好下仍是一幅完整的插画。
@@ -83,11 +77,10 @@ export default function HeroLandscape() {
     let y = 0;
     let scroll = 0;
     let scrollSpanY = 1;
-    // 镜头推进进度 0→1：由 .home-stage 的 is-expanded 触发，时间驱动，走 720ms 贝塞尔。
+    // 镜头推进进度 0→1：由 .home-stage 的 is-expanded 触发，临界阻尼弹簧驱动，随时可打断且速度连续。
     let lens = 0;
+    let lensVel = 0;
     let lensTarget = 0;
-    let lensFrom = 0;
-    let lensStart = -Infinity;
     // 日月轨道旋转与可见度由 base.js 写入 <html> 的 --vt-hero-* 变量统一驱动，此处无需再维护独立观察器。
 
     function paint() {
@@ -126,14 +119,16 @@ export default function HeroLandscape() {
         y = targetY;
         scroll = targetScroll;
       }
-      if (lens !== lensTarget) {
-        const t = Math.max(0, Math.min(1, (now - lensStart) / LENS_MS));
-        lens = lensFrom + (lensTarget - lensFrom) * easeMotion(t);
-        if (t >= 1) lens = lensTarget;
+      if (lens !== lensTarget || lensVel !== 0) {
+        [lens, lensVel] = stepCriticallyDampedSpring(lens, lensVel, lensTarget, LENS_SPRING_OMEGA, dt);
+        if (Math.abs(lens - lensTarget) < 0.0005 && Math.abs(lensVel) < 0.0005) {
+          lens = lensTarget;
+          lensVel = 0;
+        }
       }
       paint();
       // 只在输入变化或缓动尚未收敛时画下一帧，静止时不占用动画循环。
-      if (settling || lens !== lensTarget) {
+      if (settling || lens !== lensTarget || lensVel !== 0) {
         schedule();
       } else {
         lastTick = 0;
@@ -200,12 +195,11 @@ export default function HeroLandscape() {
     function syncLens() {
       const next = stage?.classList.contains('is-expanded') ? 1 : 0;
       if (next === lensTarget) return;
-      lensFrom = lens;
       lensTarget = next;
-      lensStart = performance.now();
       updateScroll();
       if (reducedMotion.matches) {
         lens = next;
+        lensVel = 0;
         paint();
         return;
       }
@@ -305,6 +299,7 @@ export default function HeroLandscape() {
         x = y = scroll = targetX = targetY = targetScroll = 0;
         // 位置与缩放直接落到当前状态：镜头该推到位就推到位，只是不再有过渡。
         lens = lensTarget;
+        lensVel = 0;
         paint();
       } else {
         resetPointer();

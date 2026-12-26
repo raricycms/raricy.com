@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ChatChannelDTO, ChatUserLite } from '@/lib/chat-shared';
 import Avatar from '@/app/components/Avatar';
+import RaricyLoader from '@/app/components/RaricyLoader';
+import { useExitTransition } from '@/app/components/useExitTransition';
 import { showToast } from '@/app/components/toast';
 
 const PER_PAGE = 20;
@@ -37,12 +39,22 @@ export default function NewChatModal({
     inputRef.current?.focus({ preventScroll: true });
   }, []);
 
+  const { leaving, requestClose: startExit } = useExitTransition(onClose);
+
   const requestClose = useCallback(() => {
     if (busyId) return; // 发起请求在途：关掉会让人以为没发出去（两条关闭路径同一判据）
     closedRef.current = true;
     reqSeqRef.current++;
-    onClose();
-  }, [busyId, onClose]);
+    startExit();
+  }, [busyId, startExit]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') requestClose();
+    };
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+  }, [requestClose]);
 
   const load = useCallback(async (q: string, p: number) => {
     const seq = ++reqSeqRef.current;
@@ -105,7 +117,7 @@ export default function NewChatModal({
   }
 
   return (
-    <div className="modal-overlay show" onClick={requestClose}>
+    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div className="modal-dialog chat-new-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
           <div className="modal-header">
@@ -125,7 +137,7 @@ export default function NewChatModal({
             />
             <div className="chat-new-list">
               {loading ? (
-                <div className="chat-new-empty">加载中…</div>
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="加载用户…" />
               ) : users.length === 0 ? (
                 <div className="chat-new-empty">没有匹配的用户</div>
               ) : (

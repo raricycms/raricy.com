@@ -32,11 +32,17 @@
   min-width: 0;
 }
 
-// 加载 / 失败：只占内容列，不伪装成一张有字段的卡。
+// 失败态：带重试按钮的结论卡；加载态（--loading）保持纯透明页底，不画无关空卡片。
 .settings-state {
   padding: $space-8;
   background: var(--color-background-card);
   border-radius: 30px;
+
+  &--loading {
+    background: transparent;
+    border-radius: 0;
+    padding: 0;
+  }
 
   &__title {
     margin: 0;

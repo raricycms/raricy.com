@@ -37,7 +37,7 @@ export default function SavedQuotes({ rows }: { rows: SavedQuoteEntry[] }) {
     }
   }
   return (
-    <div className="daily-quote-list">
+    <div className="daily-quote-list stagger-enter">
       {error && (
         <p className="daily-quote-error" role="alert">
           {error}

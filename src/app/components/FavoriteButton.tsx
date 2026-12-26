@@ -19,6 +19,8 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Lock, Globe, Star } from 'lucide-react';
 import { showToast } from './toast';
+import ButtonSpinner from './ButtonSpinner';
+import RaricyLoader from './RaricyLoader';
 import { FAVORITE_TITLE_MAX } from '@/lib/favorite-refs';
 
 interface FavoriteRow {
@@ -48,7 +50,8 @@ export default function FavoriteButton({ blogId, initialFavorited }: Props) {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [busyId, setBusyId] = useState<string | null>(null);
   const [newTitle, setNewTitle] = useState('');
-  const [creating, setCreating] = useState(false);
+  const [creatingKind, setCreatingKind] = useState<'private' | 'public' | null>(null);
+  const creating = creatingKind !== null;
   /** 选择器关闭后把焦点还给星标；打开时把焦点送进弹窗 —— 见下面的 effect。 */
   const triggerRef = useRef<HTMLButtonElement>(null);
   const closeRef = useRef<HTMLButtonElement>(null);
@@ -150,7 +153,7 @@ export default function FavoriteButton({ blogId, initialFavorited }: Props) {
       showToast('请先填写收藏夹名称', 'info');
       return;
     }
-    setCreating(true);
+    setCreatingKind(isPublic ? 'public' : 'private');
     try {
       const res = await fetch('/api/favorites', {
         method: 'POST',
@@ -183,7 +186,7 @@ export default function FavoriteButton({ blogId, initialFavorited }: Props) {
     } catch {
       showToast('网络错误，请稍后重试', 'error');
     } finally {
-      setCreating(false);
+      setCreatingKind(null);
     }
   }
 
@@ -228,7 +231,7 @@ export default function FavoriteButton({ blogId, initialFavorited }: Props) {
             </div>
             <div className="modal-body">
               {loading ? (
-                <div className="favorite-picker__empty">加载中…</div>
+                <RaricyLoader size={36} variant="compact" delayMs={0} label="加载收藏夹…" />
               ) : loadError ? (
                 <div className="favorite-picker__empty">
                   {loadError}{' '}
@@ -280,21 +283,25 @@ export default function FavoriteButton({ blogId, initialFavorited }: Props) {
                     type="button"
                     className="read-btn"
                     disabled={creating}
+                    aria-busy={creatingKind === 'private' || undefined}
                     onClick={() => void create(false)}
                     aria-label="创建私密收藏夹"
                     title="只有你能看到；不显示 ID，无法分享、无法被机器人读取，但可以导出 JSON"
                   >
-                    <Lock aria-hidden="true" size={14} /> 创建私密
+                    {creatingKind === 'private' ? <ButtonSpinner /> : <Lock aria-hidden="true" size={14} />}
+                    {creatingKind === 'private' ? ' 创建中…' : ' 创建私密'}
                   </button>
                   <button
                     type="button"
                     className="read-btn"
                     disabled={creating}
+                    aria-busy={creatingKind === 'public' || undefined}
                     onClick={() => void create(true)}
                     aria-label="创建站内共享收藏夹"
                     title="成员凭分享链接可读，也可用 [@ID] 引用"
                   >
-                    <Globe aria-hidden="true" size={14} /> 创建站内共享
+                    {creatingKind === 'public' ? <ButtonSpinner /> : <Globe aria-hidden="true" size={14} />}
+                    {creatingKind === 'public' ? ' 创建中…' : ' 创建站内共享'}
                   </button>
                 </div>
               </div>

@@ -13,6 +13,7 @@ import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Check, Copy } from 'lucide-react';
 import { confirmDialog } from './confirm';
+import ButtonSpinner from './ButtonSpinner';
 import { showToast } from './toast';
 import { useCopyFeedback } from './CopyButton';
 
@@ -126,7 +127,8 @@ export default function VoteEmbed({
               <div className="vote-embed-option-content">
                 <span className="vote-embed-option-label">{o.label}</span>
                 <span className="vote-embed-option-stats numeric">
-                  {o.count} 票 · {o.percentage}%
+                  <span>{o.count} 票</span>
+                  <span className="vote-embed-option-pct">{o.percentage}%</span>
                 </span>
               </div>
             </div>
@@ -152,9 +154,16 @@ export default function VoteEmbed({
           type="button"
           onClick={submit}
           disabled={loading || selected == null}
+          aria-busy={loading || undefined}
           className="vote-embed-submit"
         >
-          {loading ? '投票中……' : '投票'}
+          {loading ? (
+            <>
+              <ButtonSpinner /> 投票中…
+            </>
+          ) : (
+            '投票'
+          )}
         </button>
       )}
     </div>

@@ -29,6 +29,15 @@
   }
 }
 
+@keyframes raricy-loader-leave {
+  from {
+    opacity: var(--exit-from-opacity, 1);
+  }
+  to {
+    opacity: 0;
+  }
+}
+
 .raricy-loader-wrap {
   display: inline-flex;
   flex-direction: column;
@@ -36,27 +45,46 @@
   justify-content: center;
   gap: v.$space-3;
   color: var(--color-text-secondary);
-  opacity: 0;
-  animation: raricy-loader-reveal v.$feedback-duration v.$feedback-easing var(--loader-delay, 200ms) forwards;
+  // backwards 仅在延迟/播放期控制首帧透明，结束后交还正常层叠，不锁死后续退场动画。
+  animation: raricy-loader-reveal 320ms cubic-bezier(0.22, 0.68, 0.32, 1) var(--loader-delay, 80ms) backwards;
 }
 
 .raricy-loader-wrap--immediate {
+  animation: raricy-loader-reveal 320ms cubic-bezier(0.22, 0.68, 0.32, 1) 0ms backwards;
+}
+
+.raricy-loader-wrap--handoff {
   opacity: 1;
   animation: none;
+}
+
+.raricy-loader-wrap--compact {
+  display: flex;
+  flex: 1 0 auto;
+  width: 100%;
+  min-height: 112px;
+  // 轻微上浮 5px，落在紧凑容器的心理学视觉中心。
+  padding: v.$space-4 v.$space-4 26px;
 }
 
 .raricy-loader-wrap--block {
   display: flex;
   width: 100%;
   min-height: 220px;
-  padding: v.$space-8 v.$space-4;
+  padding: 0 v.$space-4 28px;
 }
 
 .raricy-loader-wrap--page {
   display: flex;
   width: 100%;
-  min-height: calc(100vh - var(--navbar-height, 64px) - 120px);
-  padding: v.$space-8 v.$space-4;
+  // 与 .route-stage-loader（top: var(--navbar-height) / bottom: 0）严格同心，
+  // 底部光学抬升令加载动画落在可见舞台 45% 心理学视觉中心。
+  min-height: calc(100vh - var(--navbar-height, 62px));
+  padding: 0 v.$space-4 clamp(36px, 9vh, 96px);
+
+  .admin-content & {
+    min-height: calc(100vh - var(--navbar-height, 62px) - 48px);
+  }
 }
 
 .raricy-loader {
@@ -88,44 +116,464 @@
   color: var(--color-text-secondary);
 }
 
-// ── 内容就绪后的平顺入场（零 scale）──────────────────────────────────────────
-@keyframes content-fade-in {
+// ── 内容就绪后的舒缓错峰入场（零 scale，位移与透明度分离曲线）──────────────
+// 与首页柔顺曲线家族一脉相承：位移走 680ms 轻缓长收尾，透明度 480ms 先行显影，
+// 首屏列表按 56ms 节拍波浪铺开（第 8 项起封顶 360ms），既舒展从容又不拖慢翻页。
+@keyframes content-rise {
   from {
-    opacity: 0;
-    transform: translateY(8px);
+    transform: translateY(18px);
   }
   to {
-    opacity: 1;
     transform: none;
   }
 }
 
+@keyframes content-rise-sm {
+  from {
+    transform: translateY(14px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes content-opacity {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
 .fade-enter {
-  animation: content-fade-in 360ms v.$motion-easing both;
+  animation:
+    content-rise-sm 560ms cubic-bezier(0.22, 0.68, 0.32, 1) both,
+    content-opacity 420ms cubic-bezier(0.35, 0, 0.45, 1) both;
 }
 
 .stagger-enter > * {
-  animation: content-fade-in 420ms v.$motion-easing both;
+  animation:
+    content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) both,
+    content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) both;
 }
 
-@for $i from 1 through 8 {
+@for $i from 1 through 7 {
   .stagger-enter > *:nth-child(#{$i}) {
-    animation-delay: #{($i - 1) * 32}ms;
+    animation-delay: #{($i - 1) * 56}ms;
   }
 }
 
-.stagger-enter > *:nth-child(n + 9) {
-  animation-delay: 256ms;
+.stagger-enter > *:nth-child(n + 8) {
+  animation-delay: 360ms;
+}
+
+// ── 全站导航顶部细进度条与 120ms 主舞台 RaricyLoader 接管层 ─────────────────
+.route-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 2.5px;
+  z-index: calc(v.$z-header + 5);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity v.$feedback-duration v.$feedback-easing;
+
+  &.is-visible {
+    opacity: 1;
+  }
+}
+
+.route-progress__bar {
+  width: 100%;
+  height: 100%;
+  background: var(--color-brand-primary);
+  clip-path: inset(0 calc(100% - var(--route-progress, 0%)) 0 0);
+  transition: clip-path 320ms cubic-bezier(0.22, 0.78, 0.32, 1);
+
+  .route-progress.is-finishing & {
+    transition: clip-path 180ms ease-out;
+  }
+}
+
+.route-stage-loader {
+  position: fixed;
+  top: var(--navbar-height, 62px);
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: calc(v.$z-header - 1);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  // 底部光学抬升：让 Logo 稳落在顶栏以下可视舞台 ~45% 心理学视觉中心，避免几何 50% 的下坠感。
+  padding: 0 v.$space-4 clamp(36px, 9vh, 96px);
+  // 浅色 64% 页底 + 12px 柔雾毛玻璃：清晰透出底层上下文又不抢 Logo 视线。
+  background: color-mix(in srgb, var(--color-background-page) 64%, transparent);
+  backdrop-filter: blur(12px) saturate(120%);
+  -webkit-backdrop-filter: blur(12px) saturate(120%);
+  animation: raricy-loader-reveal 300ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards;
+
+  [data-theme='dark'] & {
+    // 深色底与卡片亮度接近，降到 54% 不透明度并略增模糊，确保深色毛玻璃同样通透可见。
+    background: color-mix(in srgb, var(--color-background-page) 54%, transparent);
+    backdrop-filter: blur(14px) saturate(125%);
+    -webkit-backdrop-filter: blur(14px) saturate(125%);
+  }
+
+  .raricy-loader-wrap {
+    animation: none;
+  }
+
+  &.is-leaving {
+    pointer-events: none;
+    animation: raricy-loader-leave 280ms cubic-bezier(0.35, 0, 0.45, 1) forwards;
+  }
+}
+
+// ── 共享子壳内容区 & 同页列表就地加载：统一内容本体原生高斯虚化 ──────────────
+// 不在局部盖生硬的矩形 backdrop-filter 补丁块（避免画布内切边与脏灰矩形），
+// 而是让加载区域内的内容本体原地高斯散景虚化，边缘自然融入 L0 页底；
+// 加载动画通过 useOpticalCenter 精准悬停在可见区域的 45% 心理学视觉中心。
+.subshell-pending-region,
+.inline-pending-region {
+  position: relative;
+  min-height: 220px;
+}
+
+.subshell-pending-region__body,
+.inline-pending-region__body {
+  transition:
+    filter 280ms cubic-bezier(0.22, 0.68, 0.32, 1),
+    opacity 280ms cubic-bezier(0.35, 0, 0.45, 1);
+}
+
+.subshell-pending-region.is-pending > .subshell-pending-region__body,
+.inline-pending-region.is-pending > .inline-pending-region__body {
+  filter: blur(8px);
+  opacity: 0.48;
+  pointer-events: none;
+  user-select: none;
+
+  [data-theme='dark'] & {
+    filter: blur(10px);
+    opacity: 0.42;
+  }
+}
+
+// ── 分页无错峰水平推拉（零高斯模糊；选页栏作为高一级控制器原地稳停可打断）──
+@keyframes page-turn-next {
+  from {
+    transform: translateX(var(--pager-shift, 28px));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes page-turn-prev {
+  from {
+    transform: translateX(calc(-1 * var(--pager-shift, 28px)));
+  }
+  to {
+    transform: none;
+  }
+}
+
+@keyframes page-turn-refresh {
+  from {
+    transform: translateY(12px);
+  }
+  to {
+    transform: none;
+  }
+}
+
+// 长列表翻页归顶时，原在屏选页栏与加载层同拍（200ms）轻快向下滑出并淡出，绝不折行变厚。
+@keyframes pager-dock-drop {
+  from {
+    transform: translate3d(-50%, 0, 0);
+    opacity: 1;
+  }
+  to {
+    transform: translate3d(-50%, var(--pager-exit-y, 120px), 0);
+    opacity: 0;
+  }
+}
+
+.pagination.is-pager-exiting,
+.admin-pager.is-pager-exiting {
+  position: fixed !important;
+  top: var(--pager-exit-top, auto);
+  left: var(--pager-exit-cx, 50%);
+  width: max-content !important;
+  max-width: calc(100vw - 32px);
+  flex-wrap: nowrap !important;
+  margin: 0 !important;
+  z-index: 45 !important;
+  pointer-events: none;
+  will-change: transform, opacity;
+  animation: pager-dock-drop 200ms cubic-bezier(0.28, 0, 0.58, 1) forwards;
+
+  @media (max-width: 576px) {
+    width: calc(100vw - 32px) !important;
+    flex-wrap: wrap !important;
+  }
+}
+
+.inline-pending-region {
+  --pager-shift: 28px;
+
+  @media (max-width: 576px) {
+    --pager-shift: 20px;
+  }
+
+  > .inline-pending-region__body > .pagination,
+  > .inline-pending-region__body > .admin-pager {
+    position: relative;
+    z-index: 8;
+  }
+}
+
+// 翻页退场：仅正文内容区无错峰整体水平移出 + 淡出（纯 transition 保证中途改点打断零回闪），
+// 选页栏原地纹丝不动、零模糊且保持 100% 可点击重选。
+.inline-pending-region.is-pager-leaving {
+  overflow-x: clip;
+
+  > .inline-pending-region__body > :not(.pagination):not(.admin-pager) {
+    pointer-events: none;
+    user-select: none;
+    opacity: 0;
+    transition:
+      transform 210ms cubic-bezier(0.32, 0, 0.67, 1),
+      opacity 180ms cubic-bezier(0.35, 0, 0.65, 1);
+  }
+}
+
+.inline-pending-region.is-pager-dir-next > .inline-pending-region__body > :not(.pagination):not(.admin-pager) {
+  transform: translateX(calc(-1 * var(--pager-shift, 28px)));
+}
+
+.inline-pending-region.is-pager-dir-prev > .inline-pending-region__body > :not(.pagination):not(.admin-pager) {
+  transform: translateX(var(--pager-shift, 28px));
+}
+
+.inline-pending-region.is-entering {
+  // 仅在 560ms 入场窗内裁切横向位移防出横滚条，落定后恢复以保护卡片悬停蓝光。
+  overflow-x: clip;
+  --pager-enter-delay: 0ms;
+
+  &.is-entering-after-loader {
+    --pager-enter-delay: 70ms;
+  }
+
+  > .inline-pending-region__body {
+    // 筛选刷新后新 DOM 已替换，立刻撤掉旧虚化尾帧避免新卡「糊着浮现」。
+    transition: none;
+    filter: none;
+    opacity: 1;
+  }
+}
+
+// 翻页/同页刷新后持久压住单卡默认 .stagger-enter，避免临时入场类移除后二段重播。
+.inline-pending-region.is-stagger-suppressed .stagger-enter > * {
+  animation: none;
+}
+
+.inline-pending-region.is-entering-next > .inline-pending-region__body > :not(.pagination):not(.admin-pager) {
+  animation:
+    page-turn-next 420ms cubic-bezier(0.22, 0.72, 0.28, 1) var(--pager-enter-delay, 0ms) both,
+    content-opacity 300ms cubic-bezier(0.25, 0.1, 0.35, 1) var(--pager-enter-delay, 0ms) both;
+}
+
+.inline-pending-region.is-entering-prev > .inline-pending-region__body > :not(.pagination):not(.admin-pager) {
+  animation:
+    page-turn-prev 420ms cubic-bezier(0.22, 0.72, 0.28, 1) var(--pager-enter-delay, 0ms) both,
+    content-opacity 300ms cubic-bezier(0.25, 0.1, 0.35, 1) var(--pager-enter-delay, 0ms) both;
+}
+
+// 同页筛选 / 搜索 / 排序刷新：保持轻柔纵向就位。
+.inline-pending-region.is-entering-refresh {
+  .stagger-enter > * {
+    animation:
+      page-turn-refresh 460ms cubic-bezier(0.22, 0.68, 0.32, 1) both,
+      content-opacity 340ms cubic-bezier(0.35, 0, 0.45, 1) both;
+  }
+
+  > .inline-pending-region__body > :not(.pagination):not(.admin-pager):not(.stagger-enter):not(:has(.stagger-enter)) {
+    animation:
+      page-turn-refresh 420ms cubic-bezier(0.22, 0.68, 0.32, 1) 40ms both,
+      content-opacity 320ms cubic-bezier(0.35, 0, 0.45, 1) 40ms both;
+  }
+}
+
+@for $i from 1 through 6 {
+  .inline-pending-region.is-entering-refresh .stagger-enter > *:nth-child(#{$i}) {
+    animation-delay: #{40 + ($i - 1) * 32}ms;
+  }
+}
+
+.inline-pending-region.is-entering-refresh .stagger-enter > *:nth-child(n + 7) {
+  animation-delay: 200ms;
+}
+
+.subshell-pending-region__overlay,
+.inline-pending-region__overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 6;
+  pointer-events: none;
+  animation: raricy-loader-reveal 280ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards;
+
+  .raricy-loader-wrap {
+    animation: none;
+  }
+
+  &.is-leaving {
+    animation: raricy-loader-leave 210ms cubic-bezier(0.35, 0, 0.45, 1) forwards;
+  }
+}
+
+.subshell-pending-region__spinner,
+.inline-pending-region__spinner {
+  position: absolute;
+  left: 50%;
+  top: var(--loader-center-y, 45%);
+  transform: translate(-50%, -50%);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+// loading.tsx / Suspense / 弹窗内 RaricyLoader 卸载时的原位淡出残影（不拦点击）
+.loader-exit-ghost {
+  position: fixed;
+  z-index: calc(v.$z-header - 1);
+  pointer-events: none;
+  animation: raricy-loader-leave 280ms cubic-bezier(0.35, 0, 0.45, 1) forwards;
+
+  .raricy-loader-wrap {
+    animation: none;
+  }
+}
+
+.loader-exit-ghost--modal {
+  z-index: calc(v.$z-modal + 1);
+}
+
+// ── 全局路由内容舞台（仅作用于透明度，不加 transform 以保护 sticky 与 fixed 定位）──
+@keyframes page-stage-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+.page-stage {
+  animation: page-stage-in 360ms cubic-bezier(0.35, 0, 0.45, 1) both;
+  transition: opacity 220ms cubic-bezier(0.35, 0, 0.45, 1);
+
+  // 离场仅轻降到 0.92：既给 0ms 响应感，又保留底层卡片明度供毛玻璃层清晰透出。
+  &.is-route-leaving {
+    opacity: 0.92;
+  }
+}
+
+.page-stage--bare {
+  animation: none;
+}
+
+// ── 按钮内部单色细环加载态（方案 A：currentColor，锁宽防抖动）─────────────────
+@keyframes btn-ring-spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.btn-spinner {
+  display: inline-block;
+  width: 0.95em;
+  height: 0.95em;
+  flex: none;
+  border-radius: 50%;
+  border: 2px solid color-mix(in srgb, currentColor 26%, transparent);
+  border-top-color: currentColor;
+  vertical-align: -0.14em;
+  animation: btn-ring-spin 680ms linear infinite;
+}
+
+.is-btn-loading {
+  position: relative;
+  pointer-events: none;
+}
+
+.btn-label--hidden {
+  visibility: hidden;
+}
+
+.btn-spinner-overlay {
+  position: absolute;
+  inset: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.btn[aria-busy='true'],
+.button[aria-busy='true'],
+.button-primary[aria-busy='true'],
+.button-primary-solid[aria-busy='true'],
+.button-secondary[aria-busy='true'] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .raricy-loader-wrap {
-    opacity: 1;
+  .raricy-loader-wrap,
+  .raricy-loader-wrap--immediate,
+  .route-stage-loader,
+  .subshell-pending-region__overlay,
+  .subshell-pending-region__body,
+  .loader-exit-ghost,
+  .inline-pending-region__overlay,
+  .inline-pending-region__body,
+  .page-stage {
     animation: none;
+    transition: none;
+  }
+
+  .raricy-loader-wrap,
+  .raricy-loader-wrap--immediate,
+  .route-stage-loader,
+  .subshell-pending-region__overlay,
+  .loader-exit-ghost,
+  .inline-pending-region__overlay,
+  .page-stage {
+    opacity: 1;
+  }
+
+  .route-progress__bar {
+    transition: none;
+  }
+
+  .btn-spinner {
+    animation-duration: 1.6s;
   }
 
   .fade-enter,
-  .stagger-enter > * {
+  .stagger-enter > *,
+  .inline-pending-region.is-entering .stagger-enter > *,
+  .inline-pending-region.is-entering > .inline-pending-region__body > *,
+  .inline-pending-region.is-pager-leaving > .inline-pending-region__body > *,
+  .pagination.is-pager-exiting,
+  .admin-pager.is-pager-exiting {
     animation: none;
+    transition: none;
   }
 }
