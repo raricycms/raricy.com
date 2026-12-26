@@ -290,36 +290,38 @@
   }
 }
 
-// 长列表翻页归顶时，原在屏选页栏与加载层同拍（200ms）轻快向下滑出并淡出，绝不折行变厚。
+// 长列表翻页归顶时，点击当下快照的「旧选页栏 + 在屏底栏」同距同拍（200ms）刚体向下滑出并淡出，
+// 宽度/高度/间距 100% 锁定不跳变，与 RaricyLoader 退场严丝合缝。
 @keyframes pager-dock-drop {
   from {
-    transform: translate3d(-50%, 0, 0);
+    transform: translate3d(0, 0, 0);
     opacity: 1;
   }
   to {
-    transform: translate3d(-50%, var(--pager-exit-y, 120px), 0);
+    transform: translate3d(0, var(--pager-exit-y, 140px), 0);
     opacity: 0;
   }
 }
 
-.pagination.is-pager-exiting,
-.admin-pager.is-pager-exiting {
-  position: fixed !important;
-  top: var(--pager-exit-top, auto);
-  left: var(--pager-exit-cx, 50%);
-  width: max-content !important;
-  max-width: calc(100vw - 32px);
-  flex-wrap: nowrap !important;
-  margin: 0 !important;
-  z-index: 45 !important;
+.pager-exit-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 45;
   pointer-events: none;
+  overflow: visible;
   will-change: transform, opacity;
   animation: pager-dock-drop 200ms cubic-bezier(0.28, 0, 0.58, 1) forwards;
+}
 
-  @media (max-width: 576px) {
-    width: calc(100vw - 32px) !important;
-    flex-wrap: wrap !important;
-  }
+.pager-exit-ghost {
+  position: absolute !important;
+  margin: 0 !important;
+  pointer-events: none;
+  box-sizing: border-box;
+}
+
+.pager-exit-ghost--footer {
+  z-index: 1;
 }
 
 .inline-pending-region {
@@ -571,8 +573,7 @@
   .inline-pending-region.is-entering .stagger-enter > *,
   .inline-pending-region.is-entering > .inline-pending-region__body > *,
   .inline-pending-region.is-pager-leaving > .inline-pending-region__body > *,
-  .pagination.is-pager-exiting,
-  .admin-pager.is-pager-exiting {
+  .pager-exit-layer {
     animation: none;
     transition: none;
   }

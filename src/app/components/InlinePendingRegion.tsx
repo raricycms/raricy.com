@@ -3,7 +3,6 @@
 import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import RaricyLoader from './RaricyLoader';
 import {
-  getNavigationState,
   markOverlayVisible,
   subscribeNavigation,
   type NavigationDirection,
@@ -44,18 +43,9 @@ export default function InlinePendingRegion({
   const hostRef = useRef<HTMLDivElement>(null);
   const overlayRef = useRef<HTMLDivElement>(null);
 
-  const [pendingMode, setPendingMode] = useState<PendingMode>(() => {
-    const state = getNavigationState();
-    if (!state.active || state.scope !== 'inline') return 'none';
-    if (state.trigger === 'pager') {
-      return state.direction === 'prev' ? 'pager-prev' : 'pager-next';
-    }
-    return 'blur';
-  });
-  const [overlayState, setOverlayState] = useState<OverlayState>(() => {
-    const state = getNavigationState();
-    return state.active && state.scope === 'inline' && state.trigger !== 'pager' ? 'shown' : 'hidden';
-  });
+  // 仅响应挂载后的同页 inline 导航；新挂载页面绝不继承上一次跨页或滞后 popstate 的陈旧 inline 状态。
+  const [pendingMode, setPendingMode] = useState<PendingMode>('none');
+  const [overlayState, setOverlayState] = useState<OverlayState>('hidden');
   const [enterState, setEnterState] = useState<EnterState>(null);
   const [enterDelayed, setEnterDelayed] = useState(false);
   const [suppressStagger, setSuppressStagger] = useState(false);
@@ -67,8 +57,15 @@ export default function InlinePendingRegion({
   const loaderDelayTimerRef = useRef<number | null>(null);
   const leaveTimerRef = useRef<number | null>(null);
   const enterTimerRef = useRef<number | null>(null);
-  const pagerExitTimerRef = useRef<number | null>(null);
-  const exitingPagerRef = useRef<HTMLElement | null>(null);
+  const exitGhostTimerRef = useRef<number | null>(null);
+  const exitGhostRootRef = useRef<HTMLDivElement | null>(null);
+  const pagerSnapshotRef = useRef<{
+    pagerClone: HTMLElement;
+    pagerRect: { left: number; top: number; width: number; height: number };
+    footerClone: HTMLElement | null;
+    footerRect: { left: number; top: number; width: number; height: number } | null;
+    scrollY: number;
+  } | null>(null);
   const pendingMetaRef = useRef<{
     trigger: NavigationTrigger;
     direction: NavigationDirection;
@@ -88,14 +85,10 @@ export default function InlinePendingRegion({
     };
 
     const clearPagerExit = () => {
-      clearTimer(pagerExitTimerRef);
-      const pager = exitingPagerRef.current;
-      if (pager) {
-        pager.classList.remove('is-pager-exiting');
-        pager.style.removeProperty('--pager-exit-top');
-        pager.style.removeProperty('--pager-exit-cx');
-        pager.style.removeProperty('--pager-exit-y');
-        exitingPagerRef.current = null;
+      clearTimer(exitGhostTimerRef);
+      if (exitGhostRootRef.current) {
+        exitGhostRootRef.current.remove();
+        exitGhostRootRef.current = null;
       }
     };
 
@@ -109,6 +102,61 @@ export default function InlinePendingRegion({
         return sibling;
       }
       return null;
+    };
+
+    const sanitizeClone = (node: HTMLElement) => {
+      node.removeAttribute('id');
+      node.setAttribute('aria-hidden', 'true');
+      node.querySelectorAll('[id]').forEach((el) => el.removeAttribute('id'));
+      node.querySelectorAll('a, button, input').forEach((el) => el.setAttribute('tabindex', '-1'));
+    };
+
+    const captureExitSnapshot = (targetPage: number | null) => {
+      const hostEl = hostRef.current;
+      if (!hostEl) {
+        pagerSnapshotRef.current = null;
+        return;
+      }
+      const pagerEl = findPagerEl(hostEl);
+      if (!pagerEl) {
+        pagerSnapshotRef.current = null;
+        return;
+      }
+      const pr = pagerEl.getBoundingClientRect();
+      if (pr.height <= 0 || pr.top >= window.innerHeight || pr.bottom <= 0) {
+        pagerSnapshotRef.current = null;
+        return;
+      }
+      const pagerClone = pagerEl.cloneNode(true) as HTMLElement;
+      sanitizeClone(pagerClone);
+      // 显式把乐观目标页码高亮同步到克隆体上，确保与实时点击反馈严格一致、零宽度跳变。
+      if (targetPage !== null) {
+        const activeClass = pagerClone.classList.contains('admin-pager') ? 'is-active' : 'active';
+        pagerClone.querySelectorAll<HTMLElement>('[data-page]').forEach((el) => {
+          const n = Number.parseInt(el.dataset.page ?? '', 10);
+          if (Number.isFinite(n)) el.classList.toggle(activeClass, n === targetPage);
+        });
+      }
+
+      const footerEl = document.querySelector<HTMLElement>('footer.site-footer');
+      let footerClone: HTMLElement | null = null;
+      let footerRect: { left: number; top: number; width: number; height: number } | null = null;
+      if (footerEl) {
+        const fr = footerEl.getBoundingClientRect();
+        if (fr.height > 0 && fr.top < window.innerHeight && fr.bottom > 0) {
+          footerClone = footerEl.cloneNode(true) as HTMLElement;
+          sanitizeClone(footerClone);
+          footerRect = { left: fr.left, top: fr.top, width: fr.width, height: fr.height };
+        }
+      }
+
+      pagerSnapshotRef.current = {
+        pagerClone,
+        pagerRect: { left: pr.left, top: pr.top, width: pr.width, height: pr.height },
+        footerClone,
+        footerRect,
+        scrollY: window.scrollY,
+      };
     };
 
     return subscribeNavigation((ev) => {
@@ -126,6 +174,14 @@ export default function InlinePendingRegion({
             ? 'pager-prev'
             : 'pager-next'
           : 'blur';
+
+        if (isPager) {
+          // 翻页点击当下立即快照旧页选页栏（精确宽高与按钮组）及在屏底栏，
+          // 防止新页提交改变页码窗口数量后选页栏离开瞬间突然变长/变短。
+          captureExitSnapshot(ev.targetPage);
+        } else {
+          pagerSnapshotRef.current = null;
+        }
 
         pendingMetaRef.current = {
           trigger: ev.trigger,
@@ -173,41 +229,65 @@ export default function InlinePendingRegion({
         }
       }
 
-      // 翻页落地：先记录加载动画与选页栏在滚动前的屏幕坐标，再静默定位至列表顶端（短列表 0px 不滚动）：
+      // 翻页落地：先记录加载动画在滚动前的屏幕坐标，再静默定位至列表顶端（短列表 0px 不滚动）：
       // - RaricyLoader 映射回同一屏幕像素，0px 零跳动原位柔隐淡出；
-      // - 长列表归顶时，原先在屏的选页栏顺着回顶物理方向平滑向下滑出屏幕底沿（不突兀闪消），随后静默归回新页底。
+      // - 长列表归顶时，把点击当下快照的「旧选页栏 + 在屏底栏」作为刚体联动向下滑出屏幕底沿，
+      //   宽度与间距 100% 锁定不跳变，彻底消除底栏一帧闪消与选页栏变长/变短。
+      const exitSnap = pagerSnapshotRef.current;
+      pagerSnapshotRef.current = null;
+
       if (didSearchChange && meta?.trigger === 'pager' && hostEl) {
         const prevRect = hostEl.getBoundingClientRect();
         const prevViewportY =
           liveCenterYRef.current !== null ? prevRect.top + liveCenterYRef.current : null;
-        const pagerEl = findPagerEl(hostEl);
-        const prevPagerRect = pagerEl ? pagerEl.getBoundingClientRect() : null;
-        const pagerWasVisible = Boolean(
-          prevPagerRect &&
-            prevPagerRect.height > 0 &&
-            prevPagerRect.top < window.innerHeight &&
-            prevPagerRect.bottom > 0
-        );
 
         const safeTop = getSafeViewportTop(hostEl);
         const hostDocTop = prevRect.top + window.scrollY;
         const rawTarget = Math.max(0, Math.round(hostDocTop - safeTop - 16));
         const targetTop = rawTarget < 110 ? 0 : rawTarget;
-        const didScroll = Math.abs(window.scrollY - targetTop) > 20;
+        const preResetScrollY = window.scrollY;
+        const didScroll = Math.abs(preResetScrollY - targetTop) > 20;
         if (didScroll) {
           window.scrollTo({ top: targetTop, behavior: 'instant' as ScrollBehavior });
         }
 
-        if (didScroll && pagerEl && prevPagerRect && pagerWasVisible && !reducedMotion) {
+        if (didScroll && exitSnap && !reducedMotion) {
           clearPagerExit();
-          const exitDist = Math.min(130, Math.max(88, Math.round(window.innerHeight - prevPagerRect.top + 24)));
-          const centerX = Math.round((prevPagerRect.left + prevPagerRect.width / 2) * 2) / 2;
-          pagerEl.style.setProperty('--pager-exit-top', `${Math.round(prevPagerRect.top)}px`);
-          pagerEl.style.setProperty('--pager-exit-cx', `${centerX}px`);
-          pagerEl.style.setProperty('--pager-exit-y', `${exitDist}px`);
-          pagerEl.classList.add('is-pager-exiting');
-          exitingPagerRef.current = pagerEl;
-          pagerExitTimerRef.current = window.setTimeout(() => {
+          const root = document.createElement('div');
+          root.className = 'pager-exit-layer';
+          root.setAttribute('aria-hidden', 'true');
+
+          const rawDelta = exitSnap.scrollY - preResetScrollY;
+          const scrollDelta = Math.abs(rawDelta) < 200 ? rawDelta : 0;
+          const pagerTop = exitSnap.pagerRect.top + scrollDelta;
+
+          const exitDist = Math.min(
+            180,
+            Math.max(108, Math.round(window.innerHeight - pagerTop + 24))
+          );
+          root.style.setProperty('--pager-exit-y', `${exitDist}px`);
+
+          const { pagerClone, pagerRect, footerClone, footerRect } = exitSnap;
+          pagerClone.classList.add('pager-exit-ghost');
+          pagerClone.style.left = `${pagerRect.left.toFixed(2)}px`;
+          pagerClone.style.top = `${pagerTop.toFixed(2)}px`;
+          pagerClone.style.width = `${pagerRect.width.toFixed(2)}px`;
+          pagerClone.style.height = `${pagerRect.height.toFixed(2)}px`;
+          root.appendChild(pagerClone);
+
+          if (footerClone && footerRect) {
+            const footerTop = footerRect.top + scrollDelta;
+            footerClone.classList.add('pager-exit-ghost', 'pager-exit-ghost--footer');
+            footerClone.style.left = `${footerRect.left.toFixed(2)}px`;
+            footerClone.style.top = `${footerTop.toFixed(2)}px`;
+            footerClone.style.width = `${footerRect.width.toFixed(2)}px`;
+            footerClone.style.height = `${footerRect.height.toFixed(2)}px`;
+            root.appendChild(footerClone);
+          }
+
+          document.body.appendChild(root);
+          exitGhostRootRef.current = root;
+          exitGhostTimerRef.current = window.setTimeout(() => {
             clearPagerExit();
           }, PAGER_EXIT_MS);
         }
@@ -278,15 +358,12 @@ export default function InlinePendingRegion({
       if (loaderDelayTimerRef.current !== null) window.clearTimeout(loaderDelayTimerRef.current);
       if (leaveTimerRef.current !== null) window.clearTimeout(leaveTimerRef.current);
       if (enterTimerRef.current !== null) window.clearTimeout(enterTimerRef.current);
-      if (pagerExitTimerRef.current !== null) window.clearTimeout(pagerExitTimerRef.current);
-      const pager = exitingPagerRef.current;
-      if (pager) {
-        pager.classList.remove('is-pager-exiting');
-        pager.style.removeProperty('--pager-exit-top');
-        pager.style.removeProperty('--pager-exit-cx');
-        pager.style.removeProperty('--pager-exit-y');
-        exitingPagerRef.current = null;
+      if (exitGhostTimerRef.current !== null) window.clearTimeout(exitGhostTimerRef.current);
+      if (exitGhostRootRef.current) {
+        exitGhostRootRef.current.remove();
+        exitGhostRootRef.current = null;
       }
+      pagerSnapshotRef.current = null;
     };
   }, []);
 

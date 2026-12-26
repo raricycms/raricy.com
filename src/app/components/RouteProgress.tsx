@@ -35,6 +35,8 @@ export default function RouteProgress() {
   const pathname = usePathname();
   const searchParams = useSearchParams();
   const searchKey = searchParams.toString();
+  const committedRouteRef = useRef({ pathname, search: searchKey ? `?${searchKey}` : '' });
+  committedRouteRef.current = { pathname, search: searchKey ? `?${searchKey}` : '' };
 
   const [visible, setVisible] = useState(false);
   const [finishing, setFinishing] = useState(false);
@@ -227,8 +229,31 @@ export default function RouteProgress() {
     };
 
     const onPopState = () => {
-      // 浏览器历史回退/前进只启动顶部轻进度条，不强拉全屏毛玻璃，防止同页筛选回退时误遮全屏。
-      beginNavigation('inline');
+      const cur = committedRouteRef.current;
+      let nextUrl: URL;
+      let curUrl: URL;
+      try {
+        nextUrl = new URL(window.location.href);
+        curUrl = new URL(`${cur.pathname}${cur.search}`, window.location.origin);
+      } catch {
+        endNavigation();
+        return;
+      }
+
+      // 若 Next.js 已从路由缓存同步完成返回恢复，或本次仅为同页 hash 回退，直接收尾，
+      // 绝不再滞后开启加载态（避免返回到 /blog 等列表页后永久卡在模糊 + RaricyLoader）。
+      if (nextUrl.pathname === curUrl.pathname && nextUrl.search === curUrl.search) {
+        endNavigation();
+        return;
+      }
+
+      // 按真实起止路径严格分类作用域（跨页返回走 global 90ms 防闪，同页筛选/翻页返回才走 inline）。
+      const decision = classifyNavigation(curUrl, nextUrl);
+      if (!decision) {
+        endNavigation();
+        return;
+      }
+      beginNavigation(decision.scope, decision.subShell);
     };
 
     document.addEventListener('click', onDocumentClick, true);
