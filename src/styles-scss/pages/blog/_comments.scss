@@ -6,183 +6,408 @@
 // ─────────────────────────────────────────────────────────────────────────────
 // 博客评论区（CommentSection.tsx）
 //
-// 【版式】页面底色上摆一张张卡片（不描边、常态不托阴影），层级靠**底色层级 +
-// 缩进**表达，不靠分割线：
-//   · 标题行：品牌淡底圆形图标 + 「评论」 + 总数胶囊（数字走 .numeric）；
-//   · 发表评论：没有外卡 —— RichComposer 的面板本身就是字段（一级卡片色、20px
-//     圆角、聚焦光晕），直接坐在页面底色上；
-//   · 每一条评论（每一层）各自是一张卡：底色按层深交替一级 / 二级卡片色
-//     （根 = --color-background-card，子 = --color-background-content，孙 = 一级…）。
-//     颜色由 TSX 按 depth % 2 写成内联变量 --comment-card-bg，这里只读变量 ——
-//     不为任意深度写 N 条选择器（深层楼中楼 e2e 会造 20 层）；
-//   · 楼中楼：嵌套列表透明、只留左内距表达层级；**同层换卡不换线** —— 同级子评论
-//     之间没有 border-top 分割线，靠卡片间距隔开；
-//   · 正文与操作行都**从头像左边缘起排**（不再让出头像列），与身份行同一竖线；
-//   · 带子楼的评论在**操作行右端**有一颗折叠箭头（.comment-collapse），折叠时子列表
-//     用 hidden 退出排版。
-//
-// 【两条几何契约】tests/e2e/comment-layout.spec.ts 的用例钉着，改版时一并守住：
-//   ① 深层楼中楼不许把评论挤成「一行一个字」—— `.comment-item` 的 min-width 是**固定
-//      px**（不能写 min(240px, 100%)，那会随可用宽度一起缩 = 等于没设）；
-//   ② 横向溢出**只由顶层 `.comment-list` 接住**（overflow-x: auto），中间层必须保持
-//      visible，否则每层各画一条横条。页面与 `.blog-detail` 都不许长出横条。
-//
-// 每层都是独立卡片，展开子回复时仍保留下内距，让子卡片与父卡片底边之间留白。
-// 嵌套列表不额外添加下外边距，收尾由各自卡片的内距承担。
+// 【版式语言】零竖线、零多层斑马套娃、全页同源胶囊体系：
+//   · 抬头行：极简「评论」+ 柔和计数微胶囊，右侧配全站原生 Segmented「最新 / 最热」；
+//   · 写作卡：L1 主纸面卡（30px），左右双 44px 同心大胶囊底栏（左 5 工具图标组 /
+//     右样式 2 复选「匿名」+ primary-solid 发表评论），引用博客卡所见即所得 20px；
+//   · 分支成舱：每条根评论为 L1 主楼卡（30px），主楼下每个一级回复及其追问各占独立
+//     L2 分支舱（30px，左缘 56px 精确对齐主楼文本左基线）；舱内追问统一缩进一档封顶
+//     （46px 精确对齐层主文本左基线，彻底告别无限深缩与内部滚动条），每条追问顶部带
+//     单行引文胶囊（悬停亮起 20px 同心微蓝块、点击滚闪定位）；
+//   · 胶囊操作条：点赞 / 回复 / 置顶（仅作者）/ 删除统一收进 38px 同心胶囊底座，
+//     0px 严守正文左基线。
 // ─────────────────────────────────────────────────────────────────────────────
 
-// ── 标题行 ──────────────────────────────────────────────────────────────────
-
 .comment-section {
+    interpolate-size: allow-keywords;
+    display: flex;
+    flex-direction: column;
+    gap: 20px;
     margin: 0;
 }
+
+// ── 抬头行（整页联动入场第 3 拍：140ms 承接上方文章底栏 80ms）───────────────
 
 .comment-section__head {
     display: flex;
     align-items: center;
-    margin: 0 0 16px;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 0 6px;
+    animation:
+        content-rise-sm 560ms cubic-bezier(0.22, 0.68, 0.32, 1) 140ms backwards,
+        content-opacity 400ms cubic-bezier(0.35, 0, 0.45, 1) 140ms backwards;
+}
+
+.comment-section__title-wrap {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
 }
 
 .comment-section__title {
-    display: flex;
-    align-items: center;
-    gap: 10px;
     margin: 0;
-    font-size: 1.3rem;
+    font-size: 1.25rem;
     font-weight: 700;
     line-height: 1.2;
-    letter-spacing: -0.01em;
+    letter-spacing: -0.015em;
     color: var(--color-text-primary);
-}
-
-/* 图标底座与 .comment-blog__icon 同一档（淡底 + 品牌字色）；
-   淡色底座的小图标容器一律圆形（docs/frontend-styles.md §3.3），头像才走 8% 方角。 */
-.comment-section__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    flex: none;
-    width: 34px;
-    height: 34px;
-    border-radius: 50%;
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-
-    svg {
-        width: 18px;
-        height: 18px;
-    }
 }
 
 .comment-section__count {
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    min-width: 26px;
-    height: 22px;
-    padding: 0 8px;
-    border-radius: 999px;
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
+    min-width: 28px;
+    height: 24px;
+    padding: 0 10px;
+    border-radius: v.$radius-max;
+    background: var(--color-surface-tint);
+    color: var(--color-text-secondary);
     font-size: 0.8rem;
-    font-weight: 700;
+    font-weight: 600;
 }
 
-// ── 输入区（与讨论共用 RichComposer，这里只换面板底色）────────────────────────
-//
-// 与讨论输入区共用同一份样式（components/_composer.scss），只是 BEM 前缀不同。
-// ⚠️ 不要在这里写 `.comment-form textarea { ... }`：那条选择器（0-1-1）会压过
-// `.comment-composer__input`（0-1-0），把面板内的透明输入框重新涂成卡片底色。
+.comment-sort {
+    min-width: 124px;
+
+    .segmented__btn {
+        height: 30px;
+        padding: 0 15px;
+        font-size: 0.82rem;
+        font-weight: 600;
+    }
+}
+
+// ── 输入区（复用 RichComposer comment 变体，讨论区零改动）────────────────────
+
 @include composer.rich-composer('comment-composer');
 
-/* 顶部主输入框**没有外卡**：面板自己就是那个字段（多行 → 20px 圆角、聚焦光晕），
-   直接坐在页面底色上。所以 .comment-form 不再有背景 / 内距 / 圆角，只留与下方
-   评论列表的间距。 */
 .comment-form {
-    margin: 0 0 16px;
+    margin: 0 0 8px;
     padding: 0;
     background: transparent;
+
+    // 整页联动入场第 4 拍：195ms 顺接抬头（backwards 绝不锁死聚焦光晕与后续交互）
+    &:not(.is-inline) {
+        animation:
+            content-rise 640ms cubic-bezier(0.22, 0.68, 0.32, 1) 195ms backwards,
+            content-opacity 440ms cubic-bezier(0.35, 0, 0.45, 1) 195ms backwards;
+    }
+
+    .comment-composer__panel {
+        gap: 0;
+        background: var(--color-background-card);
+        border-radius: v.$radius-card;
+        padding: 20px 22px 16px;
+    }
+
+    &.is-inline {
+        margin: 16px 0 0;
+        animation:
+            content-rise-sm 380ms cubic-bezier(0.22, 0.68, 0.32, 1) 0ms backwards,
+            content-opacity 260ms cubic-bezier(0.35, 0, 0.45, 1) 0ms backwards;
+
+        .comment-composer__panel {
+            border-radius: v.$radius-field;
+            background: var(--color-background-content);
+            padding: 14px 16px 12px;
+        }
+    }
 }
 
-/* 主输入框用 L2 卡内嵌底色（`--color-background-content`），不再抬成一级卡片色：
-    它是一枚「字段」而不是一张评论卡 —— 与卡片同色时读者会把它当成「还没有内容的
-    评论」，L2 弱背景则一眼看出这是可写的字段。层级靠圆角与聚焦光晕表达。 */
-.comment-form .comment-composer__panel {
+/* 落在 L2 分支舱内时自动走 6% 自适应半透层，防底色撞车 */
+.comment-pod .comment-form.is-inline .comment-composer__panel {
+    background: var(--color-surface-tint);
+}
+
+.comment-composer__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.comment-composer__reply-tag {
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 12px;
+    border-radius: v.$radius-max;
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+    font-size: 0.78rem;
+    font-weight: 600;
+}
+
+.comment-composer__dismiss {
+    width: 28px;
+    height: 28px;
+}
+
+/* 待发引用博客卡：与发出态 .comment-blog 100% 同构，所见即所得 */
+.comment-composer__blog {
+    display: inline-flex;
+    align-items: center;
+    gap: 11px;
+    align-self: flex-start;
+    max-width: 100%;
+    margin-bottom: 10px;
+    padding: 10px 12px 10px 10px;
+    border-radius: v.$radius-field;
+    background: var(--color-background-content);
+    color: var(--color-text-primary);
+}
+
+.comment-form.is-inline .comment-composer__blog {
+    background: var(--color-surface-tint);
+}
+
+.comment-composer__blog-icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+
+    svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+
+.comment-composer__blog-main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+}
+
+.comment-composer__blog-title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.35;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.comment-composer__blog-author {
+    font-size: 0.77rem;
+    color: var(--color-text-secondary);
+    line-height: 1.3;
+}
+
+.comment-composer__blog-remove {
+    @include m.hit-target-44(-8px);
+    position: relative;
+    border: none;
+    flex: none;
+    margin-left: 4px;
+    width: 28px;
+    height: 28px;
+    border-radius: 50%;
+    background: transparent;
+    color: var(--color-text-secondary);
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    cursor: pointer;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+                color v.$feedback-duration v.$feedback-easing;
+
+    svg {
+        width: 14px;
+        height: 14px;
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            background: var(--color-warning-secondary);
+            color: var(--color-warning-primary);
+        }
+    }
+
+    &:active {
+        background: var(--color-warning-primary);
+        color: #fff;
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-brand-primary);
+        outline-offset: 2px;
+    }
+}
+
+.comment-composer__image {
+    margin-bottom: 10px;
+}
+
+.comment-composer__image-remove {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+
+    svg {
+        width: 12px;
+        height: 12px;
+    }
+}
+
+.comment-composer__input {
+    padding: 2px 0;
+    font-size: 0.95rem;
+    line-height: 1.68;
+    min-height: 76px;
+    max-height: 240px;
+    field-sizing: content;
+    min-block-size: 3lh;
+    max-block-size: 10lh;
+}
+
+.comment-form.is-inline .comment-composer__input {
+    min-height: 56px;
+    min-block-size: 2.2lh;
+}
+
+/* 底栏：左下工具大胶囊 + 右下「匿名 + 发表评论」大胶囊，44px / 4px / 36px 精确同心 */
+.comment-composer__foot {
+    justify-content: space-between;
+    gap: 12px;
+    margin-top: 14px;
+    padding: 0;
+    flex-wrap: wrap;
+}
+
+.comment-composer__toolbar {
+    display: inline-flex;
+    align-items: center;
+    gap: 2px;
+    height: 44px;
+    padding: 4px;
+    border-radius: v.$radius-max;
     background: var(--color-background-content);
 }
 
-/* 就地回复：表单挂到被回复那条评论下面。**不套外框** —— 只有输入面板本身
-   （与顶部主输入框同一档观感），下方紧跟子回复列表。
-   不再左右缩进：正文本身就是从卡片左边缘（头像左边缘）起排的，表单跟着它走才同一条
-   竖线；缩进会成为唯一的例外。 */
-.comment-form.is-inline {
-    margin: 14px 0 0;
+.comment-form.is-inline .comment-composer__toolbar {
+    height: 40px;
+    padding: 4px;
+    background: var(--color-surface-tint);
 }
 
-/* 就地面板**不能用某一档固定的底色**：它坐在评论卡上，而卡片底色按层深在
-   一级 / 二级之间交替（白 / 浅灰）。选白会在白卡上消失，选 content 会在二级卡上消失
-   —— 两种都是「框看起来没渲染」的静默版式错。改用一层**半透明灰罩**：叠在哪种卡上
-   都比卡本身深一档，明暗两套主题同理（text-primary 与背景永远反向）。
-   ⚠️ 别换成 var(--color-background-subtle)：它在浅色下与卡内内容底色只差 1~3 个
-   RGB 值，二级卡上等于没有。 */
-.comment-form.is-inline .comment-composer__panel {
-    background: color-mix(in srgb, var(--color-text-primary) 6%, transparent);
+.comment-composer__icon-btn {
+    width: 36px;
+    height: 36px;
+
+    svg {
+        width: 17px;
+        height: 17px;
+    }
 }
 
-/* 「匿名」勾选项 —— 只有评论区有（讨论区不传 anonToggle，那一整段根本不渲染）。
-   底条仍是「提示在左、操作在右」：margin-left:auto 把它连同提交按钮一起推到右边。
+.comment-form.is-inline .comment-composer__icon-btn {
+    width: 32px;
+    height: 32px;
 
-   ★ 变的是「匿名」**前面那颗勾选钮**，不是这两个字：
-     · 勾选钮 = 一枚圆形按钮 + 圆心的 ✔ 图标（lucide Check，装饰性，aria-hidden）；
-     · 「匿名」两个字保持普通标签文字 —— 颜色不跟状态变，也不套底色。
-   变色递进照文章页点赞按钮（.like-btn / §5.1 / §6.1）：
-     · 空闲：中性圆底 + 次级色 ✔；
-     · 悬停（仅真实指针）：品牌淡底 + 品牌色 ✔；
-     · 按下：品牌实底 + 白 ✔；
-     · 勾选（.is-checked）：**品牌实底 + 白 ✔**，并常驻一层状态光晕
-       （--shadow-glow-brand，见 base/_root.scss）。
-     勾选态刻意不走「淡底」那一档：checkbox 的「打勾 = 已选」要一眼看得出来，
-     淡底留给悬停；实底 + 光晕把「这条会匿名发出」钉住。
-   停手态的圆底用一层**半透明灰罩**而不是某个固定底色：它坐在输入面板上（浅色主题下
-   面板底色与 --color-background-content 只差 1~3 个 RGB 值，固定色几乎看不见），
-   半透明罩叠在哪种底上都深一档，明暗两套主题同理。
-   ⚠️ input 仍是原生 checkbox（语义 / 键盘 / 屏幕阅读器 / e2e 的 .check() 都靠它），
-   只是 appearance:none 后由这里画成圆；别改成 `display:none` / 0×0 —— 点不到，
-   焦点框也会一起消失。 */
-.comment-composer__anon {
+    svg {
+        width: 15px;
+        height: 15px;
+    }
+}
+
+.comment-composer__right {
+    display: inline-flex;
+    align-items: center;
+    gap: 10px;
     margin-left: auto;
+}
+
+.comment-composer__hint {
+    margin-right: 0;
+    display: inline-flex;
+    align-items: center;
+    height: 26px;
+    padding: 0 11px;
+    border-radius: v.$radius-max;
+    background: var(--color-surface-tint);
+    color: var(--color-text-secondary);
+    font-size: 0.76rem;
+    font-weight: 600;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+                color v.$feedback-duration v.$feedback-easing;
+
+    &.is-warn {
+        background: var(--color-accent-amber-soft);
+        color: var(--color-accent-amber);
+    }
+
+    &.is-over {
+        background: var(--color-warning-secondary);
+        color: var(--color-warning-primary);
+    }
+}
+
+.comment-composer__submit-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    height: 44px;
+    padding: 4px 4px 4px 16px;
+    border-radius: v.$radius-max;
+    background: var(--color-background-content);
+}
+
+.comment-form.is-inline .comment-composer__submit-pill {
+    height: 40px;
+    padding: 4px 4px 4px 14px;
+    background: var(--color-surface-tint);
+}
+
+/* 全站标准「样式 2 复选框」（5px 圆角无边框方框 + 选中实蓝白 ✓ 与品牌柔光） */
+.comment-composer__anon {
     flex: none;
     display: inline-flex;
     align-items: center;
-    gap: 6px;
-    font-size: 0.75rem;
+    gap: 8px;
+    height: 36px;
+    padding: 0 10px 0 0;
+    font-size: 0.84rem;
+    font-weight: 500;
     color: var(--color-text-secondary);
     white-space: nowrap;
     user-select: none;
     cursor: pointer;
+    transition: color v.$feedback-duration v.$feedback-easing;
 
-    /* 圆钮的盒子：input 铺满它，✔ 叠在正中。 */
-    &-box {
+    &:hover,
+    &.is-checked {
+        color: var(--color-text-primary);
+    }
+
+    input[type='checkbox'] {
         position: relative;
         flex: none;
         width: 20px;
         height: 20px;
-    }
-
-    input[type='checkbox'] {
-        appearance: none;
-        -webkit-appearance: none;
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
         margin: 0;
         padding: 0;
-        border: 0;
-        border-radius: 50%;
-        background: color-mix(in srgb, var(--color-text-primary) 8%, transparent);
+        border: none;
+        border-radius: v.$radius-small;
+        appearance: none;
+        -webkit-appearance: none;
+        background-color: var(--color-control-idle);
+        background-repeat: no-repeat;
+        background-position: center;
+        background-size: 13px 13px;
         cursor: pointer;
-        transition: background-color v.$feedback-duration v.$feedback-easing, box-shadow v.$feedback-duration v.$feedback-easing;
+        transition: background-color v.$feedback-duration v.$feedback-easing,
+                    box-shadow v.$feedback-duration v.$feedback-easing;
 
         &:focus-visible {
             outline: 2px solid var(--color-brand-primary);
@@ -190,329 +415,571 @@
         }
     }
 
-    &-check {
-        position: absolute;
-        top: 50%;
-        left: 50%;
-        width: 12px;
-        height: 12px;
-        transform: translate(-50%, -50%);
-        color: var(--color-text-secondary);
-        pointer-events: none;
-        transition: color v.$feedback-duration v.$feedback-easing;
-    }
-
     @media (hover: hover) and (pointer: fine) {
-        &:hover input[type='checkbox'] {
-            background: var(--color-brand-secondary);
-        }
-
-        &:hover &-check {
-            color: var(--color-brand-primary);
+        &:hover input[type='checkbox']:not(:checked) {
+            background-color: var(--color-brand-secondary);
         }
     }
 
     &:active input[type='checkbox'] {
-        background: var(--color-brand-primary);
+        background-color: var(--color-brand-primary);
     }
 
-    &:active &-check {
-        color: #fff;
-    }
-
-    /* 勾选 = 品牌实底 + 白 ✔ + 状态光晕（停手即「已选」，不等到悬停才实底）。
-       ⚠️ ✔ 的规则必须留在这一层用 `&-check` 写 —— 放进 `.is-checked { … }` 里时
-       `&` 已经变成 `.comment-composer__anon.is-checked`，`&-check` 会被拼成
-       `.comment-composer__anon.is-checked-check`（一个不存在的类，静默不生效）。 */
-    &.is-checked input[type='checkbox'] {
-        background: var(--color-brand-primary);
+    input[type='checkbox']:checked {
+        background-color: var(--color-brand-primary);
+        background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none'%3E%3Cpath d='M3.4 8.4L6.6 11.6L12.8 4.8' stroke='%23ffffff' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E");
         box-shadow: var(--shadow-glow-brand);
     }
-
-    /* 勾选后悬停 / 按下都保持实底白 ✔（已是最强一档，不做额外变化）。 */
-    &.is-checked &-check {
-        color: #fff;
-    }
 }
 
-/* 触屏把勾选钮抬到 24px（20px 的圆太小，手指压不中），整颗标签留 36px 高 ——
-   与共享 composer 在触屏下的图标按钮同档；底条里与提交键的相对位置不变。 */
-@media (hover: none) and (pointer: coarse) {
-    .comment-composer__anon {
-        min-height: 36px;
-
-        &-box {
-            width: 24px;
-            height: 24px;
-        }
-
-        &-check {
-            width: 14px;
-            height: 14px;
-        }
-    }
+.comment-form.is-inline .comment-composer__anon {
+    height: 32px;
+    gap: 7px;
+    font-size: 0.82rem;
+    padding-right: 8px;
 }
 
-/* 底条提示的配色不再在这里补：共享 composer 已把 `__hint` 统一成次级文字色
-   （tertiary 是背景/分隔色，压在卡片底色上几乎看不见）。讨论区与评论区共用一份。 */
+.comment-composer__send {
+    @include m.btn-primary-solid;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    height: 36px;
+    padding: 0 20px;
+    font-size: 0.87rem;
+}
 
-// ── 评论列表 ────────────────────────────────────────────────────────────────
+.comment-form.is-inline .comment-composer__send {
+    height: 32px;
+    padding: 0 16px;
+    font-size: 0.82rem;
+}
+
+// ── 评论列表（零竖线、零内部滚动条）────────────────────────────────────────
 
 .comment-list {
     width: 100%;
     margin: 0;
     padding: 0;
-    /* 父级是页面底色 / 评论卡，列表本身显式 transparent 保持同一观感。 */
-    background-color: transparent;
+    background: transparent;
     list-style: none;
     overflow-wrap: break-word;
     line-height: 1.5;
-
-    /* ★ 整片评论区**唯一**的横向滚动容器。深层楼中楼被 .comment-item 的 min-width 撑宽后，
-       溢出会一路上浮到这一层 —— 只在这里给滚动条，于是整片评论区只有一条横条。
-       ⚠️ 必须带 `.comment-section >`：嵌套列表复用同一个类名，不加限定就是每层各画一条。
-       代价：overflow-x: auto 会把 overflow-y 也算成 auto（规范如此），评论区内部没有
-       需要纵向逃逸的元素（弹窗 / 灯箱都渲染在列表外面且是 fixed），高度又是 auto。 */
-    .comment-section > & {
-        overflow-x: auto;
-    }
 }
 
-/* 楼中楼：嵌套列表只负责「缩进 + 与父级正文的间距」，**不再是回复槽** ——
-   没有底色、圆角、内距。层级由这一层左内距表达（每深一层再缩进 14px），卡片自己
-   承担表面与间距。中间层**必须**保持 overflow: visible —— 否则每层各画一条横条
-   （见文件头②）。嵌套列表也不带下外边距：多一层就多一份下边距，末尾空白会随层数累加。 */
-.comment-item > .children.comment-list {
-    margin: 12px 0 0;
-    padding: 0 0 0 14px;
-    overflow: visible;
-}
-
-.comment-item {
-    /* 头像尺寸走变量：身份行（头像本体）读它，楼中楼自动换小一号。
-       正文与操作行**不再**读它做缩进 —— 它们从头像左边缘起排（见 __body）。 */
-    --comment-avatar-size: 38px;
-    /* 每一条评论（每一层）都是独立卡片：底色由 TSX 按 depth % 2 写成
-       --comment-card-bg（一级 / 二级卡片色交替）。 */
-    min-width: 240px;
-    padding: 14px 16px;
-    background: var(--comment-card-bg, var(--color-background-card));
-    border-radius: 20px;
-    /* 同级卡片之间的间距：**换卡不换线** —— 旧的 border-top 分割线已删掉，
-       同层关系由「两张卡之间的留白」表达。 */
-    margin-bottom: 12px;
-
-    /* 楼中楼里的评论（含更深层）统一小一号身份区：层级越深，头部越轻。 */
-    .comment-item {
-        --comment-avatar-size: 28px;
-    }
-
-    /* 任何列表的最后一张卡都不留底部间距（间距是「两张卡之间」的属性）。 */
-    &:last-child {
-        margin-bottom: 0;
-    }
-}
-
-/* ★ 根评论卡：一级卡片色 + 30px 圆角，卡片之间留 12px 呼吸。
-   根卡保留自己的下内距 —— 它就是「最深一条 → 下一根评论」的收尾留白。 */
-.comment-section > .comment-list > .comment-item {
-    padding: 20px 22px;
-    margin-bottom: 12px;
-    border-radius: v.$radius-card;
-
-    &:last-child {
-        margin-bottom: 0;
-    }
-}
-
-// ── 身份行（头像 / 作者 / 匿名标 / 时间）────────────────────────────────────
-
-.comment-meta {
+.comment-section > .comment-list {
     display: flex;
-    flex-wrap: wrap;
-    align-items: center;
-    gap: 4px 10px;
-    /* 身份行（头像那一排）与正文之间的呼吸。12px = 间距尺度的第二档（4/8/12/16…，
-       见 docs/frontend-styles.md §3.5）—— 8px 时正文顶得太近，头像像压在字上。
-       正文与头像左对齐之后，这段纵向留白是唯一还能表达「头像是谁、正文是他的话」的距离。 */
-    margin: 0 0 12px;
-    font-size: 0.95rem;
-    color: var(--color-text-secondary);
+    flex-direction: column;
+    gap: 24px;
 
-    /* 24px 的旧尺寸已随卡片版式放大（全站头像规则与落点入口见 docs/frontend-styles.md §3.4）。 */
-    .comment-author-avatar {
-        width: var(--comment-avatar-size);
-        height: var(--comment-avatar-size);
+    // 第 5 拍：评论数据到达后按全站波浪错峰上浮；强制 backwards 避免锁死置顶/排序 FLIP 的 transform
+    &.stagger-enter > .comment-root-card {
+        animation:
+            content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards,
+            content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) backwards;
+    }
+
+    @for $i from 1 through 7 {
+        &.stagger-enter > .comment-root-card:nth-child(#{$i}) {
+            animation-delay: #{40 + ($i - 1) * 56}ms;
+        }
+    }
+
+    &.stagger-enter > .comment-root-card:nth-child(n + 8) {
+        animation-delay: 380ms;
+    }
+}
+
+/* L1 主楼卡：四周 26px 28px 舒展留白，30px 圆角 */
+.comment-root-card {
+    background: var(--color-background-card);
+    border-radius: v.$radius-card;
+    padding: 26px 28px;
+}
+
+/* 分支舱群：左缘 56px 精准对齐主楼文本左基线（40px 头像 + 16px 列距） */
+.comment-pods {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding-top: 22px;
+    padding-left: 56px;
+    block-size: auto;
+    opacity: 1;
+    visibility: visible;
+    transition: block-size v.$motion-duration v.$motion-easing,
+                padding-top v.$motion-duration v.$motion-easing,
+                opacity v.$feedback-duration v.$feedback-easing,
+                visibility 0s;
+
+    &.is-collapsed {
+        block-size: 0;
+        padding-top: 0;
+        opacity: 0;
+        overflow: hidden;
+        visibility: hidden;
+        pointer-events: none;
+        transition: block-size v.$motion-duration v.$motion-easing,
+                    padding-top v.$motion-duration v.$motion-easing,
+                    opacity v.$feedback-duration v.$feedback-easing,
+                    visibility 0s v.$motion-duration;
+    }
+}
+
+/* L2 分支舱：30px 圆角 + 四周 10px 匀称呼吸边 → 内嵌高亮块 20px 精确同心 */
+.comment-pod {
+    background: var(--color-background-content);
+    border-radius: v.$radius-card;
+    padding: 10px;
+    display: flex;
+    flex-direction: column;
+}
+
+/* 舱内追问列表：46px 精确对齐层主文本左基线（32px 头像 + 14px 列距），后续盖楼封顶 */
+.comment-pod__followups {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding-top: 8px;
+    padding-left: 46px;
+    block-size: auto;
+    opacity: 1;
+    visibility: visible;
+    transition: block-size v.$motion-duration v.$motion-easing,
+                padding-top v.$motion-duration v.$motion-easing,
+                opacity v.$feedback-duration v.$feedback-easing,
+                visibility 0s;
+
+    &.is-collapsed {
+        block-size: 0;
+        padding-top: 0;
+        opacity: 0;
+        overflow: hidden;
+        visibility: hidden;
+        pointer-events: none;
+        transition: block-size v.$motion-duration v.$motion-easing,
+                    padding-top v.$motion-duration v.$motion-easing,
+                    opacity v.$feedback-duration v.$feedback-easing,
+                    visibility 0s v.$motion-duration;
+    }
+}
+
+.comment-followup-item {
+    min-width: 0;
+}
+
+// ── 单条评论本体（主楼 / 舱内 / 软删共用）──────────────────────────────────
+
+.comment-entry {
+    --comment-avatar-size: 40px;
+    display: grid;
+    grid-template-columns: var(--comment-avatar-size) minmax(0, 1fr);
+    column-gap: 16px;
+    border-radius: v.$radius-field;
+    transition: background-color 280ms ease-out;
+}
+
+.comment-entry--root {
+    padding: 0;
+}
+
+.comment-entry--pod {
+    --comment-avatar-size: 32px;
+    column-gap: 14px;
+    padding: 14px 18px;
+    border-radius: v.$radius-field;
+}
+
+.comment-entry--deleted {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px 18px;
+    border-radius: v.$radius-field;
+    transition: background-color 280ms ease-out;
+}
+
+.comment-root-card > .comment-entry--deleted {
+    padding: 0;
+}
+
+/* 引文溯源悬停点亮与点击轻闪定位（普通条目与软删条目均支持） */
+.comment-entry.is-traced,
+.comment-entry--deleted.is-traced {
+    background: color-mix(in srgb, var(--color-brand-primary) 8%, transparent);
+}
+
+.comment-entry.is-flashed,
+.comment-entry--deleted.is-flashed {
+    background: color-mix(in srgb, var(--color-brand-primary) 16%, transparent);
+}
+
+.comment-deleted-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    height: 30px;
+    padding: 0 14px;
+    border-radius: v.$radius-max;
+    background: var(--color-surface-tint);
+    color: var(--color-text-secondary);
+    font-size: 0.8rem;
+    font-weight: 500;
+    line-height: 1;
+
+    svg {
+        width: 14px;
+        height: 14px;
+        opacity: 0.72;
+        flex: none;
+    }
+}
+
+.comment-entry__avatar {
+    padding-top: 2px;
+}
+
+.comment-avatar-link {
+    display: inline-flex;
+    border-radius: 8%;
+
+    &:focus-visible {
+        outline: 2px solid var(--color-brand-primary);
+        outline-offset: 2px;
+    }
+}
+
+.comment-avatar-shell {
+    width: var(--comment-avatar-size);
+    height: var(--comment-avatar-size);
+    flex: none;
+
+    > img.comment-author-avatar {
+        width: 100%;
+        height: 100%;
         border-radius: 8%;
         object-fit: cover;
     }
 }
 
-/* 评论者链接：头像 + 用户名 → 个人主页（只有实名且未注销的评论才有链接） */
+.comment-author-avatar {
+    width: var(--comment-avatar-size);
+    height: var(--comment-avatar-size);
+    border-radius: 8%;
+    object-fit: cover;
+    display: block;
+}
+
+.comment-entry__main {
+    min-width: 0;
+    display: flex;
+    flex-direction: column;
+}
+
+// ── 身份行（作者 / 徽标 / 智能时间收束在左侧）────────────────────────────────
+
+.comment-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 5px 10px;
+    line-height: 1.4;
+    margin: 0 0 8px;
+}
+
 .comment-author-link {
     display: inline-flex;
     align-items: center;
-    gap: 8px;
     min-width: 0;
     color: var(--color-text-primary);
     text-decoration: none;
+    transition: color v.$feedback-duration v.$feedback-easing;
 
     &:hover .comment-author-name {
         color: var(--color-brand-primary);
     }
-}
 
-.comment-author-name {
-    font-weight: 600;
-    color: var(--color-text-primary);
-    overflow-wrap: anywhere;
-}
-
-/* 化名评论的「匿名」小标 —— 光看到一个「Alice」，读者不知道那是化名而不是某人的用户名。 */
-.comment-author-anon {
-    flex: none;
-    padding: 0 7px;
-    border-radius: 999px;
-    background: var(--color-background-subtle);
-    color: var(--color-text-secondary);
-    font-size: 0.75rem;
-    line-height: 1.6;
-}
-
-.comment-time {
-    margin-left: auto;
-    font-size: 0.75rem;
-    white-space: nowrap;
-}
-
-/* 折叠子回复的箭头：次级图标按钮（30px 命中区、不显示文字、不抢视线）。
-   住在**操作行右端**（.comment-actions，见 TSX）：它管的是这一条的操作，
-   margin-left:auto 把它推到那一行的最右边，与左侧按钮组同一行。
-   状态只由 aria-expanded 表达（TSX 同步维护），样式跟着它走，不再另加会与 ARIA
-   不同步的类：展开时箭头朝下，收起时旋成朝右（-90°）。 */
-.comment-collapse {
-    @include m.btn-secondary($pointer-hover-only: true);
-    flex: none;
-    margin-left: auto;
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 30px;
-    height: 30px;
-    padding: 0;
-    border-radius: 50%;
-
-    svg {
-        width: 16px;
-        height: 16px;
-        transition: transform v.$motion-duration v.$motion-easing;
+    &:focus-visible {
+        outline: 2px solid var(--color-brand-primary);
+        outline-offset: 2px;
+        border-radius: v.$radius-small;
     }
 }
 
-.comment-collapse[aria-expanded='false'] svg {
-    transform: rotate(-90deg);
+.comment-author-name {
+    font-size: 0.93rem;
+    font-weight: 600;
+    color: var(--color-text-primary);
+    overflow-wrap: anywhere;
+    transition: color v.$feedback-duration v.$feedback-easing;
 }
 
-// ── 正文 / 附件 / 操作 ──────────────────────────────────────────────────────
+.comment-entry--pod .comment-author-name {
+    font-size: 0.89rem;
+}
 
-/* 正文列：**从头像左边缘起排**，不再让出头像宽度 + 间距那一列。
-   于是身份行的头像、正文、操作行落在同一条竖线上（窄屏也是这一条，不需要另设断点）。 */
-.comment-item__body {
+.comment-badge {
+    display: inline-flex;
+    align-items: center;
+    flex: none;
+    height: 22px;
+    padding: 0 10px;
+    border-radius: v.$radius-max;
+    font-size: 0.75rem;
+    font-weight: 600;
+    line-height: 1;
+}
+
+.comment-badge--author {
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+}
+
+.comment-badge--pinned {
+    gap: 4px;
+    background: var(--color-accent-amber-soft);
+    color: var(--color-accent-amber);
+
+    svg {
+        width: 12px;
+        height: 12px;
+        flex: none;
+    }
+}
+
+.comment-badge--anon {
+    background: var(--color-surface-tint);
+    color: var(--color-text-secondary);
+}
+
+.comment-time {
+    font-size: 0.78rem;
+    color: var(--color-text-secondary);
+    opacity: 0.86;
+    white-space: nowrap;
+}
+
+// ── 单行引文溯源胶囊（999px 全显、极淡 4.5% 半透底）────────────────────────
+
+.comment-quote-ref {
+    border: none;
+    align-self: flex-start;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    max-width: 100%;
+    height: 30px;
+    margin: 2px 0 10px;
+    padding: 0 14px;
+    border-radius: v.$radius-max;
+    background: color-mix(in srgb, var(--color-text-primary) 4.5%, transparent);
+    color: var(--color-text-secondary);
+    font-family: inherit;
+    font-size: 0.8rem;
+    line-height: 1;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+                color v.$feedback-duration v.$feedback-easing;
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            background: var(--color-brand-secondary);
+            color: var(--color-brand-primary);
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-brand-primary);
+        outline-offset: 2px;
+    }
+}
+
+.comment-quote-ref__who {
+    font-weight: 600;
+    flex: none;
+}
+
+.comment-quote-ref__snip {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
     min-width: 0;
+    opacity: 0.85;
 }
 
-// 评论正文的 Markdown 块级样式，与讨论气泡共用（components/_markdown-body.scss）
+// ── 正文与附件 ──────────────────────────────────────────────────────────────
+
 @include markdown-body.rich-markdown('comment-content__md');
 
-// 评论正文容器：与讨论气泡的 .chat-msg__content 同族，但**不要**描边与内边距 ——
-// 评论是文章流里的段落，不是气泡。
 .comment-content {
     font-size: 0.95rem;
-    line-height: 1.7;
+    line-height: 1.72;
     color: var(--color-text-primary);
 }
 
-// 正文里的链接（Markdown 链接与裸 URL 自动识别，类名由 comment-markdown.ts 的后处理添加）
+.comment-entry--pod .comment-content {
+    font-size: 0.92rem;
+    line-height: 1.68;
+}
+
 .comment-link {
     @include m.inline-link;
     word-break: break-all;
 }
 
-/* 操作行：点赞 / 回复 / 删除全部走「次级档」胶囊，图标 + 短文案；**右端**是折叠箭头。
-   左侧按钮组自己允许换行 —— 深层楼中楼可用宽度会跌到 min-width 附近，不换行会把操作行
-   顶出卡片（那条横向溢出一条就不会只属于「有没有楼中楼」了）。箭头不进那个换行流：
-   它固定在行首那一行的右端（见 .comment-collapse 的 margin-left:auto）。 */
-.comment-actions {
-    display: flex;
-    align-items: flex-start;
-    gap: 6px;
-    margin-top: 12px;
+.comment-image {
+    align-self: flex-start;
+    display: block;
+    max-width: min(240px, 100%);
+    max-height: 300px;
+    margin: 12px 0 0;
+    border: none;
+    border-radius: v.$radius-large;
+    cursor: zoom-in;
+    background: var(--color-background-content);
 }
 
-.comment-actions__main {
-    display: flex;
-    flex-wrap: wrap;
+.comment-image-missing,
+.comment-blog-missing {
+    margin: 8px 0 0;
+    color: var(--color-text-secondary);
+    font-size: 0.85rem;
+}
+
+/* 引用博客链接卡：20px 嵌入式子卡 + 36×36px 品牌淡蓝圆座 + 右侧轻引导箭头 */
+.comment-blog {
+    align-self: flex-start;
+    display: inline-flex;
     align-items: center;
-    gap: 6px;
+    gap: 11px;
+    max-width: 100%;
+    margin: 12px 0 0;
+    padding: 10px 14px 10px 10px;
+    border-radius: v.$radius-field;
+    background: var(--color-surface-tint);
+    color: inherit;
+    text-decoration: none;
+    transition: box-shadow v.$feedback-duration v.$feedback-easing,
+                background-color v.$feedback-duration v.$feedback-easing;
+
+    @media (hover: hover) and (pointer: fine) {
+        &:hover {
+            box-shadow: var(--shadow-card-brand);
+
+            .comment-blog__arrow {
+                color: var(--color-brand-primary);
+                opacity: 1;
+            }
+        }
+    }
+
+    &:focus-visible {
+        outline: 2px solid var(--color-brand-primary);
+        outline-offset: 2px;
+    }
+}
+
+.comment-blog__icon {
+    flex: none;
+    width: 36px;
+    height: 36px;
+    border-radius: 50%;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
+
+    svg {
+        width: 17px;
+        height: 17px;
+    }
+}
+
+.comment-blog__main {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
     min-width: 0;
 }
 
-.comment-action {
-    @include m.btn-secondary($pointer-hover-only: true);
-    display: inline-flex;
-    align-items: center;
-    gap: 5px;
-    height: 30px;
-    padding: 0 10px;
-    border-radius: 999px;
-    font-size: 0.8rem;
-    font-family: inherit;
+.comment-blog__title {
+    font-size: 0.88rem;
+    font-weight: 600;
+    line-height: 1.35;
     white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+}
+
+.comment-blog__author {
+    font-size: 0.77rem;
+    color: var(--color-text-secondary);
+    line-height: 1.3;
+}
+
+.comment-blog__arrow {
+    flex: none;
+    margin-left: 4px;
+    color: var(--color-text-secondary);
+    opacity: 0.7;
+    display: inline-flex;
+    transition: color v.$feedback-duration v.$feedback-easing,
+                opacity v.$feedback-duration v.$feedback-easing;
 
     svg {
         width: 14px;
         height: 14px;
-        flex: none;
     }
 }
 
-/* 删除是破坏性操作：空闲就带警示红，不等 hover 才说。 */
-.comment-action--danger {
-    color: var(--color-warning-primary);
+// ── 操作栏（与文章底栏 .read-controls__row 同源：38px / 4px / 30px 精确同心）──
 
-    @media (hover: hover) and (pointer: fine) {
-        &:hover:not(:disabled) {
-            background-color: var(--color-warning-secondary);
-            color: var(--color-warning-primary);
-        }
-    }
-
-    &:active:not(:disabled) {
-        background-color: var(--color-warning-primary);
-        color: #fff;
-    }
+.comment-actions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 12px;
 }
 
-/* 点赞：未赞时灰字；已赞时警示红（与文章页互动胶囊的 `.liked` 同一支色）。
-   未登录只读展示时同一个类名退化成静态（--static 去掉手型与 hover），位置保持一致。 */
-.comment-like {
-    @include m.btn-secondary($pointer-hover-only: true);
-    /* 点赞的功能色是红（--color-warning-* 就是红色那组，见 docs/frontend-styles §3.1 /
-       §6.1）。做法与文章页的 .like-btn 相同：把次级档用来上色的两枚品牌变量就地换成
-       警示红，mixin 的 hover（淡红底 + 红字）与按下（实红底 + 白字）自动跟着走。
-       不换的话，评论点赞悬停是品牌蓝、文章点赞悬停是红 —— 同一个动作两种颜色。 */
-    --color-brand-primary: var(--color-warning-primary);
-    --color-brand-secondary: var(--color-warning-secondary);
+.comment-action-pill {
     display: inline-flex;
     align-items: center;
-    gap: 5px;
+    gap: 4px;
+    height: 38px;
+    padding: 4px;
+    border-radius: v.$radius-max;
+    background: var(--color-background-content);
+}
+
+.comment-pod .comment-action-pill {
+    background: var(--color-surface-tint);
+}
+
+.comment-like,
+.comment-action {
+    @include m.btn-secondary($pointer-hover-only: true);
+    @include m.hit-target-44(-7px);
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
     height: 30px;
-    padding: 0 10px;
-    border-radius: 999px;
-    font-size: 0.8rem;
+    min-width: 30px;
+    padding: 0;
+    border-radius: v.$radius-max;
+    font-size: 0.81rem;
+    font-weight: 600;
     font-family: inherit;
     line-height: 1;
-    color: var(--color-text-secondary);
+    white-space: nowrap;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+                color v.$feedback-duration v.$feedback-easing,
+                padding v.$motion-duration v.$motion-easing;
 
     svg {
         width: 15px;
@@ -521,24 +988,56 @@
     }
 }
 
-.comment-like.is-liked {
-    background-color: var(--color-warning-secondary);
-    color: var(--color-warning-primary);
+/* 点赞：0 赞为 30×30 正圆，有赞平滑展宽成胶囊；全走警示红语系与文章底栏同源 */
+.comment-like {
+    --color-brand-primary: var(--color-warning-primary);
+    --color-brand-secondary: var(--color-warning-secondary);
+    gap: 6px;
+    padding: 0 7px;
+    color: var(--color-text-secondary);
 
-    svg {
-        fill: currentColor;
+    &.has-count {
+        padding: 0 13px 0 11px;
     }
 
-    @media (hover: hover) and (pointer: fine) {
-        &:hover:not(:disabled) {
+    &.is-liked {
+        background-color: var(--color-warning-secondary);
+        color: var(--color-warning-primary);
+
+        svg {
+            fill: currentColor;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover:not(:disabled) {
+                background-color: var(--color-warning-primary);
+                color: #fff;
+            }
+        }
+
+        &:active:not(:disabled) {
             background-color: var(--color-warning-primary);
             color: #fff;
         }
     }
+}
 
-    &:active:not(:disabled) {
-        background-color: var(--color-warning-primary);
-        color: #fff;
+.comment-like__count {
+    display: inline-block;
+    overflow: hidden;
+    font-weight: 700;
+    font-size: 0.81rem;
+    line-height: 1.2;
+    max-width: 8ch;
+    opacity: 1;
+    transition: max-width v.$motion-duration v.$motion-easing,
+                opacity v.$feedback-duration v.$feedback-easing;
+}
+
+@starting-style {
+    .comment-like__count {
+        max-width: 0;
+        opacity: 0;
     }
 }
 
@@ -553,90 +1052,76 @@
     }
 }
 
-// ── 评论附件 ─────────────────────────────────────────────────────────────────
+/* 置顶按钮：琥珀强调色，与品牌蓝「作者」徽标和点赞红清晰区隔 */
+.comment-action--pin {
+    --color-brand-primary: var(--color-accent-amber);
+    --color-brand-secondary: var(--color-accent-amber-soft);
 
-.comment-image {
-    display: block;
-    max-width: min(240px, 100%);
-    max-height: 300px;
-    margin: 10px 0 0;
-    border: none;
-    border-radius: v.$radius-large;
-    cursor: zoom-in;
-    background: var(--color-background-content);
+    &.is-pinned {
+        background-color: var(--color-accent-amber-soft);
+        color: var(--color-accent-amber);
+
+        svg {
+            fill: currentColor;
+        }
+
+        @media (hover: hover) and (pointer: fine) {
+            &:hover:not(:disabled) {
+                background-color: var(--color-accent-amber);
+                color: #fff;
+            }
+        }
+
+        &:active:not(:disabled) {
+            background-color: var(--color-accent-amber);
+            color: #fff;
+        }
+    }
 }
 
-.comment-image-missing {
-    margin: 6px 0 0;
-    color: var(--color-text-secondary);
-    font-size: 0.85rem;
+/* 删除按钮：常态克制次级灰，悬停显警示红淡底、按下实红白字 */
+.comment-action--danger {
+    --color-brand-primary: var(--color-warning-primary);
+    --color-brand-secondary: var(--color-warning-secondary);
 }
 
-/* 引用博客链接卡（整卡可点 → 博客详情页）。**与讨论里的 .chat-msg__blog 同款**：
-   10px 圆角 + 内容底色 + 32px 圆形图标底座。同一个东西在讨论区与评论区长得不一样，
-   读者会当成两种卡片。
-   ⚠️ 内部是两行（标题 + 作者），所以走 10px 那档，不是胶囊（见 frontend-styles §3.3）。 */
-.comment-blog {
-    display: inline-flex;
-    align-items: center;
-    gap: 10px;
-    max-width: 100%;
-    margin: 10px 0 0;
-    padding: 8px 10px;
-    /* 无描边（全站卡片口径）；整卡是 <a>、可点击，故 hover 改亮品牌蓝光晕提示可点。
-       底色用 subtle 而不是 content：后者是二级评论卡的底色，深层评论里卡会「消失」
-       在同色的正文块中。 */
-    border-radius: v.$radius-large;
-    background: var(--color-background-subtle);
-    color: inherit;
-    text-decoration: none;
-    /* 与 .chat-msg__blog / .blog-item 等同族可点卡一致：光晕要走过渡，别瞬间弹出。 */
-    transition: box-shadow v.$feedback-duration v.$feedback-easing;
-}
-
-.comment-blog:hover {
-    box-shadow: var(--shadow-card-brand);
-}
-
-/* 图标底座：与 .chat-msg__blog-icon 同尺寸同形状（卡片底色 + 品牌字色）；
-   淡色底座的小图标容器一律圆形（§3.3） */
-.comment-blog__icon {
+/* 折叠语义胶囊：右置与左侧胶囊底座等高 38px */
+.comment-collapse {
+    @include m.btn-secondary($pointer-hover-only: true);
     flex: none;
-    width: 32px;
-    height: 32px;
-    border-radius: 50%;
+    margin-left: auto;
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    background: var(--color-background-card);
-    color: var(--color-brand-primary);
-}
-
-.comment-blog__main {
-    display: flex;
-    flex-direction: column;
-    min-width: 0;
-}
-
-.comment-blog__title {
-    font-weight: 600;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-}
-
-.comment-blog__author {
+    gap: 5px;
+    height: 38px;
+    padding: 0 15px;
+    border-radius: v.$radius-max;
     font-size: 0.8rem;
+    font-weight: 500;
+    font-family: inherit;
     color: var(--color-text-secondary);
+    white-space: nowrap;
+
+    svg {
+        width: 14px;
+        height: 14px;
+        flex: none;
+        transition: transform v.$motion-duration v.$motion-easing;
+    }
+
+    &.is-collapsed {
+        background-color: var(--color-brand-secondary);
+        color: var(--color-brand-primary);
+        font-weight: 600;
+    }
+
+    &[aria-expanded='false'] svg {
+        transform: rotate(-90deg);
+    }
 }
 
-.comment-blog-missing {
-    margin: 6px 0 0;
-    color: var(--color-text-secondary);
-    font-size: 0.85rem;
-}
-
-// ── 空态 / 加载态 ───────────────────────────────────────────────────────────
+// ── 空态 / 加载态 / 删除确认弹窗 ────────────────────────────────────────────
 
 .comment-status {
     display: flex;
@@ -650,139 +1135,186 @@
     color: var(--color-text-secondary);
     font-size: 0.9rem;
     text-align: center;
-}
 
-.comment-status p {
-    margin: 0;
-}
-
-/* 淡色底座的小图标容器一律圆形（§3.3） */
-.comment-status__icon {
-    display: inline-flex;
-    align-items: center;
-    justify-content: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 50%;
-    background: var(--color-brand-secondary);
-    color: var(--color-brand-primary);
-
-    svg {
-        width: 22px;
-        height: 22px;
+    p {
+        margin: 0;
     }
 }
 
-/* 空态比「加载中」多一颗图标，多留一点上下呼吸。 */
 .comment-status--empty {
-    padding-block: 36px;
+    padding: 16px 20px;
+    background: transparent;
+    animation:
+        content-rise-sm 520ms cubic-bezier(0.22, 0.68, 0.32, 1) 40ms backwards,
+        content-opacity 380ms cubic-bezier(0.35, 0, 0.45, 1) 40ms backwards;
 }
 
-/* 加载态不套无意义的卡片底色，直接在页底光学居中呈现加载动画。 */
 .comment-status--loading {
     padding: 12px 0 24px;
     border-radius: 0;
     background: transparent;
 }
 
-// 「核心用户才能评论」的提示与上面的卡片保持同一段间距（.alert 自带内距）。
 .comment-section > .alert {
-    margin-bottom: 16px;
+    margin: 0;
+    animation:
+        content-rise-sm 560ms cubic-bezier(0.22, 0.68, 0.32, 1) 195ms backwards,
+        content-opacity 400ms cubic-bezier(0.35, 0, 0.45, 1) 195ms backwards;
 }
 
-// ── 窄屏 ────────────────────────────────────────────────────────────────────
+.comment-delete-modal__desc {
+    margin: 0;
+    color: var(--color-text-secondary);
+    font-size: 0.92rem;
+    line-height: 1.6;
+}
+
+.comment-delete-modal__reason {
+    margin-top: 16px;
+}
+
+// ── 响应式（≤768px 与 ≤576px）──────────────────────────────────────────────
 
 @media (max-width: 768px) {
-    .comment-section__head {
-        margin-bottom: 12px;
+    .comment-section {
+        gap: 16px;
     }
 
     .comment-section__title {
-        gap: 8px;
-        font-size: 1.1rem;
-    }
-
-    .comment-section__icon {
-        width: 30px;
-        height: 30px;
-        border-radius: 50%;
-
-        svg {
-            width: 16px;
-            height: 16px;
-        }
-    }
-
-    .comment-section__count {
-        min-width: 24px;
-        height: 20px;
-        padding: 0 7px;
-        font-size: 0.75rem;
+        font-size: 1.15rem;
     }
 
     .comment-form {
-        margin-bottom: 12px;
-    }
+        margin-bottom: 4px;
 
-    .comment-section > .comment-list > .comment-item {
-        padding: 16px;
-        margin-bottom: 10px;
-        border-radius: 20px;
-
-        &:last-child {
-            margin-bottom: 0;
+        .comment-composer__panel {
+            border-radius: v.$radius-field;
+            padding: 16px 16px 14px;
         }
     }
 
-    /* 窄屏空间优先给正文：头像小一号。正文 / 操作行本来就从头像左边缘起排，
-       窄屏不需要另写一条缩进归零。 */
-    .comment-item {
-        --comment-avatar-size: 32px;
-        padding: 12px;
-        margin-bottom: 10px;
-        border-radius: 16px;
+    .comment-section > .comment-list {
+        gap: 16px;
     }
 
-    .comment-item .comment-item {
+    .comment-root-card {
+        border-radius: v.$radius-field;
+        padding: 20px;
+    }
+
+    .comment-entry--root {
+        --comment-avatar-size: 34px;
+        column-gap: 12px;
+    }
+
+    .comment-pods {
+        gap: 12px;
+        padding-top: 18px;
+        padding-left: 0;
+    }
+
+    .comment-pod {
+        border-radius: v.$radius-field;
+        padding: 10px;
+    }
+
+    .comment-entry--pod {
         --comment-avatar-size: 26px;
+        column-gap: 10px;
+        padding: 12px 14px;
+        border-radius: v.$radius-large;
     }
 
-    /* 窄屏层级缩进收窄到 10px（卡片内距也一起收），仍只由左内距表达层级。 */
-    .comment-item > .children.comment-list {
-        margin-top: 10px;
-        padding: 0 0 0 10px;
+    .comment-entry--deleted {
+        padding: 10px 14px;
+        border-radius: v.$radius-large;
     }
 
-    .comment-time {
-        margin-left: 0;
+    .comment-pod__followups {
+        gap: 6px;
+        padding-top: 6px;
+        padding-left: 36px;
     }
 
     .comment-status {
         padding: 24px 16px;
-        border-radius: 20px;
+        border-radius: v.$radius-field;
     }
 }
 
-/* 手机（≤480px）底条：提示文案独占一行，第二行留给「匿名 + 发表评论」。
-   480px 以上塞得下三样，别提前折 —— 折了会让输入区凭空高出两行。
-   判据是底条实际宽度，不是「窄屏」这个概念。 */
+/* 手机窄屏（≤576px）：写作卡底栏两枚胶囊收为 36px / 30px 同心紧凑档，390px 稳稳单行并排零折行 */
 @media (max-width: 576px) {
     .comment-composer__foot {
-        flex-wrap: wrap;
+        gap: 8px;
     }
 
-    .comment-composer__hint {
-        flex: 1 0 100%;
+    .comment-composer__toolbar,
+    .comment-composer__submit-pill {
+        height: 36px;
+        padding: 3px;
+        gap: 1px;
+    }
+
+    .comment-composer__submit-pill {
+        padding-left: 11px;
+        gap: 4px;
+    }
+
+    .comment-composer__icon-btn {
+        width: 30px;
+        height: 30px;
+
+        svg {
+            width: 15px;
+            height: 15px;
+        }
+    }
+
+    .comment-composer__anon {
+        height: 30px;
+        gap: 5px;
+        font-size: 0.78rem;
+        padding-right: 6px;
+
+        input[type='checkbox'] {
+            width: 17px;
+            height: 17px;
+            background-size: 11px 11px;
+        }
+    }
+
+    .comment-composer__send {
+        height: 30px;
+        padding: 0 13px;
+        font-size: 0.8rem;
+    }
+}
+
+@media (hover: none) and (pointer: coarse) {
+    .comment-composer__input {
+        font-size: 1rem;
     }
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .comment-blog {
-        transition: none;
+    .comment-section__head,
+    .comment-form,
+    .comment-section > .alert,
+    .comment-status--empty,
+    .comment-section > .comment-list.stagger-enter > .comment-root-card {
+        animation: none;
     }
 
-    /* 箭头方向仍要能看出折叠状态，只是不转那一下。 */
-    .comment-collapse svg {
+    .comment-pods,
+    .comment-pod__followups,
+    .comment-entry,
+    .comment-entry--deleted,
+    .comment-blog,
+    .comment-blog__arrow,
+    .comment-collapse svg,
+    .comment-like,
+    .comment-like__count,
+    .comment-action {
         transition: none;
     }
 }

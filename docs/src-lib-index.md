@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33249（含空行）
+- 合计行数：33295（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -59,7 +59,7 @@
 | `clipboard-query.ts` | 103 | 5 | 云剪贴板的**只读**查询（含公开性判定） |
 | `clipboard-service.ts` | 257 | 18 | 云剪贴板业务逻辑 |
 | `comment-markdown.ts` | 49 | 1 | 评论正文的 Markdown → 安全 HTML |
-| `comment-service.ts` | 1056 | 21 | 评论业务逻辑 |
+| `comment-service.ts` | 1102 | 23 | 评论业务逻辑 |
 | `comment-shared.ts` | 27 | 2 | 评论区「纯常量」，供服务端与客户端共享。 |
 | `content-disposition.ts` | 34 | 2 | 文件下载响应头的唯一构造处（ASCII 兜底名 + RFC 5987 真名） |
 | `content-format.ts` | 25 | 7 | 正文格式的 API 标签与请求白名单。 |

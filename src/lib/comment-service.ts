@@ -154,6 +154,8 @@ export interface CommentNode extends CommentBaseDTO {
   is_mine: boolean;
   /** 是否匿名评论（化名由 author.username 给出）。前端据此决定要不要标「匿名」。 */
   anonymous: boolean;
+  /** 是否被文章作者置顶（仅未删除的根评论可能为 true；支持多条置顶）。 */
+  pinned: boolean;
   children: CommentNode[];
 }
 
@@ -197,6 +199,7 @@ const commentSelect = {
   isDeleted: true,
   likesCount: true,
   anonSeq: true,
+  pinnedAt: true,
   createdAt: true,
   updatedAt: true,
   author: {
@@ -295,6 +298,7 @@ function serializeRow(c: CommentRow): CommentNode {
     liked: false,
     is_mine: false,
     anonymous: c.anonSeq !== null && c.anonSeq !== undefined,
+    pinned: !deleted && c.parentId === null && c.pinnedAt !== null,
     children: [],
   };
 }
@@ -820,7 +824,7 @@ export async function softDeleteComment(
       }
     }
 
-    await tx.blogComment.update({ where: { id: commentId }, data: { isDeleted: true } });
+    await tx.blogComment.update({ where: { id: commentId }, data: { isDeleted: true, pinnedAt: null } });
 
     const commentsCount = await tx.blogComment.count({ where: { blogId: comment.blogId, isDeleted: false, author: { archivedAt: null } } });
     // lastCommentAt 停写（列与索引保留，见 createComment 处的说明）。
@@ -1052,5 +1056,47 @@ export async function toggleCommentLike(commentId: string, userId: string): Prom
     const likesCount = await tx.commentLike.count({ where: { commentId, deleted: false } });
     await tx.blogComment.update({ where: { id: commentId }, data: { likesCount } });
     return { liked, likesCount };
+  });
+}
+
+// ── 作者置顶切换 ─────────────────────────────────────────────────────────────
+
+export type TogglePinResult =
+  | { ok: true; pinned: boolean }
+  | { ok: false; error: 'notFound' | 'forbidden' | 'notRoot'; message: string };
+
+/**
+ * 切换根评论置顶状态：仅文章作者本人可操作，支持同一篇文章置顶多条根评论。
+ * 软删除评论与楼中楼回复不可置顶；软删除时会顺带清空 pinnedAt。
+ */
+export async function toggleCommentPin(commentId: string, actorId: string): Promise<TogglePinResult> {
+  return prisma.$transaction(async (tx) => {
+    const comment = await tx.blogComment.findUnique({
+      where: { id: commentId },
+      select: {
+        id: true,
+        parentId: true,
+        isDeleted: true,
+        pinnedAt: true,
+        author: { select: { archivedAt: true } },
+        blog: { select: { authorId: true, ignore: true } },
+      },
+    });
+    if (!comment || comment.isDeleted || comment.author?.archivedAt || comment.blog.ignore) {
+      return { ok: false as const, error: 'notFound' as const, message: '评论不存在或已删除' };
+    }
+    if (comment.blog.authorId !== actorId) {
+      return { ok: false as const, error: 'forbidden' as const, message: '只有文章作者可以置顶评论' };
+    }
+    if (comment.parentId !== null) {
+      return { ok: false as const, error: 'notRoot' as const, message: '只能置顶主楼评论' };
+    }
+
+    const nextPinned = comment.pinnedAt === null;
+    await tx.blogComment.update({
+      where: { id: comment.id },
+      data: { pinnedAt: nextPinned ? nowForDb() : null },
+    });
+    return { ok: true as const, pinned: nextPinned };
   });
 }

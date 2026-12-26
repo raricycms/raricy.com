@@ -526,6 +526,8 @@ model BlogComment {
   /// 再加一个 is_anonymous 布尔列就多了一种「两列互相矛盾」的坏状态。
   /// author_id 仍是**真实**用户 —— 删除日志、申诉、限频、作者自删全靠它。
   anonSeq     Int?      @map("anon_seq")
+  /// 置顶时间（非空 ⇔ 已被文章作者置顶；仅允许置顶未删除根评论，支持多条置顶）。
+  pinnedAt    DateTime? @map("pinned_at")
   createdAt   DateTime? @map("created_at")
   updatedAt   DateTime? @map("updated_at")
 

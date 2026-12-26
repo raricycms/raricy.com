@@ -186,7 +186,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ id:
 
       <article className="blog-detail" data-blog-id={blog.id}>
         <div className="blog-content-container-container">
-          <div className="read-card fade-enter">
+          <div className="read-card">
             <header className="read-hero">
               <h1>{blog.title}</h1>
               <div className="blog-meta" id="blog-meta">
@@ -238,6 +238,7 @@ export default async function BlogDetailPage({ params }: { params: Promise<{ id:
         {member && (
           <CommentSection
             blogId={blog.id}
+            blogAuthorId={blog.authorId}
             currentUserId={member.id}
             isAdmin={isAdmin}
             canComment

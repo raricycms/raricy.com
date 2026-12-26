@@ -12,6 +12,7 @@ import { createPortal } from 'react-dom';
 import { MOTION_MS } from '@/lib/motion';
 
 export interface ModalProps {
+  id?: string;
   open: boolean;
   onClose: () => void;
   title?: ReactNode;
@@ -44,6 +45,7 @@ function prefersReducedMotion(): boolean {
 }
 
 export default function Modal({
+  id,
   open,
   onClose,
   title,
@@ -150,6 +152,7 @@ export default function Modal({
 
   return createPortal(
     <div
+      id={id}
       className={rootClass}
       role={role}
       aria-modal="true"

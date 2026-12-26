@@ -64,6 +64,7 @@ export interface ComposerReplyChip {
 
 export default function RichComposer({
   className,
+  variant = 'default',
   text,
   sending,
   sendDisabled = false,
@@ -74,6 +75,7 @@ export default function RichComposer({
   pendingImage,
   uploadingImage,
   replyChip,
+  replyBadge = null,
   blogQuote,
   textareaRef,
   onTextChange,
@@ -87,12 +89,15 @@ export default function RichComposer({
   onStickerPick,
   stickerPickClosesPanel = true,
   hintExtra,
+  hintTone = 'normal',
   anonToggle = null,
   dismiss = null,
   mentionScope,
 }: {
   /** BEM 前缀，见文件头「类名由调用方注入」。 */
   className: string;
+  /** 视觉布局档位：'default' 保持讨论区原状；'comment' 为博客评论区双胶囊与所见即所得引用卡布局。 */
+  variant?: 'default' | 'comment';
   /** 当前文章或会话；选人提示由服务端按这个范围过滤。 */
   mentionScope: MentionScope | null;
   text: string;
@@ -108,6 +113,8 @@ export default function RichComposer({
   pendingImage: PendingImage | null;
   uploadingImage: boolean;
   replyChip: ComposerReplyChip | null;
+  /** 评论区就地回复顶沿轻胶囊文案（如「回复 @某某」），配合 dismiss 显示在输入面板顶部。 */
+  replyBadge?: string | null;
   blogQuote: ComposerBlogQuote | null;
   textareaRef: React.RefObject<HTMLTextAreaElement | null>;
   onTextChange: (value: string) => void;
@@ -120,46 +127,13 @@ export default function RichComposer({
   onClearReply?: () => void;
   onClearBlogQuote: () => void;
   onClearImage: () => void;
-  /**
-   * 点了表情面板里的一格，参数是 token `[@合集/表情]` 与它是哪一类。
-   *
-   * 【为什么交回 token，而不是本组件自己插进 textarea 再让调用方发送】
-   * 讨论要「点一下立刻发出去」，而发送读的是调用方的 text state；React 的 setState
-   * 是批处理的 —— 本组件 setText 之后，父组件在**同一批次里**读到的 text 还是旧值。
-   * 直接发的结果是弹「消息内容不能为空」，或者更糟：**把上一次的草稿当表情消息
-   * 发出去**。所以「插不插、发不发」必须由调用方定：
-   *   · 评论 → setText(v => insertAtCaret(ta, v, token))   两种都留在草稿里
-   *   · 讨论 → 图片表情 sendWith(token)（绕开 textarea 直接发）
-   *            黄脸     insertAtCaret（进输入框，**不发**）
-   */
   onStickerPick: (token: string, kind: StickerPickKind) => void;
-  /**
-   * 选完一个表情要不要关面板。
-   * 讨论 true（发完就走）；评论 false（通常是连着挑好几个再落笔）。
-   */
   stickerPickClosesPanel?: boolean;
-  /**
-   * 接近上限或异常时的就地提示；正常输入不占位。
-   */
+  /** 接近上限或异常时的就地提示；正常输入不占位。 */
   hintExtra?: React.ReactNode;
-  /**
-   * 「匿名」勾选项。**不传 = 整段不渲染**（讨论区就是这样，一个字都不会变）。
-   *
-   * 只给评论区用（站长明确要求讨论区不做），所以它是可选 prop 而不是写死在这儿的控件：
-   * 本组件是讨论与评论共用的，把匿名选项做成常驻会让讨论区也长出一个不该有的开关。
-   * 状态由调用方持有（同 text / pendingImage 的规矩，见文件头「状态仍在调用方」）。
-   *
-   * ⚠️ 它不是 icon-btn —— tests/e2e/comment-rich.spec.ts 把工具条上的
-   * `.comment-composer__icon-btn` 数量钉死为 5，把勾选项塞进工具条会当场红。
-   */
+  /** 计数预警色阶（仅 comment 布局用于琥珀预警与超限警示红）。 */
+  hintTone?: 'normal' | 'warn' | 'over';
   anonToggle?: { checked: boolean; onChange: (checked: boolean) => void } | null;
-  /**
-   * 面板**右上角**的关闭叉。不传 = 不渲染（顶部主输入区与讨论区就是这样）。
-   *
-   * 只有评论区那条「就地回复」的表单会传：那块表单是点「回复」后临时浮出来的，
-   * 读者必须能不做任何操作就把它收掉。放在工具条右端而不是另起一行 —— 那行左侧
-   * 本来就是一片空位，叉在右上角既不占高度也不和输入内容抢位置。
-   */
   dismiss?: { label: string; onClick: () => void } | null;
 }) {
   const isTouch = useCoarsePointer();
@@ -175,6 +149,136 @@ export default function RichComposer({
   const [cardOpen, setCardOpen] = useState(false);
   const cardCaretRef = useRef<CaretRange | null>(null);
 
+  const isCommentVariant = variant === 'comment';
+
+  const toolbarButtons = (
+    <>
+      <button
+        type="button"
+        className={`${className}__icon-btn`}
+        onClick={onOpenQuote}
+        title="引用博客"
+        aria-label="引用博客"
+      >
+        <BookOpenText strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={`${className}__icon-btn`}
+        onClick={() => fileRef.current?.click()}
+        disabled={uploadingImage}
+        title="上传图片（图床）"
+        aria-label="上传图片"
+      >
+        {uploadingImage ? '…' : <ImageIcon strokeWidth={1.75} aria-hidden="true" />}
+      </button>
+      <button
+        type="button"
+        className={`${className}__icon-btn`}
+        onClick={() => setPickerOpen(true)}
+        disabled={uploadingImage}
+        title="从图床选择"
+        aria-label="从图床选择"
+      >
+        <Images strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={`${className}__icon-btn`}
+        onMouseDown={() => {
+          cardCaretRef.current = captureCaret(textareaRef.current);
+        }}
+        onClick={() => {
+          if (!cardCaretRef.current) cardCaretRef.current = captureCaret(textareaRef.current);
+          setCardOpen(true);
+        }}
+        title="插入用户名片"
+        aria-label="插入用户名片"
+      >
+        <IdCard strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <button
+        type="button"
+        className={`${className}__icon-btn`}
+        onClick={() => setStickerOpen((v) => !v)}
+        title="表情"
+        aria-label="表情"
+        aria-expanded={stickerOpen}
+        data-sticker-toggle
+      >
+        <Smile strokeWidth={1.75} aria-hidden="true" />
+      </button>
+      <input
+        ref={fileRef}
+        type="file"
+        accept={IMAGE_ACCEPT}
+        hidden
+        onChange={(e) => {
+          const f = e.target.files?.[0];
+          e.target.value = '';
+          if (f) onPickImage(f);
+        }}
+      />
+    </>
+  );
+
+  const mentionTextarea = (
+    <MentionInput
+      aria-describedby={hintExtra ? limitHintId : undefined}
+      scope={mentionScope}
+      textareaRef={textareaRef}
+      onTextChange={onTextChange}
+      className={`${className}__input`}
+      rows={isCommentVariant ? 2 : 1}
+      placeholder={
+        isTouch
+          ? placeholderLead
+          : `${placeholderLead}，Enter ${submitVerb}，Shift+Enter 换行`
+      }
+      value={text}
+      onChange={(e) => {
+        onTextChange(e.target.value);
+        // 自动加高：清高重算，封顶后走 CSS max-height 内滚
+        const el = e.currentTarget;
+        el.style.height = 'auto';
+        el.style.height = `${Math.min(isCommentVariant ? 240 : 176, el.scrollHeight)}px`;
+      }}
+      onKeyDown={(e) => {
+        if (isTouch) return;
+        if (isImeKeydown(e.nativeEvent)) return;
+        if (e.key === 'Enter' && !e.shiftKey) {
+          e.preventDefault();
+          onSend();
+        }
+      }}
+      onPaste={(e) => {
+        const f = e.clipboardData.files?.[0];
+        if (f) {
+          e.preventDefault();
+          onPickImage(f);
+        }
+      }}
+    />
+  );
+
+  const sendButton = (
+    <button
+      type="button"
+      className={`${className}__send`}
+      onClick={onSend}
+      disabled={sending || sendDisabled}
+      aria-busy={sending || undefined}
+    >
+      {sending ? (
+        <>
+          <ButtonSpinner /> {sendingLabel}
+        </>
+      ) : (
+        sendLabel
+      )}
+    </button>
+  );
+
   return (
     <div
       className={className}
@@ -186,7 +290,7 @@ export default function RichComposer({
         if (f) onPickImage(f);
       }}
     >
-      {replyChip && (
+      {!isCommentVariant && replyChip && (
         <div className={`${className}__reply`}>
           <span className={`${className}__reply-text`}>
             {replyChip.label}：{replyChip.text}
@@ -201,7 +305,7 @@ export default function RichComposer({
           </button>
         </div>
       )}
-      {blogQuote && (
+      {!isCommentVariant && blogQuote && (
         <div className={`${className}__blog`}>
           <BookOpenText className={`${className}__blog-icon`} aria-hidden="true" />
           <span className={`${className}__reply-text`}>{blogQuote.title}</span>
@@ -215,7 +319,7 @@ export default function RichComposer({
           </button>
         </div>
       )}
-      {pendingImage && (
+      {!isCommentVariant && pendingImage && (
         <div className={`${className}__image`}>
           <img src={pendingImage.url} alt="待发送图片" />
           <button
@@ -229,175 +333,133 @@ export default function RichComposer({
         </div>
       )}
 
-      <div className={`${className}__panel`}>
-        <div className={`${className}__toolbar`}>
-          <button
-            type="button"
-            className={`${className}__icon-btn`}
-            onClick={onOpenQuote}
-            title="引用博客"
-            aria-label="引用博客"
-          >
-            <BookOpenText aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={`${className}__icon-btn`}
-            onClick={() => fileRef.current?.click()}
-            disabled={uploadingImage}
-            title="上传图片（图床）"
-            aria-label="上传图片"
-          >
-            {uploadingImage ? '…' : <ImageIcon aria-hidden="true" />}
-          </button>
-          <button
-            type="button"
-            className={`${className}__icon-btn`}
-            onClick={() => setPickerOpen(true)}
-            disabled={uploadingImage}
-            title="从图床选择"
-            aria-label="从图床选择"
-          >
-            <Images aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={`${className}__icon-btn`}
-            // 选区必须在 mousedown 里捕获：等到 click 时焦点已经移到这个按钮上了
-            onMouseDown={() => {
-              cardCaretRef.current = captureCaret(textareaRef.current);
-            }}
-            // 键盘激活（Enter / Space）**不会**触发 mousedown：这里必须补一次捕获，
-            // 否则会沿用上一次鼠标路径留下的旧区间，token 插到旧光标处（R3-124，
-            // 真浏览器复现：先鼠标插一次、移动光标、再用键盘打开 → 插回旧位置）。
-            onClick={() => {
-              if (!cardCaretRef.current) cardCaretRef.current = captureCaret(textareaRef.current);
-              setCardOpen(true);
-            }}
-            title="插入用户名片"
-            aria-label="插入用户名片"
-          >
-            <IdCard aria-hidden="true" />
-          </button>
-          <button
-            type="button"
-            className={`${className}__icon-btn`}
-            onClick={() => setStickerOpen((v) => !v)}
-            title="表情"
-            aria-label="表情"
-            aria-expanded={stickerOpen}
-            // 供 StickerPicker 的「点外面关掉」识别并让开（否则会关了又开）
-            data-sticker-toggle
-          >
-            <Smile aria-hidden="true" />
-          </button>
-          <input
-            ref={fileRef}
-            type="file"
-            accept={IMAGE_ACCEPT}
-            hidden
-            onChange={(e) => {
-              const f = e.target.files?.[0];
-              e.target.value = '';
-              if (f) onPickImage(f);
-            }}
-          />
-          {/* 右上角的关闭叉（只有传了 dismiss 才有，见上面的 prop 说明）。
-              margin-left:auto 由 SCSS 给 —— 它把叉推到工具条右端 = 面板右上角。 */}
-          {dismiss && (
-            <button
-              type="button"
-              className={`${className}__dismiss`}
-              onClick={dismiss.onClick}
-              aria-label={dismiss.label}
-              title={dismiss.label}
-            >
-              <X aria-hidden="true" />
-            </button>
+      {isCommentVariant ? (
+        <div className={`${className}__panel`}>
+          {(replyBadge || dismiss) && (
+            <div className={`${className}__top`}>
+              {replyBadge ? <span className={`${className}__reply-tag`}>{replyBadge}</span> : <span />}
+              {dismiss && (
+                <button
+                  type="button"
+                  className={`${className}__dismiss`}
+                  onClick={dismiss.onClick}
+                  aria-label={dismiss.label}
+                  title={dismiss.label}
+                >
+                  <X strokeWidth={1.75} aria-hidden="true" />
+                </button>
+              )}
+            </div>
           )}
-        </div>
-        <MentionInput
-          aria-describedby={hintExtra ? limitHintId : undefined}
-          scope={mentionScope}
-          textareaRef={textareaRef}
-          onTextChange={onTextChange}
-          className={`${className}__input`}
-          rows={1}
-          placeholder={
-            isTouch
-              ? placeholderLead
-              : `${placeholderLead}，Enter ${submitVerb}，Shift+Enter 换行`
-          }
-          value={text}
-          onChange={(e) => {
-            onTextChange(e.target.value);
-            // QQ 式自动加高：清高重算，封顶后走 CSS max-height 内滚
-            const el = e.currentTarget;
-            el.style.height = 'auto';
-            el.style.height = `${Math.min(176, el.scrollHeight)}px`;
-          }}
-          onKeyDown={(e) => {
-            // 触屏：不拦截 Enter，走浏览器默认行为插入换行
-            if (isTouch) return;
-            // 发送口自己的防线：MentionInput 在更前面已经整段让开过一次，这里再判一次
-            // 原生信号，让「发送」这件事不依赖上层组件的实现。判据见 ime-keydown.ts ——
-            // 只判 isComposing 会漏掉 Safari 的确认键（compositionend 先发，那一下的
-            // isComposing 已是 false），中文用户打英文按 Enter 确认候选词就会当场发出。
-            // 必须在任何 preventDefault 之前。
-            if (isImeKeydown(e.nativeEvent)) return;
-            if (e.key === 'Enter' && !e.shiftKey) {
-              e.preventDefault();
-              onSend();
-            }
-          }}
-          onPaste={(e) => {
-            // 从剪贴板粘图（截图工具最常见）：有文件就拦下、走图床上传
-            const f = e.clipboardData.files?.[0];
-            if (f) {
-              e.preventDefault();
-              onPickImage(f);
-            }
-          }}
-        />
-        <div className={`${className}__foot`}>
-          {hintExtra && <span className={`${className}__hint`} id={limitHintId} role="status">{hintExtra}</span>}
-          {anonToggle && (
-            /* 勾选钮是一枚圆形按钮 + ✔（外观见 pages/blog/_comments.scss 的 __anon）；
-               「匿名」两个字仍是普通标签文字，不跟着状态变色。
-               原生 checkbox 留在圆里承担语义 / 键盘 / 屏幕阅读器，
-               别把它换成伪装成按钮的 <button> —— 那会丢掉 checked 语义。 */
-            <label
-              className={`${className}__anon${anonToggle.checked ? ' is-checked' : ''}`}
-              title="勾选后以化名发表；同一篇文章里你的化名固定不变"
-            >
-              <span className={`${className}__anon-box`}>
-                <input
-                  type="checkbox"
-                  checked={anonToggle.checked}
-                  onChange={(e) => anonToggle.onChange(e.target.checked)}
-                />
-                <Check className={`${className}__anon-check`} strokeWidth={3} aria-hidden="true" />
+          {blogQuote && (
+            <div className={`${className}__blog`}>
+              <span className={`${className}__blog-icon`} aria-hidden="true">
+                <BookOpenText strokeWidth={1.75} />
               </span>
-              匿名
-            </label>
+              <span className={`${className}__blog-main`}>
+                <span className={`${className}__blog-title`}>{blogQuote.title}</span>
+                {blogQuote.author ? (
+                  <span className={`${className}__blog-author`}>@{blogQuote.author}</span>
+                ) : null}
+              </span>
+              <button
+                type="button"
+                className={`${className}__blog-remove`}
+                onClick={onClearBlogQuote}
+                aria-label="移除引用"
+                title="移除引用"
+              >
+                <X strokeWidth={1.75} aria-hidden="true" />
+              </button>
+            </div>
           )}
-          <button
-            type="button"
-            className={`${className}__send`}
-            onClick={onSend}
-            disabled={sending || sendDisabled}
-            aria-busy={sending || undefined}
-          >
-            {sending ? (
-              <>
-                <ButtonSpinner /> {sendingLabel}
-              </>
-            ) : (
-              sendLabel
-            )}
-          </button>
+          {pendingImage && (
+            <div className={`${className}__image`}>
+              <img src={pendingImage.url} alt="待发送图片" />
+              <button
+                type="button"
+                className={`${className}__image-remove`}
+                onClick={onClearImage}
+                aria-label="移除图片"
+                title="移除图片"
+              >
+                <X strokeWidth={2} aria-hidden="true" />
+              </button>
+            </div>
+          )}
+          {mentionTextarea}
+          <div className={`${className}__foot`}>
+            <div className={`${className}__toolbar`}>{toolbarButtons}</div>
+            <div className={`${className}__right`}>
+              {hintExtra && (
+                <span
+                  className={`${className}__hint numeric${hintTone !== 'normal' ? ` is-${hintTone}` : ''}`}
+                  id={limitHintId}
+                  role="status"
+                >
+                  {hintExtra}
+                </span>
+              )}
+              {anonToggle ? (
+                <div className={`${className}__submit-pill`}>
+                  <label
+                    className={`${className}__anon${anonToggle.checked ? ' is-checked' : ''}`}
+                    title="勾选后以化名发表；同一篇文章里你的化名固定不变"
+                  >
+                    <input
+                      type="checkbox"
+                      checked={anonToggle.checked}
+                      onChange={(e) => anonToggle.onChange(e.target.checked)}
+                    />
+                    <span>匿名</span>
+                  </label>
+                  {sendButton}
+                </div>
+              ) : (
+                sendButton
+              )}
+            </div>
+          </div>
         </div>
-      </div>
+      ) : (
+        <div className={`${className}__panel`}>
+          <div className={`${className}__toolbar`}>
+            {toolbarButtons}
+            {dismiss && (
+              <button
+                type="button"
+                className={`${className}__dismiss`}
+                onClick={dismiss.onClick}
+                aria-label={dismiss.label}
+                title={dismiss.label}
+              >
+                <X aria-hidden="true" />
+              </button>
+            )}
+          </div>
+          {mentionTextarea}
+          <div className={`${className}__foot`}>
+            {hintExtra && <span className={`${className}__hint`} id={limitHintId} role="status">{hintExtra}</span>}
+            {anonToggle && (
+              <label
+                className={`${className}__anon${anonToggle.checked ? ' is-checked' : ''}`}
+                title="勾选后以化名发表；同一篇文章里你的化名固定不变"
+              >
+                <span className={`${className}__anon-box`}>
+                  <input
+                    type="checkbox"
+                    checked={anonToggle.checked}
+                    onChange={(e) => anonToggle.onChange(e.target.checked)}
+                  />
+                  <Check className={`${className}__anon-check`} strokeWidth={3} aria-hidden="true" />
+                </span>
+                匿名
+              </label>
+            )}
+            {sendButton}
+          </div>
+        </div>
+      )}
 
       {/* 表情面板贴在输入区下方（不是居中弹窗）—— 理由见 StickerPicker 的文件头 */}
       {stickerOpen && (

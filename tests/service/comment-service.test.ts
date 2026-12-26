@@ -26,6 +26,7 @@ import {
   softDeleteComment,
   restoreComment,
   toggleCommentLike,
+  toggleCommentPin,
   toContentHtml,
   type CommentNode,
 } from '@/lib/comment-service';
@@ -789,7 +790,7 @@ describe('序列化：snake_case 字段与作者信息', () => {
     expect(Object.keys(r.comment).sort()).toEqual([
       'anonymous', 'author', 'blog', 'blog_id', 'blog_missing', 'children', 'content',
       'content_html', 'created_at', 'id', 'image', 'image_missing', 'is_deleted', 'is_mine',
-      'liked', 'likes_count', 'parent_id', 'root_id', 'status', 'updated_at',
+      'liked', 'likes_count', 'parent_id', 'pinned', 'root_id', 'status', 'updated_at',
     ]);
 
     for (const [role, want] of [['user', false], ['core', false], ['admin', true], ['owner', true]] as const) {
@@ -1287,5 +1288,63 @@ describe('博客评论 @ 通知', () => {
     expect(log).toHaveBeenCalled();
     spy.mockRestore();
     log.mockRestore();
+  });
+});
+
+describe('作者多条置顶评论', () => {
+  it('仅文章作者可置顶多条根评论，非作者与管理员被拒绝，子回复不可置顶', async () => {
+    const author = await makeUser({ role: 'core' });
+    const reader = await makeUser({ role: 'core' });
+    const admin = await makeUser({ role: 'admin' });
+    const blog = await makeBlog({ authorId: author.id });
+
+    const root1 = await makeComment({ blogId: blog.id, authorId: reader.id, content: '根一' });
+    const root2 = await makeComment({ blogId: blog.id, authorId: author.id, content: '根二' });
+    const reply = await makeComment({
+      blogId: blog.id,
+      authorId: reader.id,
+      parentId: root1.id,
+      rootId: root1.id,
+      content: '子回复',
+    });
+
+    expect(await toggleCommentPin(root1.id, reader.id)).toMatchObject({ ok: false, error: 'forbidden' });
+    expect(await toggleCommentPin(root1.id, admin.id)).toMatchObject({ ok: false, error: 'forbidden' });
+    expect(await toggleCommentPin(reply.id, author.id)).toMatchObject({ ok: false, error: 'notRoot' });
+
+    expect(await toggleCommentPin(root1.id, author.id)).toEqual({ ok: true, pinned: true });
+    expect(await toggleCommentPin(root2.id, author.id)).toEqual({ ok: true, pinned: true });
+
+    const tree = await listCommentsForBlog(blog.id, author.id);
+    expect(tree.find((n) => n.id === root1.id)?.pinned).toBe(true);
+    expect(tree.find((n) => n.id === root2.id)?.pinned).toBe(true);
+
+    // 取消单条置顶不影响另一条置顶
+    expect(await toggleCommentPin(root1.id, author.id)).toEqual({ ok: true, pinned: false });
+    const afterUnpin = await listCommentsForBlog(blog.id, author.id);
+    expect(afterUnpin.find((n) => n.id === root1.id)?.pinned).toBe(false);
+    expect(afterUnpin.find((n) => n.id === root2.id)?.pinned).toBe(true);
+  });
+
+  it('已置顶的评论软删除后自动清空置顶标记', async () => {
+    const author = await makeUser({ role: 'core' });
+    const reader = await makeUser({ role: 'core' });
+    const blog = await makeBlog({ authorId: author.id });
+    const root = await makeComment({ blogId: blog.id, authorId: reader.id, content: '将被删' });
+    await makeComment({
+      blogId: blog.id,
+      authorId: author.id,
+      parentId: root.id,
+      rootId: root.id,
+      content: '留下的子回复',
+    });
+
+    expect(await toggleCommentPin(root.id, author.id)).toEqual({ ok: true, pinned: true });
+    expect(await softDeleteComment(root.id, reader)).toEqual({ ok: true });
+
+    const row = await prisma.blogComment.findUniqueOrThrow({ where: { id: root.id } });
+    expect(row.pinnedAt).toBeNull();
+    const tree = await listCommentsForBlog(blog.id, author.id);
+    expect(tree.find((n) => n.id === root.id)?.pinned).toBe(false);
   });
 });
