@@ -72,6 +72,20 @@ describe('json 工具：格式化与压缩', () => {
     expect(result.output).toContain('3,\n    1');
   });
 
+  it('保留数字原文、重复键和字符串内的空白与转义', () => {
+    const input = '\uFEFF { "id": 9007199254740993, "id": [-0, 1.2300, 1e+400], "s": "1, \\"2\\"  3" }';
+    const compact = '{"id":9007199254740993,"id":[-0,1.2300,1e+400],"s":"1, \\"2\\"  3"}';
+    expect(minifyJson(input)).toEqual({ ok: true, output: compact });
+    const pretty = formatJson(input);
+    expect(pretty.ok && minifyJson(pretty.output)).toEqual({ ok: true, output: compact });
+  });
+
+  it('递归排序按解码后的键比较，不改变大整数和数组顺序', () => {
+    expect(formatJson('[{"z":-9007199254740993,"\\u0061":{}},[]]', { sortKeys: true, indent: 'tab' }))
+      .toEqual({ ok: true, output: '[\n\t{\n\t\t"\\u0061": {},\n\t\t"z": -9007199254740993\n\t},\n\t[]\n]' });
+    expect(minifyJson(' 9007199254740993 ')).toEqual({ ok: true, output: '9007199254740993' });
+  });
+
   it('sortJsonKeys 不会把 __proto__ 当成原型赋值', () => {
     const sorted = sortJsonKeys(JSON.parse('{"__proto__":{"x":1},"b":2}'));
     expect(Object.keys(sorted as Record<string, unknown>)).toEqual(['__proto__', 'b']);
