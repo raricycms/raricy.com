@@ -1,6 +1,7 @@
 // New Tool Menu Styles - Clean design with dark mode support
 @use '../abstracts/variables' as *;
 @use '../abstracts/mixins' as m;
+@use '../abstracts/breakpoints' as bp;
 
 // 药丸按钮：hero 筛选 pill 与 grid「更多开发者工具」展开按钮共用。
 // 独立成顶层规则，避免只作用于 .tool-new-hero__filters 内部。
@@ -18,21 +19,17 @@
   // Hero section
   &-hero {
     padding: $space-8 0;
-    background: linear-gradient(135deg, var(--color-background-page) 0%, var(--color-background-card) 100%);
+    background: var(--color-background-card);
 
     @media (max-width: 768px) {
       padding: $space-6 0;
     }
 
     &__title {
-      font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem);
+      font-size: 1.5rem;
       font-weight: 700;
       margin-bottom: $space-3;
       color: var(--color-text-primary);
-
-      @media (max-width: 768px) {
-        font-size: 1.75rem;
-      }
     }
 
     &__description {
@@ -52,6 +49,12 @@
         width: 100%;
         height: 48px;
         font-size: 1rem;
+        padding-right: 48px;
+      }
+
+      .search-clear-icon {
+        width: 32px;
+        height: 32px;
       }
     }
 
@@ -82,8 +85,6 @@
         font-weight: 600;
         margin-bottom: $space-4;
         color: var(--color-text-primary);
-        padding-bottom: $space-2;
-        border-bottom: 1px solid var(--color-border);
       }
     }
     
@@ -118,8 +119,10 @@
     display: flex;
     flex-direction: column;
 
-    &:hover {
-      box-shadow: var(--shadow-card-brand);
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        box-shadow: var(--shadow-card-brand);
+      }
     }
 
     @media (max-width: 768px) {
@@ -518,6 +521,95 @@
   background: var(--color-surface-tint);
   color: var(--color-text-secondary);
   font-size: 0.8rem;
+}
+
+.base-codec,
+.tool-new-hero,
+.tool-new-grid {
+  font-variant-numeric: tabular-nums;
+
+  :is(button, a):focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &, * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+// 仅限 Base 编解码页，保留其它工具原来的整卡编辑器。
+.base-codec {
+  .tool-new-hero__title {
+    font-size: 1.5rem;
+  }
+
+  &-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .copy-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .tool-panel:focus-within {
+    box-shadow: none;
+  }
+
+  textarea.form-control.result-area {
+    padding: $space-3 $space-4;
+    border-radius: $radius-field;
+    background: var(--color-background-content);
+    font: 0.95rem/1.5 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      background: var(--color-background-content);
+      box-shadow: var(--shadow-focus-brand);
+      outline: none;
+    }
+
+    @media (pointer: coarse) {
+      font-size: 1rem;
+    }
+  }
+
+  &-feedback {
+    display: grid;
+    gap: $space-1;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+
+    [role='status'] {
+      min-height: 1lh;
+    }
+  }
+
+  // lg 以下输入和输出上下排列，图标随数据流向旋转。
+  .mid-actions svg {
+    width: 16px;
+    height: 16px;
+    transform: rotate(90deg);
+
+    @include bp.up(bp.$bp-lg) {
+      transform: none;
+    }
+  }
+
+  @include bp.down(bp.$bp-lg) {
+    .mid-actions .btn {
+      width: auto;
+    }
+  }
 }
 
 // 垂直居中的操作区
