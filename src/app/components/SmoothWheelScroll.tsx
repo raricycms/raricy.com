@@ -3,11 +3,13 @@
 import { useEffect } from 'react';
 
 /**
- * 整页离散鼠标滚轮的轻量阻尼平滑滚动。
+ * 整页与指定局部滚动容器（`[data-smooth-scroll]`）的离散鼠标滚轮轻量阻尼平滑滚动。
  *
  * 【为什么只接管离散滚轮】触控板与触摸屏自带系统级高帧率惯性，强行拦截反而发黏；
  * 因此仅对机械/离散鼠标滚轮做帧率无关的指数阻尼（`1 - exp(-k * dt)`），
- * 并在 `rAF` 中零 `getComputedStyle`、局部滚动容器直接放行原生、连续掉帧时自动熔断退回原生。
+ * 并在 `rAF` 中零 `getComputedStyle`、非平滑局部容器直接放行原生、连续掉帧时自动熔断退回原生。
+ * 局部容器（如 `/chat` 的 `.chat-list` / `.chat-sidebar__list`）与整页共用同一阻尼参数，
+ * 并在外部程序化滚动、拖动滚动条或切换容器时立即释放控制权，绝不抢夺焦点与落位。
  */
 
 const DAMPING_SPEED = 11;
@@ -26,6 +28,11 @@ const SCROLL_KEYS = new Set([
   ' ',
 ]);
 
+type WheelResolution =
+  | { kind: 'page' }
+  | { kind: 'local'; el: HTMLElement }
+  | { kind: 'native' };
+
 function isPageScrollLocked(): boolean {
   const bodyOverflow = document.body?.style.overflow;
   const htmlOverflow = document.documentElement.style.overflow;
@@ -38,29 +45,47 @@ function isLikelyTrackpad(event: WheelEvent): boolean {
   return !Number.isInteger(event.deltaY) || Math.abs(event.deltaY) < 40;
 }
 
-function canLocalContainerScroll(target: EventTarget | null, deltaY: number): boolean {
+function resolveWheelTarget(target: EventTarget | null, deltaY: number): WheelResolution {
   let node: Element | null = target instanceof Element ? target : null;
   const root = document.documentElement;
   while (node && node !== root && node !== document.body) {
-    if (node.scrollHeight - node.clientHeight > 1) {
+    if (node instanceof HTMLElement && node.scrollHeight - node.clientHeight > 1) {
       const canMove = deltaY > 0
         ? node.scrollTop + node.clientHeight < node.scrollHeight - 1
         : node.scrollTop > 1;
       if (canMove) {
-        if (node.matches('.scroll-port, textarea, pre, [data-native-scroll]')) return true;
+        if (node.hasAttribute('data-smooth-scroll')) {
+          return { kind: 'local', el: node };
+        }
+        if (node.matches('.scroll-port, textarea, pre, [data-native-scroll]')) {
+          return { kind: 'native' };
+        }
         const overflowY = getComputedStyle(node).overflowY;
         if (overflowY === 'auto' || overflowY === 'scroll' || overflowY === 'overlay') {
-          return true;
+          return { kind: 'native' };
         }
       }
     }
     node = node.parentElement;
   }
-  return false;
+  return { kind: 'page' };
 }
 
-function getMaxScroll(): number {
+function getScrollTop(el: HTMLElement | null): number {
+  return el ? el.scrollTop : window.scrollY;
+}
+
+function getMaxScroll(el: HTMLElement | null): number {
+  if (el) return Math.max(0, el.scrollHeight - el.clientHeight);
   return Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+}
+
+function setScrollTop(el: HTMLElement | null, value: number): void {
+  if (el) {
+    el.scrollTop = value;
+  } else {
+    window.scrollTo(0, value);
+  }
 }
 
 export default function SmoothWheelScroll() {
@@ -69,6 +94,7 @@ export default function SmoothWheelScroll() {
 
     let rafId = 0;
     let lastTime = 0;
+    let activeEl: HTMLElement | null = null;
     let current = window.scrollY;
     let target = window.scrollY;
     let written = window.scrollY;
@@ -82,13 +108,23 @@ export default function SmoothWheelScroll() {
         cancelAnimationFrame(rafId);
         rafId = 0;
       }
+      activeEl = null;
       lastTime = 0;
       hasWritten = false;
       direction = 0;
     };
 
     const step = (now: number) => {
-      if (reduceMotion.matches || isPageScrollLocked()) {
+      if (reduceMotion.matches) {
+        stop();
+        return;
+      }
+      if (activeEl) {
+        if (!activeEl.isConnected) {
+          stop();
+          return;
+        }
+      } else if (isPageScrollLocked()) {
         stop();
         return;
       }
@@ -109,18 +145,26 @@ export default function SmoothWheelScroll() {
         slowFrames -= 1;
       }
 
+      const limit = getMaxScroll(activeEl);
+      if (limit <= 1) {
+        stop();
+        return;
+      }
+      if (target > limit) target = limit;
+      if (current > limit) current = limit;
+
       const factor = 1 - Math.exp(-DAMPING_SPEED * dt);
       current += (target - current) * factor;
 
       if (Math.abs(target - current) < STOP_THRESHOLD) {
-        window.scrollTo(0, target);
+        setScrollTop(activeEl, target);
         current = target;
         stop();
         return;
       }
 
-      window.scrollTo(0, current);
-      written = window.scrollY;
+      setScrollTop(activeEl, current);
+      written = getScrollTop(activeEl);
       hasWritten = true;
       rafId = requestAnimationFrame(step);
     };
@@ -128,10 +172,6 @@ export default function SmoothWheelScroll() {
     const onWheel = (event: WheelEvent) => {
       if (reduceMotion.matches) return;
       if (event.ctrlKey || event.shiftKey || event.defaultPrevented) return;
-      if (isPageScrollLocked()) {
-        stop();
-        return;
-      }
 
       if (degradedAt > 0) {
         if (performance.now() - degradedAt < DEGRADE_COOLDOWN_MS) return;
@@ -155,15 +195,22 @@ export default function SmoothWheelScroll() {
       const delta = event.deltaY * unit;
       if (!delta) return;
 
-      if (canLocalContainerScroll(event.target, delta)) {
+      const resolved = resolveWheelTarget(event.target, delta);
+      if (resolved.kind === 'native') {
         stop();
         return;
       }
 
-      const limit = getMaxScroll();
+      const nextEl = resolved.kind === 'local' ? resolved.el : null;
+      if (!nextEl && isPageScrollLocked()) {
+        stop();
+        return;
+      }
+
+      const limit = getMaxScroll(nextEl);
       if (limit <= 1) return;
 
-      const visibleY = window.scrollY;
+      const visibleY = getScrollTop(nextEl);
       if ((delta > 0 && visibleY >= limit - 0.5) || (delta < 0 && visibleY <= 0.5)) {
         return;
       }
@@ -171,7 +218,12 @@ export default function SmoothWheelScroll() {
       event.preventDefault();
 
       const nextDir = Math.sign(delta);
-      if (!rafId) {
+      if (!rafId || activeEl !== nextEl) {
+        if (rafId) {
+          cancelAnimationFrame(rafId);
+          rafId = 0;
+        }
+        activeEl = nextEl;
         current = visibleY;
         target = visibleY;
         hasWritten = false;
@@ -190,9 +242,20 @@ export default function SmoothWheelScroll() {
       }
     };
 
-    const onScroll = () => {
+    const onScroll = (event: Event) => {
       if (!rafId || !hasWritten) return;
-      if (Math.abs(window.scrollY - written) > 3) {
+      const isMatchingTarget = activeEl
+        ? event.target === activeEl
+        : event.target === document || event.target === window || event.target === document.documentElement;
+      if (!isMatchingTarget) return;
+      if (Math.abs(getScrollTop(activeEl) - written) > 3) {
+        stop();
+      }
+    };
+
+    const onPointerDown = (event: PointerEvent) => {
+      if (!rafId) return;
+      if (event.target instanceof Element && event.target.closest('.scroll-port__thumb, .site-scrollbar')) {
         stop();
       }
     };
@@ -204,13 +267,15 @@ export default function SmoothWheelScroll() {
     };
 
     window.addEventListener('wheel', onWheel, { passive: false });
-    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true, capture: true });
+    window.addEventListener('pointerdown', onPointerDown, { passive: true, capture: true });
     window.addEventListener('keydown', onKeyDown);
     window.addEventListener('blur', stop);
 
     return () => {
       window.removeEventListener('wheel', onWheel);
-      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('scroll', onScroll, true);
+      window.removeEventListener('pointerdown', onPointerDown, true);
       window.removeEventListener('keydown', onKeyDown);
       window.removeEventListener('blur', stop);
       stop();

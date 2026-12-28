@@ -235,11 +235,13 @@
   .#{$cls} a.rich-user-ref {
     display: inline-flex;
     align-items: center;
-    gap: 0.3em;
-    // 只有左右外边距，**上下为 0**：内联块的上下外边距会撑开行盒（行高 1.55em 只有
-    // 22.8px，而名片算上内边距与描边已略高于它），加了只会把行距顶开。
-    margin: 0 0.15em;
-    padding: 0.05em 0.45em 0.05em 0.2em;
+    gap: 0.36em;
+    // 只有左右外边距，**上下为 0**：内联块的上下外边距会撑开行盒。
+    // inline-flex 的首个子项是无文字基线的方头像，不写 vertical-align 会把头像底边
+    // 对齐到正文基线、把整枚名片顶高 3-4px；负向对齐让名片文字与周围汉字基线齐平。
+    margin: 0 0.18em;
+    // 左内距 0.42em 让 1.12em 的 8% 方头像稳稳避开 999px 胶囊左端半圆弧（不穿出边角）
+    padding: 0.14em 0.56em 0.14em 0.42em;
     border: none;
     border-radius: v.$radius-max;
     background: var(--color-surface-tint);
@@ -247,16 +249,22 @@
     // 文字链接用的（下划线 + 品牌色）。名片是枚胶囊，把这三点按回自己的口径。
     color: var(--color-text-primary);
     text-decoration: none;
-    font-weight: 600;
+    font-size: 0.88em;
+    font-weight: 500;
+    line-height: 1.35;
+    vertical-align: -0.16em;
     // 用户名太长时别把整行挤爆（气泡宽度有限）
     max-width: 100%;
+    transition: background-color v.$feedback-duration v.$feedback-easing,
+      color v.$feedback-duration v.$feedback-easing;
   }
   .#{$cls} a.rich-user-ref:hover {
-    background: var(--color-background-card);
+    background: var(--color-brand-secondary);
+    color: var(--color-brand-primary);
   }
   .#{$cls} .rich-user-ref__avatar > img.avatar__img {
-    width: 1.4em;
-    height: 1.4em;
+    width: 1.12em;
+    height: 1.12em;
     object-fit: cover;
   }
   // ★ 名片里的两层图必须**逐条清掉**上面那条通用 img 规则 ★

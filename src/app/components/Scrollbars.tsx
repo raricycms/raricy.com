@@ -97,6 +97,12 @@ function mount(el: HTMLElement): Port | null {
     // 内容被整体替换（innerHTML、按 key 重建）时滑块会被一起删掉：补回来。
     if (!thumb.isConnected) el.appendChild(thumb);
     ensureClasses();
+    // 先归零滑块自身的位移与高度，再量真实内容高度：
+    // 滑块是容器内的绝对定位子节点，transform: translateY(...) 会参与撑大容器的
+    // scrollable overflow；长列表滚到底后内容骤缩（例如讨论区从长会话切到短会话），
+    // 若不先归零，旧滑块会把 scrollHeight 死锁在旧高度，scrollTop 也退不回来。
+    thumb.style.transform = 'translateY(0px)';
+    thumb.style.height = '0px';
     const height = el.clientHeight;
     const scrollH = el.scrollHeight;
     if (scrollH <= height + 1 || height < MIN_THUMB) {
@@ -105,10 +111,12 @@ function mount(el: HTMLElement): Port | null {
     }
     thumb.classList.remove('is-hidden');
     const thumbH = Math.max(MIN_THUMB, Math.round((height * height) / scrollH));
-    const offset = (el.scrollTop / (scrollH - height)) * (height - thumbH);
+    const maxScroll = scrollH - height;
+    const clampedTop = Math.min(el.scrollTop, maxScroll);
+    const offset = (clampedTop / maxScroll) * (height - thumbH);
     thumb.style.height = `${thumbH}px`;
     // 抵消容器自身的滚动位移：滑块永远贴在可视区的这一格上。
-    thumb.style.transform = `translateY(${(el.scrollTop + offset).toFixed(1)}px)`;
+    thumb.style.transform = `translateY(${(clampedTop + offset).toFixed(1)}px)`;
   };
 
   // scroll 事件按帧合并：惯性滚动一帧能发多次 scroll，逐个 sync 等于每帧多次读布局。

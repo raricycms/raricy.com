@@ -42,7 +42,6 @@
   // 页面级那条是 10px，局部再细一档：下拉、侧栏、聊天列表这些盒子面积小，
   // 10px 的滑块在 280px 宽的侧栏里占比太大。悬停仍翻倍（6px → 12px）。
   width: 6px;
-  min-height: 32px;
   border-radius: 999px;
   background: color-mix(in srgb, var(--color-text-primary) 22%, transparent);
   pointer-events: auto;
