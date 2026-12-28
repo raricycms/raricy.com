@@ -2,8 +2,28 @@
 @use '../abstracts/mixins' as m;
 
 .game-menu { padding-top: 40px; padding-bottom: 48px; }
+.game-menu > .game-breadcrumb,
+.game-menu > h1,
+.game-menu > .text-muted {
+  animation:
+    content-rise-sm 560ms cubic-bezier(0.22, 0.68, 0.32, 1) 0ms backwards,
+    content-opacity 420ms cubic-bezier(0.35, 0, 0.45, 1) 0ms backwards;
+}
 .game-menu > h1 { margin-bottom: 28px; font-size: 2.5rem; font-weight: 700; }
 .game-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 300px), 1fr)); gap: 24px; }
+.game-menu > .game-grid > * {
+  animation:
+    content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards,
+    content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) backwards;
+}
+@for $i from 1 through 7 {
+  .game-menu > .game-grid > *:nth-child(#{$i}) {
+    animation-delay: #{48 + ($i - 1) * 56}ms;
+  }
+}
+.game-menu > .game-grid > *:nth-child(n + 8) {
+  animation-delay: 400ms;
+}
 .game-card {
   display: flex;
   flex-direction: column;
@@ -33,7 +53,29 @@
   a { color: inherit; &:hover { color: var(--color-text-primary); } }
   [aria-current='page'] { color: var(--color-text-primary); }
 }
-.game-collections { margin-top: 40px; > h2 { font-size: 1.5rem; margin-bottom: 20px; } }
+.game-collections {
+  margin-top: 40px;
+  > h2 {
+    font-size: 1.5rem;
+    margin-bottom: 20px;
+    animation:
+      content-rise-sm 560ms cubic-bezier(0.22, 0.68, 0.32, 1) 180ms backwards,
+      content-opacity 420ms cubic-bezier(0.35, 0, 0.45, 1) 180ms backwards;
+  }
+  .game-grid > * {
+    animation:
+      content-rise 680ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards,
+      content-opacity 480ms cubic-bezier(0.35, 0, 0.45, 1) backwards;
+  }
+  @for $i from 1 through 7 {
+    .game-grid > *:nth-child(#{$i}) {
+      animation-delay: #{228 + ($i - 1) * 56}ms;
+    }
+  }
+  .game-grid > *:nth-child(n + 8) {
+    animation-delay: 580ms;
+  }
+}
 .game-collection {
   display: flex; flex-direction: column; align-items: flex-start; gap: 20px; padding: 28px;
   border-radius: 30px; background: var(--color-background-card); transition: box-shadow v.$feedback-duration v.$feedback-easing;
@@ -45,6 +87,21 @@
   padding: 28px;
   border-radius: 30px;
   background: var(--color-background-card);
+  animation:
+    content-rise 640ms cubic-bezier(0.22, 0.68, 0.32, 1) 56ms backwards,
+    content-opacity 440ms cubic-bezier(0.35, 0, 0.45, 1) 56ms backwards;
   h2 { font-size: 1.3rem; }
   p { margin: 16px 0 24px; color: var(--color-text-secondary); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .game-menu > .game-breadcrumb,
+  .game-menu > h1,
+  .game-menu > .text-muted,
+  .game-menu > .game-grid > *,
+  .game-collections > h2,
+  .game-collections .game-grid > *,
+  .game-focus-notice {
+    animation: none;
+  }
 }

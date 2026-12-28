@@ -39,27 +39,48 @@ export default function RouteProgress() {
   committedRouteRef.current = { pathname, search: searchKey ? `?${searchKey}` : '' };
 
   const [visible, setVisible] = useState(false);
-  const [finishing, setFinishing] = useState(false);
-  const [progress, setProgress] = useState(0);
   const [stageState, setStageState] = useState<StageState>('hidden');
   const [exitGhosts, setExitGhosts] = useState<LoaderExitGhost[]>([]);
 
+  const progressWrapRef = useRef<HTMLDivElement | null>(null);
+  const progressBarRef = useRef<HTMLDivElement | null>(null);
   const activeTokenRef = useRef<number>(0);
   const stageStateRef = useRef<StageState>('hidden');
   stageStateRef.current = stageState;
 
-  const trickleRef = useRef<number | null>(null);
+  // 连续 60/120fps GPU 进度条状态（直接写 transform，零 React 重渲染与零重排）
+  const visibleRef = useRef(false);
+  const progressValRef = useRef(0);
+  const rafRef = useRef<number | null>(null);
   const stageTimerRef = useRef<number | null>(null);
   const stageLeaveTimerRef = useRef<number | null>(null);
   const hideTimerRef = useRef<number | null>(null);
+  const resetTimerRef = useRef<number | null>(null);
   const safetyTimerRef = useRef<number | null>(null);
   const ghostTimersRef = useRef<Map<number, number>>(new Map());
 
-  const clearTimers = () => {
-    if (trickleRef.current !== null) {
-      window.clearInterval(trickleRef.current);
-      trickleRef.current = null;
+  const applyBarProgress = (value: number) => {
+    const clamped = Math.max(0, Math.min(100, value));
+    progressValRef.current = clamped;
+    const bar = progressBarRef.current;
+    if (bar) {
+      bar.style.transform = `translate3d(${(clamped - 100).toFixed(3)}%, 0, 0)`;
     }
+    const wrap = progressWrapRef.current;
+    if (wrap) {
+      wrap.setAttribute('aria-valuenow', String(Math.round(clamped)));
+    }
+  };
+
+  const stopProgressRaf = () => {
+    if (rafRef.current !== null) {
+      window.cancelAnimationFrame(rafRef.current);
+      rafRef.current = null;
+    }
+  };
+
+  const clearTimers = () => {
+    stopProgressRaf();
     if (stageTimerRef.current !== null) {
       window.clearTimeout(stageTimerRef.current);
       stageTimerRef.current = null;
@@ -72,6 +93,10 @@ export default function RouteProgress() {
       window.clearTimeout(hideTimerRef.current);
       hideTimerRef.current = null;
     }
+    if (resetTimerRef.current !== null) {
+      window.clearTimeout(resetTimerRef.current);
+      resetTimerRef.current = null;
+    }
     if (safetyTimerRef.current !== null) {
       window.clearTimeout(safetyTimerRef.current);
       safetyTimerRef.current = null;
@@ -79,22 +104,37 @@ export default function RouteProgress() {
   };
 
   useEffect(() => {
+    const isReducedMotion = () =>
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
     const handleEvent = (ev: NavigationEvent) => {
       if (ev.active) {
         clearTimers();
         activeTokenRef.current = ev.token;
-        setFinishing(false);
+        visibleRef.current = true;
         setVisible(true);
-        setProgress(18);
         setStageState('hidden');
 
-        trickleRef.current = window.setInterval(() => {
-          setProgress((prev) => {
-            if (prev >= 86) return prev;
-            const step = Math.max(1.2, (88 - prev) * 0.14);
-            return Math.min(86, Number((prev + step).toFixed(1)));
-          });
-        }, 180);
+        if (isReducedMotion()) {
+          applyBarProgress(64);
+        } else {
+          // 从 0% 零瞬移起跑，以双指数 C∞ 连续曲线丝滑逼近 90%：
+          // 起手灵敏响应（80ms 约 14.5%、200ms 约 30%），随后自然减速滑行、绝不卡顿停跳。
+          applyBarProgress(0);
+          const startAt = performance.now();
+          const tickCrawl = (now: number) => {
+            const t = Math.max(0, (now - startAt) / 1000);
+            const next = 90 * (1 - 0.52 * Math.exp(-t / 0.24) - 0.48 * Math.exp(-t / 2.6));
+            applyBarProgress(next);
+            if (next < 89.8) {
+              rafRef.current = window.requestAnimationFrame(tickCrawl);
+            } else {
+              rafRef.current = null;
+            }
+          };
+          rafRef.current = window.requestAnimationFrame(tickCrawl);
+        }
 
         // 严格边界：只有跨顶层页面的 global 跳转才允许拉起全屏毛玻璃舞台。
         if (ev.scope === 'global') {
@@ -113,10 +153,7 @@ export default function RouteProgress() {
 
         if (stageStateRef.current === 'shown') {
           markOverlayVisible();
-          const reducedMotion =
-            typeof window.matchMedia === 'function' &&
-            window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-          if (reducedMotion) {
+          if (isReducedMotion()) {
             setStageState('hidden');
           } else {
             setStageState('leaving');
@@ -128,17 +165,40 @@ export default function RouteProgress() {
           setStageState('hidden');
         }
 
-        setVisible((wasVisible) => {
-          if (!wasVisible) return false;
-          setFinishing(true);
-          setProgress(100);
+        if (!visibleRef.current) return;
+
+        const scheduleFadeOut = (holdMs: number) => {
           hideTimerRef.current = window.setTimeout(() => {
+            visibleRef.current = false;
             setVisible(false);
-            setFinishing(false);
-            setProgress(0);
-          }, 220);
-          return true;
-        });
+            // 等 260ms 透明度完全淡出后再把滑块归位到 -100%，避免淡出中途肉眼可见回弹。
+            resetTimerRef.current = window.setTimeout(() => {
+              if (!visibleRef.current) applyBarProgress(0);
+            }, 280);
+          }, holdMs);
+        };
+
+        if (isReducedMotion()) {
+          applyBarProgress(100);
+          scheduleFadeOut(80);
+        } else {
+          // 从当前真实进度以平滑三次缓出顺滑扫至 100%，再轻停 40ms 柔和淡出。
+          const from = progressValRef.current;
+          const finishMs = from > 92 ? 140 : 230;
+          const startAt = performance.now();
+          const tickFinish = (now: number) => {
+            const u = Math.min(1, (now - startAt) / finishMs);
+            const eased = 1 - Math.pow(1 - u, 3);
+            applyBarProgress(from + (100 - from) * eased);
+            if (u < 1) {
+              rafRef.current = window.requestAnimationFrame(tickFinish);
+            } else {
+              rafRef.current = null;
+              scheduleFadeOut(40);
+            }
+          };
+          rafRef.current = window.requestAnimationFrame(tickFinish);
+        }
       }
     };
 
@@ -269,18 +329,16 @@ export default function RouteProgress() {
   return (
     <>
       <div
-        className={`route-progress${visible ? ' is-visible' : ''}${finishing ? ' is-finishing' : ''}`}
+        ref={progressWrapRef}
+        className={`route-progress${visible ? ' is-visible' : ''}`}
         role="progressbar"
         aria-label="页面加载进度"
         aria-valuemin={0}
         aria-valuemax={100}
-        aria-valuenow={Math.round(progress)}
+        aria-valuenow={0}
         aria-hidden={!visible}
       >
-        <div
-          className="route-progress__bar"
-          style={{ '--route-progress': `${progress}%` } as CSSProperties}
-        />
+        <div ref={progressBarRef} className="route-progress__bar" />
       </div>
 
       {stageState !== 'hidden' ? (

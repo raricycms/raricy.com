@@ -20,15 +20,13 @@ const PAGES = [
   'tetrahedron',
 ] as const;
 
-test('工具箱「数学 / 几何」区有几何计算器入口，点进去是索引页', async ({ page }) => {
+test('工具箱「理科工具」区有在线理科实验室（tool.raricy.com）入口', async ({ page }) => {
   await page.goto('/tool');
 
-  const entry = page.locator('a.tool-new-card[href="/tool/geometry"]');
+  const entry = page.locator('a.tool-new-card[href="https://tool.raricy.com"]');
   await expect(entry).toBeVisible();
-  await entry.click();
-
-  await page.waitForURL(/\/tool\/geometry$/);
-  await expect(page.locator('h1')).toContainText('几何计算器');
+  await expect(entry).toHaveAttribute('target', '_blank');
+  await expect(entry).toContainText('聪明山在线理科实验室');
 });
 
 test('索引页列出 10 个计算器，普通计算器能算出精确结果', async ({ page }) => {

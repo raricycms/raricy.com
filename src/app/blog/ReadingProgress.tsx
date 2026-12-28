@@ -14,6 +14,34 @@ export default function ReadingProgress() {
     if (!target) return;
 
     const article = document.querySelector<HTMLElement>('.blog-content-container');
+    const reducedMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let current = 0;
+    let goal = 0;
+    let initialized = false;
+    let raf = 0;
+    let lastTick = 0;
+
+    const paint = (pct: number) => {
+      target.style.transform = `translate3d(${(pct - 100).toFixed(3)}%, 0, 0)`;
+      target.style.opacity = pct > 0.05 ? '1' : '0';
+    };
+
+    const tick = (now: number) => {
+      raf = 0;
+      const dt = lastTick ? Math.min(0.05, (now - lastTick) / 1000) : 1 / 60;
+      lastTick = now;
+      // 18/s 指数阻尼：跟手沉稳且高刷丝滑，收敛后自动停帧零开销
+      const alpha = 1 - Math.exp(-18 * dt);
+      current += (goal - current) * alpha;
+      if (Math.abs(goal - current) < 0.03) {
+        current = goal;
+        lastTick = 0;
+        paint(current);
+        return;
+      }
+      paint(current);
+      raf = window.requestAnimationFrame(tick);
+    };
 
     const update = () => {
       let percent = 0;
@@ -31,7 +59,22 @@ export default function ReadingProgress() {
           percent = Math.min((window.scrollY / docHeight) * 100, 100);
         }
       }
-      target.style.width = `${percent}%`;
+      goal = percent;
+      if (!initialized || reducedMotion?.matches) {
+        initialized = true;
+        current = goal;
+        if (raf) {
+          window.cancelAnimationFrame(raf);
+          raf = 0;
+        }
+        lastTick = 0;
+        paint(current);
+        return;
+      }
+      if (!raf) {
+        lastTick = 0;
+        raf = window.requestAnimationFrame(tick);
+      }
     };
 
     // Worker 返回正文、媒体加载后，文章高度会在没有滚动事件时变化。
@@ -41,6 +84,7 @@ export default function ReadingProgress() {
     window.addEventListener('scroll', update, { passive: true });
     window.addEventListener('resize', update, { passive: true });
     return () => {
+      if (raf) window.cancelAnimationFrame(raf);
       observer.disconnect();
       window.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);

@@ -37,7 +37,7 @@ export default function PageStage({
 
   const isBare =
     scope === 'root' &&
-    (pathname === '/' || pathname.startsWith('/game/'));
+    (pathname === '/' || (pathname.startsWith('/game/') && !pathname.startsWith('/game/collections')));
 
   const activeSubShell = resolveSubShell(pathname);
   const stageKey =

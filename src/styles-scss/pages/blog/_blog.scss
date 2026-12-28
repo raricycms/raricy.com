@@ -697,11 +697,27 @@ a {
     position: fixed;
     top: 0;
     left: 0;
-    width: 0%;
+    width: 100%;
     height: 3px;
+    border-radius: 0 v.$radius-max v.$radius-max 0;
     background: var(--color-brand-primary);
+    transform: translate3d(-100%, 0, 0);
+    will-change: transform;
+    box-shadow:
+        0 0 6px color-mix(in srgb, var(--color-brand-primary) 60%, transparent),
+        0 1px 12px color-mix(in srgb, var(--color-brand-primary) 36%, transparent),
+        0 2px 18px color-mix(in srgb, var(--color-brand-primary) 18%, transparent);
+    opacity: 0;
+    pointer-events: none;
     z-index: 1000;
-    transition: width v.$motion-duration v.$motion-easing;
+    transition: opacity v.$feedback-duration v.$feedback-easing;
+
+    [data-theme='dark'] & {
+        box-shadow:
+            0 0 8px color-mix(in srgb, var(--color-brand-primary) 76%, transparent),
+            0 1px 14px color-mix(in srgb, var(--color-brand-primary) 48%, transparent),
+            0 2px 22px color-mix(in srgb, var(--color-brand-primary) 26%, transparent);
+    }
 }
 
 /* 940px 是**阅读行宽上限**（同 .blog-content-container 的 900px），页边距则是 16px ——

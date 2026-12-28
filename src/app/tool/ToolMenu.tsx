@@ -14,11 +14,12 @@ import {
   ArrowRight,
   AudioLines,
   Braces,
-  Calculator,
   Clipboard,
   Clock,
+  ExternalLink,
   FileCog,
   FileJson,
+  FlaskConical,
   Image,
   QrCode,
   Regex,
@@ -36,7 +37,7 @@ import {
   type DevToolSlug,
 } from '@/lib/dev-tools/registry';
 
-type Cat = 'site' | 'file' | 'math' | 'dev';
+type Cat = 'site' | 'file' | 'science' | 'dev';
 type Tool = {
   cat: Cat;
   kw: string;
@@ -45,6 +46,12 @@ type Tool = {
   title: string;
   desc: string;
   tags: string[];
+  /** 首枚标签使用品牌淡蓝强调（如规模/子站标识）。 */
+  primaryTag?: string;
+  /** 站外子站域名徽标（仅外链入口卡展示）。 */
+  domainBadge?: string;
+  /** 按钮文案，默认站内为「开始使用」、外链为「前往使用」。 */
+  ctaLabel?: string;
   coreOnly?: boolean;
   featured?: boolean;
 };
@@ -126,15 +133,19 @@ const FILE_TOOLS: Tool[] = [
   },
 ];
 
-const MATH: Tool[] = [
+const SCIENCE: Tool[] = [
   {
-    cat: 'math',
-    kw: '几何 计算器 数学 距离 圆锥曲线 椭圆 抛物线 双曲线 四面体 求导 偏导 拉格朗日 符号计算 geometry calculator',
-    href: '/tool/geometry',
-    icon: Calculator,
-    title: '几何计算器',
-    desc: '平面与空间距离、圆锥曲线交点、多项式求导与拉格朗日乘数法，结果精确输出',
-    tags: ['几何', '符号计算', '本地处理'],
+    cat: 'science',
+    kw: '理科 实验室 科学 数学 几何 计算器 物理 化学 材料 晶体学 天文 地球科学 电路 信号 算法 统计 微积分 线性代数 概率论 元素周期表 配平 滴定 光学 力学 量子 沙盒 模拟 可视化 science lab physics chemistry math geometry tool.raricy.com',
+    href: 'https://tool.raricy.com',
+    icon: FlaskConical,
+    title: '聪明山在线理科实验室',
+    desc: '240 项免费、免登录的中文理科工具，涵盖化学、物理、数学、材料、天文与电路，支持在线计算、可视化与实验模拟',
+    primaryTag: '240 项工具',
+    tags: ['数理化', '可视化', '实验模拟'],
+    domainBadge: 'tool.raricy.com',
+    ctaLabel: '前往实验室',
+    featured: true,
   },
 ];
 
@@ -171,46 +182,65 @@ const DEV: Tool[] = [
 ];
 
 function ToolCard({ t }: { t: Tool }) {
+  const isExternal = !t.href.startsWith('/');
+  const cardClass = [
+    'tool-new-card',
+    t.featured ? 'tool-new-card--featured' : '',
+    isExternal ? 'tool-new-card--external' : '',
+  ]
+    .filter(Boolean)
+    .join(' ');
+  const ctaLabel = t.ctaLabel ?? (isExternal ? '前往使用' : '开始使用');
+
   const inner = (
     <>
-      <div className="tool-new-card__header">
-        <div className="tool-new-card__header-info">
-          <h3 className="title">
-            <span aria-hidden="true">
-              <t.icon />
-            </span>{' '}
-            {t.title}
-          </h3>
-          <p className="description">{t.desc}</p>
+      <div className="tool-new-card__body">
+        <div className="tool-new-card__header">
+          <div className="tool-new-card__header-info">
+            <h3 className="title">
+              <span className="title__icon" aria-hidden="true">
+                <t.icon />
+              </span>
+              <span>{t.title}</span>
+              {t.domainBadge ? (
+                <span className="tool-new-card__domain numeric">{t.domainBadge}</span>
+              ) : null}
+            </h3>
+            <p className="description">{t.desc}</p>
+          </div>
         </div>
-      </div>
-      <div className="tool-new-card__tags">
-        {t.tags.map((tag) => (
-          <span className="tag" key={tag}>
-            {tag}
-          </span>
-        ))}
+        <div className="tool-new-card__tags">
+          {t.primaryTag ? <span className="tag tag-primary">{t.primaryTag}</span> : null}
+          {t.tags.map((tag) => (
+            <span className="tag" key={tag}>
+              {tag}
+            </span>
+          ))}
+        </div>
       </div>
       <div className="tool-new-card__footer">
         <span className="btn">
-          开始使用 <ArrowRight aria-hidden="true" />
+          {ctaLabel}{' '}
+          {isExternal ? <ExternalLink aria-hidden="true" /> : <ArrowRight aria-hidden="true" />}
         </span>
       </div>
     </>
   );
-  return t.href.startsWith('/') ? (
-    <Link
-      className={`tool-new-card${t.featured ? ' tool-new-card--featured' : ''}`}
+  return isExternal ? (
+    <a
+      className={cardClass}
       data-cat={t.cat}
       data-kw={t.kw}
       href={t.href}
+      target="_blank"
+      rel="noopener noreferrer"
     >
       {inner}
-    </Link>
-  ) : (
-    <a className="tool-new-card" data-cat={t.cat} data-kw={t.kw} href={t.href}>
-      {inner}
     </a>
+  ) : (
+    <Link className={cardClass} data-cat={t.cat} data-kw={t.kw} href={t.href}>
+      {inner}
+    </Link>
   );
 }
 
@@ -223,14 +253,16 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
 
   const match = (t: Tool) => {
     const okCat = cat === 'all' || t.cat === cat;
-    const haystack = [t.kw, t.title, t.desc, ...t.tags].join(' ').toLowerCase();
+    const haystack = [t.kw, t.title, t.desc, t.primaryTag ?? '', t.domainBadge ?? '', ...t.tags]
+      .join(' ')
+      .toLowerCase();
     return okCat && (!query || haystack.includes(query));
   };
 
   const blocks = [
     { key: 'site', title: '站务工具', items: site.filter(match) },
     { key: 'file', title: '文件处理', items: FILE_TOOLS.filter(match) },
-    { key: 'math', title: '数学 / 几何', items: MATH.filter(match) },
+    { key: 'science', title: '理科工具', items: SCIENCE.filter(match) },
     { key: 'dev', title: '开发者工具', items: DEV.filter(match) },
   ];
 
@@ -272,7 +304,7 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
                 ['all', '全部'],
                 ['site', '站务工具'],
                 ['file', '文件处理'],
-                ['math', '数学 / 几何'],
+                ['science', '理科工具'],
                 ['dev', '开发者工具'],
               ] as Array<['all' | Cat, string]>
             ).map(([c, label]) => (
