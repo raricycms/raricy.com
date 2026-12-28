@@ -19,17 +19,21 @@
   // Hero section
   &-hero {
     padding: $space-8 0;
-    background: var(--color-background-card);
+    background: linear-gradient(135deg, var(--color-background-page) 0%, var(--color-background-card) 100%);
 
     @media (max-width: 768px) {
       padding: $space-6 0;
     }
 
     &__title {
-      font-size: 1.5rem;
+      font-size: clamp(1.9rem, 1.4rem + 1.4vw, 2.6rem);
       font-weight: 700;
       margin-bottom: $space-3;
       color: var(--color-text-primary);
+
+      @media (max-width: 768px) {
+        font-size: 1.75rem;
+      }
     }
 
     &__description {
@@ -49,12 +53,6 @@
         width: 100%;
         height: 48px;
         font-size: 1rem;
-        padding-right: 48px;
-      }
-
-      .search-clear-icon {
-        width: 32px;
-        height: 32px;
       }
     }
 
@@ -85,6 +83,8 @@
         font-weight: 600;
         margin-bottom: $space-4;
         color: var(--color-text-primary);
+        padding-bottom: $space-2;
+        border-bottom: 1px solid var(--color-border);
       }
     }
     
@@ -119,10 +119,8 @@
     display: flex;
     flex-direction: column;
 
-    @media (hover: hover) and (pointer: fine) {
-      &:hover {
-        box-shadow: var(--shadow-card-brand);
-      }
+    &:hover {
+      box-shadow: var(--shadow-card-brand);
     }
 
     @media (max-width: 768px) {
@@ -523,10 +521,40 @@
   font-size: 0.8rem;
 }
 
+// 仅工具箱首页的两个区块加 .tool-home，合集与几何页沿用共享样式。
+.tool-home {
+  &.tool-new-hero {
+    background: var(--color-background-card);
+  }
+
+  .tool-new-hero__search .search-input {
+    padding-right: 48px;
+  }
+
+  .search-clear-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .tool-new-grid__section-title {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  @media not all and (hover: hover) and (pointer: fine) {
+    .tool-new-card:hover {
+      box-shadow: none;
+    }
+  }
+}
+
 .base-codec,
-.tool-new-hero,
-.tool-new-grid {
+.tool-home {
   font-variant-numeric: tabular-nums;
+
+  .tool-new-hero__title {
+    font-size: 1.5rem;
+  }
 
   :is(button, a):focus-visible {
     outline: 2px solid var(--color-brand-primary);
@@ -543,10 +571,6 @@
 
 // 仅限 Base 编解码页，保留其它工具原来的整卡编辑器。
 .base-codec {
-  .tool-new-hero__title {
-    font-size: 1.5rem;
-  }
-
   &-label {
     display: flex;
     align-items: center;
