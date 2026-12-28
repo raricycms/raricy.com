@@ -1,83 +1,150 @@
 'use client';
 
 // ─────────────────────────────────────────────────────────────────────────────
-// ChatSidebar.tsx — 会话列表侧栏（大区 + 私聊，含未读角标 / 静音标记 / 折叠）
+// ChatSidebar.tsx — 新版会话列表侧栏（顶找建 · 中管理 · 底归档）
 //
-// 纯展示 + 回调：数据与状态都在 ChatApp。侧栏行包了 memo —— 它省掉的是**本地状态更新**
-// 触发的重渲染：未读角标、静音、删除会话都走 `setChannels(prev => prev.map(...))`，
-// 未变化的行保持同一对象引用，浅比较因此命中。⚠️ 每 60 秒一次的 poll 对账是
-// `setChannels(新 JSON 数组)`，每行都是新对象 —— 那一轮 memo **不生效**（全量重渲染），
-// 别把它当成「对账不会重渲染」的保证。
-//
-// 【不可用的行不渲染】专注模式屏蔽了大区时（focusMode + focusBlockLobby），
-// `listChannelsForUser` 仍会把大区行发过来、带 `disabled: true`（那是「这行不可用」
-// 的单一真相源，ChatApp 的选频道 / 防御 / 删会话三处导航逻辑都靠它，别去服务端把行
-// 删掉）—— 侧栏这边**只渲染可用的行**。判据与理由见 CLAUDE.md「档位阶梯」那条：
-// 档位不够才留入口，专注模式是本人一键可关的账号偏好，留一条点不动的灰行只是噪音。
-//
-// 未读角标挂在**图标右上角**（微信式）：私聊显示未读条数，大区只显示红点
-// （大区是公共频道，只有被 @ 才提示 —— 口径见 chat-service.listChannelsForUser）。
-//
-// 每行右侧的「⋯」按钮打开 ChatChannelMenu（静音 / 删除会话）。行本身是 <button>，
-// 所以菜单按钮放在**兄弟节点**而不是嵌套（button 里套 button 是非法 HTML）。
+// 结构与动线：
+//   · 顶部 52px（与右侧 2A 大胶囊 0px 齐平）：L2 搜索胶囊（Ctrl/Cmd+K）+ 品牌淡蓝 + 发起私聊圆钮；
+//     折叠态收为 44×44 + 圆钮与搜索圆钮（点击自动展开并聚焦搜索）。
+//   · 第二行微筛选条：「全部 / 未读」切页 + 有未读时显现「全部标为已读」双勾圆钮。
+//   · 会话列表：20px 同心圆角条目、.notification-badge 同源轻毛玻璃红字数字角标、
+//     无中括号微胶囊状态（草稿 / 有人@你 / 博客 / 图片 / 表情 / 音频）、智能短时间、
+//     置顶琥珀图钉，支持桌面右键与悬停「⋯」双入口菜单。
+//   · 底部单行收口：左「保存的消息」轻胶囊 + 右「折叠侧栏 / 关闭抽屉」圆钮（保持
+//     .chat-sidebar__collapse 选择器契约以兼容既有 e2e 断言）。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { memo, useState } from 'react';
+import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react';
 import Link from 'next/link';
-import { Bookmark, ChevronsLeft, MessageCircle, MoreHorizontal, Plus, VolumeX } from 'lucide-react';
+import {
+  Bookmark,
+  CheckCheck,
+  ChevronsLeft,
+  MessageCircle,
+  MoreHorizontal,
+  Pin,
+  Plus,
+  Search,
+  VolumeX,
+  X,
+} from 'lucide-react';
 import { type ChatChannelDTO } from '@/lib/chat-shared';
+import { nowForDb } from '@/lib/db-time';
+import { MOTION_MS } from '@/lib/motion';
 import RaricyLoader from '@/app/components/RaricyLoader';
 import Avatar from '@/app/components/Avatar';
 import ChatChannelMenu, { type ChannelMenuAnchor } from './ChatChannelMenu';
 
+function hasUnreadMark(c: ChatChannelDTO): boolean {
+  return c.kind === 'lobby' ? (c.mention_count ?? 0) > 0 : c.unread_count > 0;
+}
+
+/** 侧栏智能短时间（UTC+8 钟面，与右侧中轴胶囊语系一致）：刚刚 / HH:mm / 昨天 / M月D日 / YYYY/M/D */
+function fmtShortTime(ts: string | null | undefined): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const now = nowForDb();
+  const diffMs = now.getTime() - d.getTime();
+  if (diffMs >= 0 && diffMs < 60_000) return '刚刚';
+
+  const dayOf = (x: Date) => `${x.getUTCFullYear()}-${x.getUTCMonth() + 1}-${x.getUTCDate()}`;
+  const pad = (n: number) => String(n).padStart(2, '0');
+  if (dayOf(d) === dayOf(now)) return `${pad(d.getUTCHours())}:${pad(d.getUTCMinutes())}`;
+  const yesterday = new Date(now.getTime() - 86_400_000);
+  if (dayOf(d) === dayOf(yesterday)) return '昨天';
+  if (d.getUTCFullYear() === now.getUTCFullYear()) {
+    return `${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
+  }
+  return `${d.getUTCFullYear()}/${d.getUTCMonth() + 1}/${d.getUTCDate()}`;
+}
+
+/** 把预览文本前缀中的 [博客]/[图片]/[表情]/[音频] 拆成结构化微胶囊（清零老式中括号）。 */
+function parseMediaPreview(text: string): { tag: string | null; rest: string } {
+  const m = /^\[(博客|图片|表情|音频)\]\s*(.*)$/.exec(text);
+  if (m) return { tag: m[1], rest: m[2] };
+  return { tag: null, rest: text };
+}
+
 const SidebarRow = memo(function SidebarRow({
   ch,
   active,
+  draftText,
   onClick,
-  onMenu,
+  onOpenMenu,
 }: {
   ch: ChatChannelDTO;
   active: boolean;
+  draftText: string;
   onClick: () => void;
-  onMenu: (ch: ChatChannelDTO, el: HTMLButtonElement) => void;
+  onOpenMenu: (ch: ChatChannelDTO, anchor: ChannelMenuAnchor) => void;
 }) {
   const isLobby = ch.kind === 'lobby';
-  // 未读提示口径：私聊认未读条数；大区只认「未读里 @ 到我」——大区是公共频道，
-  // 普通新消息不打扰（见 chat-service.listChannelsForUser 的 mention_count）。
-  // 大区只亮红点不显数字（条数在公共频道里没有意义）。
-  const mentionCount = ch.mention_count ?? 0;
-  const showMark = isLobby ? mentionCount > 0 : ch.unread_count > 0;
+  const showMark = hasUnreadMark(ch);
   const markCount = isLobby ? 0 : ch.unread_count;
+  const shortTime = fmtShortTime(ch.last_message?.created_at);
+
+  const trimmedDraft = !active ? draftText.trim() : '';
+  let flagKind: 'draft' | 'mention' | 'media' | null = null;
+  let flagLabel = '';
+  let authorTag: string | null = null;
+  let bodyText = '';
+
+  if (trimmedDraft) {
+    flagKind = 'draft';
+    flagLabel = '草稿';
+    bodyText = trimmedDraft;
+  } else if (ch.last_message) {
+    const rawContent = ch.last_message.content || '';
+    const parsed = parseMediaPreview(rawContent);
+    const cleanText = parsed.rest.replace(/^\[(.+)\]$/, '$1');
+    if (isLobby && ch.last_message.author_name) {
+      authorTag = ch.last_message.author_name;
+    }
+    if (isLobby && showMark) {
+      flagKind = 'mention';
+      flagLabel = '有人@你';
+      bodyText = parsed.tag && !cleanText ? parsed.tag : cleanText;
+    } else if (parsed.tag) {
+      flagKind = 'media';
+      flagLabel = parsed.tag;
+      bodyText = cleanText;
+    } else {
+      bodyText = cleanText;
+    }
+  } else {
+    bodyText = isLobby ? '来聊聊吧' : '开始对话';
+  }
+
   return (
-    <div className="chat-chan-wrap">
+    <div
+      className="chat-chan-wrap"
+      data-channel-id={ch.id}
+      onContextMenu={(e) => {
+        e.preventDefault();
+        onOpenMenu(ch, { x: e.clientX, y: e.clientY });
+      }}
+    >
       <button
         type="button"
         className={`chat-chan${active ? ' is-active' : ''}${showMark ? ' has-unread' : ''}`}
         onClick={onClick}
         title={ch.title}
       >
-        {/* 图标 + 未读角标：角标要压在图标右上角**外侧**，而 .chat-chan__icon /
-            __avatar 有 overflow: hidden（头像圆角靠它裁切）—— 角标放进去会被裁掉，
-            所以外面套一层定位容器（见 _chat.scss 的 .chat-chan__iconwrap）。 */}
         <span className="chat-chan__iconwrap">
           {isLobby ? (
             <span className="chat-chan__icon" aria-hidden="true">
-              <MessageCircle />
+              <MessageCircle strokeWidth={1.75} />
             </span>
-          ) : (
-            /* 此前这里拼的是「头像路由 + peer?.id ?? 空串」——peer 为 null 时会去请求
-             * 一个空 id，拿回一张不属于任何人的 identicon。这里显式分支：
-             * 没有 peer（对方已注销）就整块不渲染。 */
-            ch.peer ? (
-              <Avatar
-                userId={ch.peer.id}
-                frameUrl={ch.peer.frame_url}
-                alt=""
-                loading="lazy"
-                className="chat-chan__avatar"
-              />
-            ) : null
-          )}
+          ) : ch.peer ? (
+            <Avatar
+              userId={ch.peer.id}
+              frameUrl={ch.peer.frame_url}
+              alt=""
+              loading="lazy"
+              className="chat-chan__avatar"
+            />
+          ) : null}
           {showMark && (
             <span
               className={`chat-chan__mark${markCount > 0 ? ' chat-chan__mark--num' : ''}`}
@@ -93,29 +160,68 @@ const SidebarRow = memo(function SidebarRow({
           )}
         </span>
         <span className="chat-chan__main">
-          <span className="chat-chan__title">
-            {ch.muted && (
-              <VolumeX className="chat-chan__muted" aria-label="已静音" />
-            )}
-            {ch.title}
+          <span className="chat-chan__top">
+            <span className="chat-chan__title">
+              <span className="chat-chan__title-text">{ch.title}</span>
+              {ch.pinned && !isLobby && (
+                <span className="chat-chan__pin" aria-label="已置顶" title="已置顶">
+                  <Pin strokeWidth={2.1} aria-hidden="true" />
+                </span>
+              )}
+              {ch.muted && (
+                <span className="chat-chan__muted" aria-label="已静音" title="已静音">
+                  <VolumeX strokeWidth={2.1} aria-hidden="true" />
+                </span>
+              )}
+            </span>
+            {shortTime && <span className="chat-chan__time numeric">{shortTime}</span>}
           </span>
-          <span className="chat-chan__preview">
-            {ch.last_message
-              ? `${ch.last_message.author_name ? ch.last_message.author_name + '：' : ''}${ch.last_message.content}`
-              : isLobby
-                ? '来聊聊吧'
-                : '开始对话'}
+          <span className="chat-chan__preview-line">
+            {(() => {
+              const hasLeadingFlag =
+                flagKind === 'draft' ||
+                flagKind === 'mention' ||
+                !!authorTag ||
+                (flagKind === 'media' && !!bodyText);
+              const soloMedia = flagKind === 'media' && !authorTag && !bodyText;
+              return (
+                <span
+                  className={`chat-chan__preview${hasLeadingFlag ? ' chat-chan__preview--nested' : ''}${soloMedia ? ' chat-chan__preview--solo' : ''}`}
+                >
+                  {(flagKind === 'draft' || flagKind === 'mention') && (
+                    <span className={`chat-chan__flag chat-chan__flag--${flagKind}`}>{flagLabel}</span>
+                  )}
+                  {authorTag && (
+                    <span className="chat-chan__flag chat-chan__flag--author">{authorTag}</span>
+                  )}
+                  {flagKind === 'media' && !soloMedia && (
+                    <span className="chat-chan__flag chat-chan__flag--media">{flagLabel}</span>
+                  )}
+                  {soloMedia ? (
+                    <span className="chat-chan__preview-text chat-chan__preview-text--media">{flagLabel}</span>
+                  ) : (
+                    bodyText && <span className="chat-chan__preview-text">{bodyText}</span>
+                  )}
+                </span>
+              );
+            })()}
           </span>
         </span>
       </button>
       <button
         type="button"
         className="chat-chan__more"
-        onClick={(e) => onMenu(ch, e.currentTarget)}
+        onClick={(e) =>
+          onOpenMenu(ch, {
+            rect: e.currentTarget.getBoundingClientRect(),
+            trigger: e.currentTarget,
+            fromKeyboard: e.currentTarget.matches(':focus-visible'),
+          })
+        }
         aria-label={`${ch.title} 的更多操作`}
         title="更多操作"
       >
-        <MoreHorizontal aria-hidden="true" />
+        <MoreHorizontal strokeWidth={1.9} aria-hidden="true" />
       </button>
     </div>
   );
@@ -126,37 +232,296 @@ export default function ChatSidebar({
   activeId,
   collapsed,
   loaded,
+  drafts,
+  searchInputRef,
   onToggleCollapse,
+  onExpandAndFocusSearch,
   onSelect,
   onNewChat,
+  onPin,
+  onMarkRead,
+  onMarkAllRead,
   onMute,
   onHide,
 }: {
   channels: ChatChannelDTO[];
   activeId: string | null;
   collapsed: boolean;
-  /**
-   * 频道列表是否已回来（ChatApp 的 channelsLoaded）。只有它能把「还没有数据」与
-   * 「真的一个会话都没有」分开 —— 大区被专注模式屏蔽且零私聊时列表里只剩被过滤掉的
-   * 大区行，少了这个 prop 就分不清该说「加载中…」还是「暂无会话」，只能永远转圈。
-   */
   loaded: boolean;
+  drafts: Record<string, string>;
+  searchInputRef: RefObject<HTMLInputElement | null>;
   onToggleCollapse: () => void;
+  onExpandAndFocusSearch: () => void;
   onSelect: (id: string) => void;
-  onNewChat: () => void;
+  onNewChat: (initialQuery?: string) => void;
+  onPin: (ch: ChatChannelDTO, pinned: boolean) => void;
+  onMarkRead: (ch: ChatChannelDTO) => void;
+  onMarkAllRead: () => void;
   onMute: (ch: ChatChannelDTO, muted: boolean) => void;
   onHide: (ch: ChatChannelDTO) => void;
 }) {
   const [menu, setMenu] = useState<{ ch: ChatChannelDTO; anchor: ChannelMenuAnchor } | null>(null);
-  // 不可用的行（专注模式屏蔽了大区时的那个大区行）不渲染，见文件头。⚠️ 只算一次、**列表与空态共用** ——
-  // 若只在 SidebarRow 里 return null，下面那句 `channels.length === 0` 仍会把隐藏行数进去，
-  // 于是两个空态一个都不出。
-  const visible = channels.filter((c) => !c.disabled);
+  const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
+  const [searchQuery, setSearchQuery] = useState('');
+  const listRef = useRef<HTMLDivElement>(null);
+  // 首屏频道落地只播一次轻柔错峰入场，避免后续筛选/重排重复闪播
+  const enteredOnceRef = useRef(false);
+  const [listEntering, setListEntering] = useState(false);
+  // FLIP 滑移重排记录：同一筛选条件下置顶/取消置顶/新消息上浮丝滑让位
+  const rowTopsRef = useRef<Map<string, number>>(new Map());
+  const prevFilterKeyRef = useRef('');
+
+  // 不可用的行（专注模式屏蔽了大区时的那个大区行）不渲染，列表与空态共用。
+  const visible = useMemo(() => channels.filter((c) => !c.disabled), [channels]);
+
+  useEffect(() => {
+    if (enteredOnceRef.current || visible.length === 0) return;
+    enteredOnceRef.current = true;
+    setListEntering(true);
+    const timer = window.setTimeout(() => setListEntering(false), 1060);
+    return () => window.clearTimeout(timer);
+  }, [visible.length]);
+
+  const unreadTotal = useMemo(
+    () =>
+      visible.reduce(
+        (acc, c) => acc + (c.kind === 'lobby' ? ((c.mention_count ?? 0) > 0 ? 1 : 0) : c.unread_count),
+        0
+      ),
+    [visible]
+  );
+
+  const filtered = useMemo(() => {
+    const q = searchQuery.trim().toLowerCase();
+    return visible.filter((c) => {
+      if (filterMode === 'unread' && !hasUnreadMark(c)) return false;
+      if (!q) return true;
+      const draft = drafts[c.id] ?? '';
+      return (
+        c.title.toLowerCase().includes(q) ||
+        (c.last_message?.content ?? '').toLowerCase().includes(q) ||
+        (c.last_message?.author_name ?? '').toLowerCase().includes(q) ||
+        draft.toLowerCase().includes(q)
+      );
+    });
+  }, [visible, filterMode, searchQuery, drafts]);
+
+  const filterKey = `${filterMode}:${searchQuery.trim()}`;
+  const orderKey = filtered.map((c) => c.id).join(',');
+
+  useLayoutEffect(() => {
+    const container = listRef.current;
+    if (!container) return;
+    const rows = Array.from(container.querySelectorAll<HTMLElement>('[data-channel-id]'));
+    const reduced =
+      typeof window !== 'undefined' &&
+      window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+    const sameFilter = prevFilterKeyRef.current === filterKey;
+    const prevTops = rowTopsRef.current;
+    const nextTops = new Map<string, number>();
+
+    for (const row of rows) {
+      const id = row.dataset.channelId;
+      if (!id) continue;
+      // 先记当前视觉位置（若已有进行中的 FLIP 动画），再取消旧动画读真实目标布局位
+      const visualBefore = row.getBoundingClientRect().top;
+      const anims = typeof row.getAnimations === 'function' ? row.getAnimations() : [];
+      if (anims.length > 0) {
+        anims.forEach((a) => a.cancel());
+      }
+      const nextTop = row.getBoundingClientRect().top;
+      nextTops.set(id, nextTop);
+
+      if (sameFilter && !reduced && prevTops.has(id)) {
+        const originTop = anims.length > 0 ? visualBefore : prevTops.get(id)!;
+        const dy = originTop - nextTop;
+        if (Math.abs(dy) >= 2 && typeof row.animate === 'function') {
+          row.animate(
+            [
+              { transform: `translate3d(0, ${dy}px, 0)` },
+              { transform: 'translate3d(0, 0, 0)' },
+            ],
+            {
+              duration: MOTION_MS,
+              easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
+            }
+          );
+        }
+      }
+    }
+
+    rowTopsRef.current = nextTops;
+    prevFilterKeyRef.current = filterKey;
+  }, [orderKey, filterKey]);
+
+  const lobbyRows = filtered.filter((c) => c.kind === 'lobby');
+  const directRows = filtered.filter((c) => c.kind !== 'lobby');
 
   return (
     <aside className="chat-sidebar" aria-label="会话列表">
-      <div className="chat-sidebar__head">
-        <span className="chat-sidebar__title">讨论</span>
+      {/* 第一行（56px，与右侧 2A 大胶囊 0px 水平齐平）：搜会话 + 发起私聊 */}
+      <div className="chat-sidebar__top">
+        <div className="chat-sidebar__search">
+          <Search className="chat-sidebar__search-icon" strokeWidth={1.85} aria-hidden="true" />
+          <input
+            ref={searchInputRef}
+            type="text"
+            className="chat-sidebar__search-input"
+            placeholder="搜索会话"
+            aria-label="搜索会话"
+            value={searchQuery}
+            onChange={(e) => setSearchQuery(e.target.value)}
+          />
+          {searchQuery && (
+            <button
+              type="button"
+              className="chat-sidebar__search-clear"
+              onClick={() => {
+                setSearchQuery('');
+                searchInputRef.current?.focus();
+              }}
+              aria-label="清空搜索"
+            >
+              <X strokeWidth={2} aria-hidden="true" />
+            </button>
+          )}
+        </div>
+        {/* 折叠态专用搜索触发圆钮：点击自动展开并聚焦搜索框 */}
+        <button
+          type="button"
+          className="chat-sidebar__search-trigger"
+          onClick={onExpandAndFocusSearch}
+          title="搜索会话 (Ctrl+K)"
+          aria-label="搜索会话"
+        >
+          <Search strokeWidth={1.85} aria-hidden="true" />
+        </button>
+        <button
+          type="button"
+          className="chat-new-btn"
+          onClick={() => onNewChat()}
+          title="发起私聊"
+          aria-label="发起私聊"
+        >
+          <Plus strokeWidth={2} aria-hidden="true" />
+        </button>
+      </div>
+
+      {/* 第二行微筛选条（全站标准 .segmented 胶囊滑块 + 全部标为已读；折叠态走 0fr 平滑收拢） */}
+      <div className="chat-sidebar__filter-shell">
+        <div className="chat-sidebar__filter">
+          <div
+            className="segmented chat-sidebar__tabs"
+            role="tablist"
+            aria-label="会话筛选"
+            style={
+              {
+                '--seg-n': 2,
+                '--seg-i': filterMode === 'unread' ? 1 : 0,
+              } as CSSProperties
+            }
+          >
+            <span className="segmented__thumb" aria-hidden="true" />
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filterMode === 'all'}
+              className={`segmented__btn chat-sidebar__tab${filterMode === 'all' ? ' is-active' : ''}`}
+              onClick={() => setFilterMode('all')}
+            >
+              全部
+            </button>
+            <button
+              type="button"
+              role="tab"
+              aria-selected={filterMode === 'unread'}
+              className={`segmented__btn chat-sidebar__tab${filterMode === 'unread' ? ' is-active' : ''}`}
+              onClick={() => setFilterMode('unread')}
+            >
+              <span>未读</span>
+              {unreadTotal > 0 && (
+                <span className="chat-sidebar__tab-count numeric">
+                  {unreadTotal > 99 ? '99+' : unreadTotal}
+                </span>
+              )}
+            </button>
+          </div>
+          <button
+            type="button"
+            className={`chat-sidebar__mark-all${unreadTotal === 0 ? ' is-hidden' : ''}`}
+            onClick={onMarkAllRead}
+            disabled={unreadTotal === 0}
+            title="全部标为已读"
+            aria-label="全部标为已读"
+          >
+            <CheckCheck strokeWidth={1.85} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
+
+      <div
+        ref={listRef}
+        className={`chat-sidebar__list${listEntering ? ' chat-sidebar__list--entering' : ''}`}
+        data-smooth-scroll
+      >
+        {lobbyRows.map((c) => (
+          <SidebarRow
+            key={c.id}
+            ch={c}
+            active={c.id === activeId}
+            draftText={drafts[c.id] ?? ''}
+            onClick={() => onSelect(c.id)}
+            onOpenMenu={(ch, anchor) => setMenu({ ch, anchor })}
+          />
+        ))}
+        {lobbyRows.length > 0 && directRows.length > 0 && (
+          <div className="chat-chan-gap" aria-hidden="true" />
+        )}
+        {directRows.map((c) => (
+          <SidebarRow
+            key={c.id}
+            ch={c}
+            active={c.id === activeId}
+            draftText={drafts[c.id] ?? ''}
+            onClick={() => onSelect(c.id)}
+            onOpenMenu={(ch, anchor) => setMenu({ ch, anchor })}
+          />
+        ))}
+
+        {visible.length === 0 ? (
+          loaded ? (
+            <div className="chat-sidebar__empty">暂无会话</div>
+          ) : (
+            <RaricyLoader size={28} variant="compact" delayMs={0} label="加载会话…" />
+          )
+        ) : filtered.length === 0 ? (
+          <div className="chat-sidebar__empty fade-enter">
+            <span>
+              {searchQuery.trim()
+                ? `未找到「${searchQuery.trim()}」相关会话`
+                : '暂无未读会话'}
+            </span>
+            {searchQuery.trim() && (
+              <button
+                type="button"
+                className="chat-sidebar__empty-cta"
+                onClick={() => onNewChat(searchQuery.trim())}
+              >
+                搜索用户并发起私聊
+              </button>
+            )}
+          </div>
+        ) : null}
+      </div>
+
+      {/* 底部单行收口：左「保存的消息」+ 右「折叠侧栏 / 关闭抽屉」 */}
+      <div className="chat-sidebar__foot">
+        <Link className="chat-saved-link" href="/chat/saved" title="保存的消息">
+          <Bookmark strokeWidth={1.75} aria-hidden="true" />
+          <span className="chat-saved-link__label" aria-hidden={collapsed || undefined}>
+            <span>保存的消息</span>
+          </span>
+        </Link>
         <button
           type="button"
           className="chat-sidebar__collapse"
@@ -164,68 +529,20 @@ export default function ChatSidebar({
           aria-label={collapsed ? '展开侧栏' : '折叠侧栏'}
           title={collapsed ? '展开侧栏' : '折叠侧栏'}
         >
-          {/* 图标本身随折叠态旋转 180°（见 _chat.scss），桌面「折叠」、折叠后「展开」
-              是同一颗箭头，不在文案里各画一个字符。 */}
-          <ChevronsLeft aria-hidden="true" />
+          <ChevronsLeft strokeWidth={1.85} aria-hidden="true" />
         </button>
-      </div>
-
-      <div className="chat-sidebar__list">
-        {visible.map((c) => (
-          <SidebarRow
-            key={c.id}
-            ch={c}
-            active={c.id === activeId}
-            onClick={() => onSelect(c.id)}
-            onMenu={(ch, el) =>
-              setMenu({
-                ch,
-                anchor: {
-                  rect: el.getBoundingClientRect(),
-                  trigger: el,
-                  fromKeyboard: el.matches(':focus-visible'),
-                },
-              })
-            }
-          />
-        ))}
-        {visible.length === 0 && (
-          loaded ? (
-            <div className="chat-sidebar__empty">暂无会话</div>
-          ) : (
-            <RaricyLoader size={28} variant="compact" delayMs={0} label="加载会话…" />
-          )
-        )}
-      </div>
-
-      <div className="chat-sidebar__foot">
-        <button type="button" className="chat-new-btn" onClick={onNewChat}>
-          <Plus aria-hidden="true" />
-          {!collapsed && <span>发起私聊</span>}
-        </button>
-        {/* 「保存的消息」是独立页面（不是收藏夹）：入口放在会话列表底部，
-            与「发起私聊」并列 —— 它在私聊消息的操作条里被写进去，得有个地方读。 */}
-        <Link className="chat-saved-link" href="/chat/saved" title="保存的消息">
-          <Bookmark aria-hidden="true" />
-          {!collapsed && <span>保存的消息</span>}
-        </Link>
       </div>
 
       {menu && (
         <ChatChannelMenu
           channel={menu.ch}
+          hasUnread={hasUnreadMark(menu.ch)}
           anchor={menu.anchor}
           onClose={() => setMenu(null)}
-          onMute={(muted) => {
-            const ch = menu.ch;
-            setMenu(null);
-            onMute(ch, muted);
-          }}
-          onHide={() => {
-            const ch = menu.ch;
-            setMenu(null);
-            onHide(ch);
-          }}
+          onPin={(pinned) => onPin(menu.ch, pinned)}
+          onMarkRead={() => onMarkRead(menu.ch)}
+          onMute={(muted) => onMute(menu.ch, muted)}
+          onHide={() => onHide(menu.ch)}
         />
       )}
     </aside>

@@ -21,8 +21,10 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { useEffect, useId, useRef, useState } from 'react';
-import { BookOpenText, Check, IdCard, Image as ImageIcon, Images, Smile, X } from 'lucide-react';
+import { BookOpenText, Check, IdCard, Image as ImageIcon, Images, Plus, Smile, X } from 'lucide-react';
 import ButtonSpinner from './ButtonSpinner';
+import { usePresence } from './useExitTransition';
+import { MOTION_MS } from '@/lib/motion';
 import { IMAGE_ACCEPT } from '@/lib/image-client';
 import type { MentionScope } from '@/lib/mention-shared';
 import MentionInput from './MentionInput';
@@ -60,6 +62,12 @@ export interface ComposerBlogQuote {
 export interface ComposerReplyChip {
   label: string;
   text: string;
+  /** 被回复者是否为当前用户本人：true 亮品牌淡蓝，false 走中性柔灰（对齐消息列表引文） */
+  isSelf?: boolean;
+  /** 被回复消息带图时附轻缩略图（与 .chat-msg__reply-thumb 同源） */
+  imageUrl?: string | null;
+  /** 无正文时的媒体轻标签（替代 [图片]/[博客] 括号） */
+  mediaTag?: string | null;
 }
 
 export default function RichComposer({
@@ -96,8 +104,8 @@ export default function RichComposer({
 }: {
   /** BEM 前缀，见文件头「类名由调用方注入」。 */
   className: string;
-  /** 视觉布局档位：'default' 保持讨论区原状；'comment' 为博客评论区双胶囊与所见即所得引用卡布局。 */
-  variant?: 'default' | 'comment';
+  /** 视觉布局档位：'default' 保持旧式；'comment' 为博客评论区双胶囊；'chat' 为讨论区单行 56px 大胶囊（4C）。 */
+  variant?: 'default' | 'comment' | 'chat';
   /** 当前文章或会话；选人提示由服务端按这个范围过滤。 */
   mentionScope: MentionScope | null;
   text: string;
@@ -148,8 +156,62 @@ export default function RichComposer({
   // 见 textarea-insert.ts 的 captureCaret。
   const [cardOpen, setCardOpen] = useState(false);
   const cardCaretRef = useRef<CaretRange | null>(null);
+  // 讨论区 4C 单行大胶囊模式：「+」展开工具浮层、附件区柔顺展开/收起与多行圆角状态
+  const [plusOpen, setPlusOpen] = useState(false);
+  const [textMultiline, setTextMultiline] = useState(false);
+  const plusWrapRef = useRef<HTMLDivElement | null>(null);
 
   const isCommentVariant = variant === 'comment';
+  const isChatVariant = variant === 'chat';
+  const replyPres = usePresence(isChatVariant && !!replyChip, MOTION_MS);
+  const blogPres = usePresence(isChatVariant && !!blogQuote, MOTION_MS);
+  const imagePres = usePresence(isChatVariant && !!pendingImage, MOTION_MS);
+  const lastReplyRef = useRef(replyChip);
+  if (replyChip) lastReplyRef.current = replyChip;
+  const lastBlogRef = useRef(blogQuote);
+  if (blogQuote) lastBlogRef.current = blogQuote;
+  const lastImageRef = useRef(pendingImage);
+  if (pendingImage) lastImageRef.current = pendingImage;
+  const visibleReply = replyChip ?? lastReplyRef.current;
+  const visibleBlog = blogQuote ?? lastBlogRef.current;
+  const visibleImage = pendingImage ?? lastImageRef.current;
+
+  const hasAttachments = !!(replyChip || blogQuote || pendingImage);
+  const isChatMultiline = isChatVariant && (textMultiline || hasAttachments || text.includes('\n'));
+
+  // 文本被父组件清空（发送完毕或切换频道）时自动收回高度并恢复 56px 单行大胶囊形态
+  useEffect(() => {
+    if (!isChatVariant) return;
+    const el = textareaRef.current;
+    if (!text) {
+      if (el) el.style.height = '';
+      setTextMultiline(false);
+      return;
+    }
+    if (el) {
+      el.style.height = 'auto';
+      const sh = el.scrollHeight;
+      el.style.height = `${Math.min(160, sh)}px`;
+      setTextMultiline(text.includes('\n') || sh > 46);
+    }
+  }, [text, isChatVariant, textareaRef]);
+
+  // 「+」工具浮层：点外部或 Esc 自动收起
+  useEffect(() => {
+    if (!plusOpen) return;
+    const onPointerDown = (e: MouseEvent) => {
+      if (!plusWrapRef.current?.contains(e.target as Node)) setPlusOpen(false);
+    };
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setPlusOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [plusOpen]);
 
   const toolbarButtons = (
     <>
@@ -232,16 +294,24 @@ export default function RichComposer({
       rows={isCommentVariant ? 2 : 1}
       placeholder={
         isTouch
-          ? placeholderLead
-          : `${placeholderLead}，Enter ${submitVerb}，Shift+Enter 换行`
+          ? `${placeholderLead}…`
+          : isChatVariant
+            ? `${placeholderLead}，Enter ${submitVerb}`
+            : `${placeholderLead}，Enter ${submitVerb}，Shift+Enter 换行`
       }
       value={text}
       onChange={(e) => {
-        onTextChange(e.target.value);
+        const nextVal = e.target.value;
+        onTextChange(nextVal);
         // 自动加高：清高重算，封顶后走 CSS max-height 内滚
         const el = e.currentTarget;
         el.style.height = 'auto';
-        el.style.height = `${Math.min(isCommentVariant ? 240 : 176, el.scrollHeight)}px`;
+        const sh = el.scrollHeight;
+        const maxH = isCommentVariant ? 240 : isChatVariant ? 160 : 176;
+        el.style.height = `${Math.min(maxH, sh)}px`;
+        if (isChatVariant) {
+          setTextMultiline(nextVal.includes('\n') || sh > 46);
+        }
       }}
       onKeyDown={(e) => {
         if (isTouch) return;
@@ -264,17 +334,17 @@ export default function RichComposer({
   const sendButton = (
     <button
       type="button"
-      className={`${className}__send`}
+      className={`${className}__send${sending ? ' is-btn-loading' : ''}`}
       onClick={onSend}
       disabled={sending || sendDisabled}
       aria-busy={sending || undefined}
+      aria-label={sending ? sendingLabel : undefined}
     >
-      {sending ? (
-        <>
-          <ButtonSpinner /> {sendingLabel}
-        </>
-      ) : (
-        sendLabel
+      <span className={sending ? 'btn-label--hidden' : undefined}>{sendLabel}</span>
+      {sending && (
+        <span className="btn-spinner-overlay">
+          <ButtonSpinner />
+        </span>
       )}
     </button>
   );
@@ -290,7 +360,7 @@ export default function RichComposer({
         if (f) onPickImage(f);
       }}
     >
-      {!isCommentVariant && replyChip && (
+      {!isCommentVariant && !isChatVariant && replyChip && (
         <div className={`${className}__reply`}>
           <span className={`${className}__reply-text`}>
             {replyChip.label}：{replyChip.text}
@@ -305,7 +375,7 @@ export default function RichComposer({
           </button>
         </div>
       )}
-      {!isCommentVariant && blogQuote && (
+      {!isCommentVariant && !isChatVariant && blogQuote && (
         <div className={`${className}__blog`}>
           <BookOpenText className={`${className}__blog-icon`} aria-hidden="true" />
           <span className={`${className}__reply-text`}>{blogQuote.title}</span>
@@ -319,7 +389,7 @@ export default function RichComposer({
           </button>
         </div>
       )}
-      {!isCommentVariant && pendingImage && (
+      {!isCommentVariant && !isChatVariant && pendingImage && (
         <div className={`${className}__image`}>
           <img src={pendingImage.url} alt="待发送图片" />
           <button
@@ -333,7 +403,195 @@ export default function RichComposer({
         </div>
       )}
 
-      {isCommentVariant ? (
+      {isChatVariant ? (
+        <div className={`${className}__panel${isChatMultiline ? ' is-multiline' : ''}`}>
+          {replyPres.mounted && visibleReply && (
+            <div className={`${className}__attach-slot${replyPres.leaving ? ' is-leaving' : ''}`}>
+              <div className={`${className}__attach-inner`}>
+                <div className={`${className}__reply`}>
+                  <span
+                    className={`${className}__attach-tag${
+                      visibleReply.isSelf
+                        ? ` ${className}__attach-tag--me`
+                        : ` ${className}__attach-tag--neutral`
+                    }`}
+                  >
+                    {visibleReply.label}
+                  </span>
+                  {visibleReply.mediaTag ? (
+                    <span className={`${className}__attach-media`}>{visibleReply.mediaTag}</span>
+                  ) : null}
+                  {visibleReply.text ? (
+                    <span className={`${className}__reply-text`}>{visibleReply.text}</span>
+                  ) : null}
+                  {visibleReply.imageUrl ? (
+                    <img
+                      className={`${className}__reply-thumb`}
+                      src={visibleReply.imageUrl}
+                      alt="引用的图片"
+                    />
+                  ) : null}
+                  <button
+                    type="button"
+                    className={`${className}__reply-close`}
+                    onClick={onClearReply}
+                    aria-label="取消回复"
+                  >
+                    <X strokeWidth={1.9} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {blogPres.mounted && visibleBlog && (
+            <div className={`${className}__attach-slot${blogPres.leaving ? ' is-leaving' : ''}`}>
+              <div className={`${className}__attach-inner`}>
+                <div className={`${className}__blog`}>
+                  <span className={`${className}__attach-tag`}>引用博客</span>
+                  <span className={`${className}__reply-text`}>{visibleBlog.title}</span>
+                  <button
+                    type="button"
+                    className={`${className}__reply-close`}
+                    onClick={onClearBlogQuote}
+                    aria-label="移除引用"
+                  >
+                    <X strokeWidth={1.9} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          {imagePres.mounted && visibleImage && (
+            <div className={`${className}__attach-slot${imagePres.leaving ? ' is-leaving' : ''}`}>
+              <div className={`${className}__attach-inner`}>
+                <div className={`${className}__image`}>
+                  <img src={visibleImage.url} alt="待发送图片" />
+                  <button
+                    type="button"
+                    className={`${className}__image-remove`}
+                    onClick={onClearImage}
+                    aria-label="移除图片"
+                  >
+                    <X strokeWidth={2} aria-hidden="true" />
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+          <div className={`${className}__row`}>
+            <div className={`${className}__plus-wrap`} ref={plusWrapRef}>
+              <button
+                type="button"
+                className={`${className}__plus-btn${plusOpen ? ' is-open' : ''}`}
+                onClick={() => setPlusOpen((v) => !v)}
+                title="更多工具（引用博客 / 图片 / 用户名片）"
+                aria-label="更多工具"
+                aria-expanded={plusOpen}
+              >
+                <Plus strokeWidth={2} aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                className={`${className}__icon-btn${stickerOpen ? ' is-open' : ''}`}
+                onClick={() => {
+                  setPlusOpen(false);
+                  setStickerOpen((v) => !v);
+                }}
+                title="表情"
+                aria-label="表情"
+                aria-expanded={stickerOpen}
+                data-sticker-toggle
+              >
+                <Smile strokeWidth={1.75} aria-hidden="true" />
+              </button>
+              <div
+                className={`${className}__plus-menu${plusOpen ? ' is-open' : ''}`}
+                role="menu"
+                aria-label="插入内容"
+              >
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${className}__plus-item`}
+                  onClick={() => {
+                    setPlusOpen(false);
+                    onOpenQuote();
+                  }}
+                >
+                  <BookOpenText strokeWidth={1.75} aria-hidden="true" />
+                  <span>引用博客</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${className}__plus-item`}
+                  disabled={uploadingImage}
+                  onClick={() => {
+                    setPlusOpen(false);
+                    fileRef.current?.click();
+                  }}
+                >
+                  <ImageIcon strokeWidth={1.75} aria-hidden="true" />
+                  <span>{uploadingImage ? '上传中…' : '上传图片'}</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${className}__plus-item`}
+                  disabled={uploadingImage}
+                  onClick={() => {
+                    setPlusOpen(false);
+                    setPickerOpen(true);
+                  }}
+                >
+                  <Images strokeWidth={1.75} aria-hidden="true" />
+                  <span>从图床选择</span>
+                </button>
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={`${className}__plus-item`}
+                  onMouseDown={() => {
+                    cardCaretRef.current = captureCaret(textareaRef.current);
+                  }}
+                  onClick={() => {
+                    if (!cardCaretRef.current) cardCaretRef.current = captureCaret(textareaRef.current);
+                    setPlusOpen(false);
+                    setCardOpen(true);
+                  }}
+                >
+                  <IdCard strokeWidth={1.75} aria-hidden="true" />
+                  <span>插入用户名片</span>
+                </button>
+              </div>
+              <input
+                ref={fileRef}
+                type="file"
+                accept={IMAGE_ACCEPT}
+                hidden
+                onChange={(e) => {
+                  const f = e.target.files?.[0];
+                  e.target.value = '';
+                  if (f) onPickImage(f);
+                }}
+              />
+            </div>
+            {mentionTextarea}
+            <div className={`${className}__right`}>
+              {hintExtra && (
+                <span
+                  className={`${className}__hint numeric${hintTone !== 'normal' ? ` is-${hintTone}` : ''}`}
+                  id={limitHintId}
+                  role="status"
+                >
+                  {hintExtra}
+                </span>
+              )}
+              {sendButton}
+            </div>
+          </div>
+        </div>
+      ) : isCommentVariant ? (
         <div className={`${className}__panel`}>
           {(replyBadge || dismiss) && (
             <div className={`${className}__top`}>

@@ -8,13 +8,14 @@ import {
   useRef,
   useState,
 } from 'react';
-import { flushSync } from 'react-dom';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import RaricyLoader from '@/app/components/RaricyLoader';
 import Avatar from '@/app/components/Avatar';
 import { confirmDialog } from '@/app/components/confirm';
-import { ArrowDown, ArrowRight, Menu } from 'lucide-react';
+import { usePresence } from '@/app/components/useExitTransition';
+import { FEEDBACK_MS } from '@/lib/motion';
+import { ArrowDown, ArrowRight, Menu, MessageCircle } from 'lucide-react';
 import type { ChatChannelDTO, ChatMessageDTO, ChatStreamEvent } from '@/lib/chat-shared';
 import {
   CHAT_LOBBY_ID,
@@ -34,7 +35,7 @@ import AvatarMenu, { type AvatarMenuAnchor } from './AvatarMenu';
 import ChatMessageMenu, { type MessageMenuAnchor } from './ChatMessageMenu';
 import ChatMessageDetail from './ChatMessageDetail';
 import ImageLightbox from '../components/ImageLightbox';
-import { isMentioned, markGroupedMessages } from './ChatMessageItem';
+import { isMentioned, markGroupedMessages, markTimeSeparators } from './ChatMessageItem';
 import ChatMessageList from './ChatMessageList';
 import ChatSidebar from './ChatSidebar';
 import RichComposer, { type ComposerBlogQuote } from '../components/RichComposer';
@@ -102,10 +103,10 @@ const RECONCILE_MS = 60_000;
  */
 const VIEWING_PING_MS = 60_000;
 /**
- * 移动端抽屉断点：与 _chat.scss 的 `@media (max-width: 900px)` 对齐。该宽度以下
- * 侧栏是抽屉（固定 300px，折叠态被 CSS 还原成常规宽度），折叠按钮在那里改关抽屉。
+ * 移动端抽屉断点：与 _chat.scss 的 `@media (max-width: 992px)` 对齐。该宽度以下
+ * 侧栏是抽屉（折叠态被 CSS 还原成常规宽度），折叠按钮在那里改关抽屉。
  */
-const DRAWER_MAX_WIDTH = 900;
+const DRAWER_MAX_WIDTH = 992;
 /** DOM 上限：同时在 DOM 里的消息条数（超出从顶部折叠，消息仍在内存里）。 */
 const DOM_CAP = 300;
 /** 折叠后点一次「展开更早」放回的条数。 */
@@ -272,6 +273,10 @@ export default function ChatApp({
   /** 未读新消息条数（「N 条新消息」浮标 + 「以下是新消息」分隔线的开关）。 */
   const [newCount, setNewCount] = useState(0);
   const [modalOpen, setModalOpen] = useState(false);
+  const [newChatInitialQuery, setNewChatInitialQuery] = useState('');
+  /** 侧栏草稿预览镜像（仅在切频道 / 发送时同步，不因打字触发侧栏重渲染） */
+  const [draftPreviews, setDraftPreviews] = useState<Record<string, string>>({});
+  const sidebarSearchRef = useRef<HTMLInputElement>(null);
   /** 头像选项框：锚点信息（头像按钮矩形）在点击瞬间实测 */
   const [avatarMenu, setAvatarMenu] = useState<
     { author: ChatMessageDTO['author']; anchor: AvatarMenuAnchor } | null
@@ -383,6 +388,25 @@ export default function ChatApp({
   /** 跳转高亮：当前被锚点/搜索命中的消息 id（2 秒后自动清除）。 */
   const [highlightId, setHighlightId] = useState<number | null>(null);
   const highlightTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  /**
+   * 仅 id > freshAfterId 的消息视为「实时新到达 / 刚发送」，播一次柔顺落位动画。
+   * 每次整页加载/切频道/跳转窗口时刷新为当批最大 id；不用定时器摘除，零二次重渲染。
+   */
+  const [freshAfterId, setFreshAfterId] = useState<number>(Number.POSITIVE_INFINITY);
+  /** 频道首页正在加载（区分「拉取中」与「真无消息」空态）。 */
+  const [loadingChannel, setLoadingChannel] = useState(true);
+  /** 首屏/切频道/回最新落地时，底部可见气泡自下而上错峰入场，1050ms 后自动摘除。 */
+  const [waveActive, setWaveActive] = useState(false);
+  const waveTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const triggerMessageWave = useCallback(() => {
+    if (waveTimerRef.current) clearTimeout(waveTimerRef.current);
+    setWaveActive(true);
+    waveTimerRef.current = setTimeout(() => {
+      waveTimerRef.current = null;
+      setWaveActive(false);
+    }, 1260);
+  }, []);
   /** DOM 上限：从顶部折叠掉的消息条数（内存里仍在）。 */
   const [foldedCount, setFoldedCount] = useState(0);
   /**
@@ -457,14 +481,19 @@ export default function ChatApp({
   );
 
   /**
-   * 连续消息合并：同一个人连着发言时，只有这一串的第一条画表头（时间 / 用户名 /
-   * 头像），后面几条省略。判据（5 分钟窗口锚在串首、拍一拍与跨日打断）在
-   * markGroupedMessages 里 —— 渲染这一层只管按下标取。
-   *
-   * 与 visibleMessages 一样 memo 掉：列表是本页最重的渲染子树，而输入框每敲一个字
-   * 都会让 ChatApp 重渲染（ChatMessageItem 靠 props 是原始值才跳得过重渲染）。
+   * 中轴时间胶囊与连续头像合并（同源计算）：
+   * 同一个人连续发言时，只在无中轴胶囊隔断（时间戳 / 拍一拍 / 以下是新消息）时合并头像；
+   * 中间出现任意中轴胶囊即重新发起新头像。与 visibleMessages 一样 memo 掉，不穿透列表渲染。
    */
-  const groupedFlags = useMemo(() => markGroupedMessages(visibleMessages), [visibleMessages]);
+  const timeSepFlags = useMemo(() => markTimeSeparators(visibleMessages), [visibleMessages]);
+  const groupedFlags = useMemo(
+    () =>
+      markGroupedMessages(visibleMessages, {
+        timeSeparators: timeSepFlags,
+        unreadAnchor: newCount > 0 ? unreadAnchorRef.current : 0,
+      }),
+    [visibleMessages, timeSepFlags, newCount]
+  );
 
   /**
    * 「已折叠 N 条 · 展开更早」：放回一页。
@@ -595,11 +624,102 @@ export default function ChatApp({
     []
   );
 
-  const scrollToBottom = useCallback((behavior: ScrollBehavior = 'auto') => {
-    const el = listRef.current;
-    if (!el) return;
-    el.scrollTo({ top: el.scrollHeight, behavior });
+  /**
+   * 精确闭式临界阻尼弹簧滚底控制器（ω = 16 rad/s，ζ = 1 永不过冲）：
+   * - 初速度为 0，C1 速度连续：起手温柔加速、中段流畅、末段丝柔收敛，杜绝纯指数阻尼首帧暴跳；
+   * - 每帧动态追踪最新 `scrollHeight - clientHeight`，连发消息或 RMD 编译/图片增高时
+   *   保持当前位置与速度无缝续接，零顿挫、零重启、零二段跳；
+   * - 用户一旦主动滚动（wheel / touchmove / 拖滑块）或外部修改 scrollTop 立即中断交还控制权；
+   * - `behavior === 'auto'`（首屏 / 切频道 / 重载）先停动画再同步瞬移到底。
+   */
+  const bottomScrollRef = useRef<{
+    rafId: number;
+    lastTime: number;
+    pos: number;
+    vel: number;
+    written: number;
+    hasWritten: boolean;
+  }>({ rafId: 0, lastTime: 0, pos: 0, vel: 0, written: 0, hasWritten: false });
+
+  const stopBottomScroll = useCallback(() => {
+    const st = bottomScrollRef.current;
+    if (st.rafId) {
+      cancelAnimationFrame(st.rafId);
+      st.rafId = 0;
+    }
+    st.lastTime = 0;
+    st.vel = 0;
+    st.hasWritten = false;
   }, []);
+
+  const scrollToBottom = useCallback(
+    (behavior: ScrollBehavior = 'auto') => {
+      const el = listRef.current;
+      if (!el) return;
+      const reduced =
+        typeof window !== 'undefined' &&
+        window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+      if (behavior !== 'smooth' || reduced) {
+        stopBottomScroll();
+        el.scrollTop = el.scrollHeight;
+        return;
+      }
+
+      const maxScroll = Math.max(0, el.scrollHeight - el.clientHeight);
+      if (maxScroll <= 1 || Math.abs(maxScroll - el.scrollTop) < 0.75) {
+        stopBottomScroll();
+        el.scrollTop = maxScroll;
+        return;
+      }
+
+      const st = bottomScrollRef.current;
+      // 已经在滑行中 → 保持当前位置与速度，下一帧自动平滑续接最新 maxScroll
+      if (st.rafId) return;
+      st.pos = el.scrollTop;
+      st.vel = 0;
+      st.written = el.scrollTop;
+      st.hasWritten = false;
+      st.lastTime = performance.now();
+
+      const OMEGA = 18;
+      const step = (now: number) => {
+        const list = listRef.current;
+        if (!list || !list.isConnected) {
+          stopBottomScroll();
+          return;
+        }
+        // 外部代码或用户拖动滚动条改写了 scrollTop → 立即交还控制权
+        if (st.hasWritten && Math.abs(list.scrollTop - st.written) > 3) {
+          stopBottomScroll();
+          return;
+        }
+        const target = Math.max(0, list.scrollHeight - list.clientHeight);
+        // 首帧钳位 ≤16ms 防 React 挂载卡帧导致首跳；后续帧放宽至 ≤32ms 避免低帧率设备变慢放
+        const maxDt = st.hasWritten ? 0.032 : 0.016;
+        const dt = Math.min(Math.max((now - st.lastTime) / 1000, 0.001), maxDt);
+        st.lastTime = now;
+
+        const d = st.pos - target;
+        const exp = Math.exp(-OMEGA * dt);
+        const c2 = st.vel + OMEGA * d;
+        st.pos = target + (d + c2 * dt) * exp;
+        st.vel = (st.vel - c2 * OMEGA * dt) * exp;
+
+        if (Math.abs(target - st.pos) < 0.75 && Math.abs(st.vel) < 14) {
+          list.scrollTop = target;
+          stopBottomScroll();
+          return;
+        }
+        list.scrollTop = st.pos;
+        st.written = list.scrollTop;
+        st.hasWritten = true;
+        st.rafId = requestAnimationFrame(step);
+      };
+
+      st.rafId = requestAnimationFrame(step);
+    },
+    [stopBottomScroll]
+  );
 
   /** 命中高亮：亮 2 秒后自动清除（跳转的收尾动作，见 jumpToMessage）。 */
   const flashHighlight = useCallback((messageId: number) => {
@@ -697,6 +817,7 @@ export default function ChatApp({
   }, [messages, scrollToBottom, flashHighlight, ensureJumpLands]);
 
   const isNearBottom = useCallback(() => {
+    if (bottomScrollRef.current.rafId !== 0) return true;
     const el = listRef.current;
     if (!el) return true;
     return el.scrollHeight - el.scrollTop - el.clientHeight < 140;
@@ -817,7 +938,7 @@ export default function ChatApp({
     if (Date.now() < userScrollUntilRef.current) return;
     if (historyViewRef.current) return;
     if (pendingJumpRef.current !== null || jumpSettleTimerRef.current !== null) return;
-    if (nearBottomBeforeChangeRef.current) scrollToBottom();
+    if (nearBottomBeforeChangeRef.current) scrollToBottom('smooth');
   }, [scrollToBottom]);
 
   // ── 拉消息（初始 / 切频道） ────────────────────────────────────────────
@@ -829,35 +950,34 @@ export default function ChatApp({
   }, []);
 
   /**
-   * 把首页消息落进状态（游标 / 已读 / 滚动）。
-   *
-   * @param sync 同步提交（flushSync）。频道切换的 View Transition 必须走这条路：
-   *   过渡进行中浏览器既不渲染也不派发 requestAnimationFrame（实测回调里等 rAF
-   *   会一直等到 4 秒超时被 abort），所以「新快照」拍到的必须是这一帧里已经提交好
-   *   的 DOM 与滚动位置 —— 否则拍到的是空列表 / 顶部。滚动本身统一由 layout
-   *   effect 负责（见 scrollAfterCommit），flushSync 会连它一起同步跑完。
+   * 把首页消息落进状态（游标 / 已读 / 滚动 / 从下往上错峰入场）。
    */
   const commitMessages = useCallback(
-    (channelId: string, list: ChatMessageDTO[], token: number, sync = false) => {
+    (channelId: string, list: ChatMessageDTO[], token: number) => {
       if (token !== viewTokenRef.current || channelId !== activeRef.current) return;
       const maxId = list.length ? list[list.length - 1].id : 0;
       lastIdRef.current = maxId;
       unreadAnchorRef.current = maxId; // 「以下是新消息」分隔线的锚点
-      const apply = () => {
-        setMessages(list);
-        setHasMore(list.length >= 50);
-        setNewCount(0);
-        // 换上来的是「最新一页」→ 退出历史视图；折叠量一并归零（它是按上一次的
-        // 列表长度累计出来的，留着会让新列表的「展开更早」点半天没反应）。
-        setHistoryView(false);
-        setFoldedCount(0);
-      };
+      const hasDeepLink =
+        pendingDeepLinkRef.current !== null && pendingDeepLinkRef.current.channelId === channelId;
       scrollAfterCommit();
-      if (sync) flushSync(apply);
-      else apply();
+      setLoadingChannel(false);
+      setFreshAfterId(maxId);
+      setMessages(list);
+      setHasMore(list.length >= 50);
+      setNewCount(0);
+      // 换上来的是「最新一页」→ 退出历史视图；折叠量一并归零（它是按上一次的
+      // 列表长度累计出来的，留着会让新列表的「展开更早」点半天没反应）。
+      setHistoryView(false);
+      setFoldedCount(0);
+      if (list.length > 0 && !hasDeepLink) {
+        triggerMessageWave();
+      } else {
+        setWaveActive(false);
+      }
       if (maxId) void markRead(channelId, maxId);
     },
-    [markRead, scrollAfterCommit]
+    [markRead, scrollAfterCommit, triggerMessageWave]
   );
 
   /**
@@ -876,11 +996,13 @@ export default function ChatApp({
   }, []);
 
   const loadMessages = useCallback(
-    async (channelId: string, token: number, sync = false) => {
+    async (channelId: string, token: number) => {
       const list = await fetchMessages(channelId);
       if (list) {
-        commitMessages(channelId, list, token, sync);
+        commitMessages(channelId, list, token);
         void loadSavedIds(channelId, token);
+      } else if (token === viewTokenRef.current && channelId === activeRef.current) {
+        setLoadingChannel(false);
       }
     },
     [fetchMessages, commitMessages, loadSavedIds]
@@ -1004,7 +1126,7 @@ export default function ChatApp({
         // 浮层打开时即使贴底也不跟随：滚动会收起菜单 / 详情。这条消息此时仍可能
         // 在视口下方，按未读处理，关闭浮层后用「N 条新消息」浮标带回。
         if (isNearBottom() && !overlayOpenRef.current) {
-          scrollAfterCommit();
+          scrollAfterCommit('smooth');
           if (document.hasFocus()) void markRead(aid, m.id);
         } else {
           setNewCount((n) => n + 1);
@@ -1199,7 +1321,7 @@ export default function ChatApp({
     if (Date.now() < userScrollUntilRef.current) return;
     if (historyViewRef.current) return;
     if (pendingJumpRef.current !== null || jumpSettleTimerRef.current !== null) return;
-    scrollToBottom();
+    scrollToBottom('smooth');
   }, [generations.generations, scrollToBottom]);
 
   const onTypingEvent = useCallback(
@@ -1413,81 +1535,57 @@ export default function ChatApp({
   const stashDraft = useCallback((channelId: string | null) => {
     if (!channelId) return;
     const v = textRef.current;
-    if (v) draftsRef.current.set(channelId, v);
+    if (v.trim()) draftsRef.current.set(channelId, v);
     else draftsRef.current.delete(channelId);
+    setDraftPreviews(Object.fromEntries(draftsRef.current));
   }, []);
   const restoreDraft = useCallback((channelId: string) => {
-    setText(draftsRef.current.get(channelId) ?? '');
+    const next = draftsRef.current.get(channelId) ?? '';
+    setText(next);
+    if (draftsRef.current.has(channelId)) {
+      draftsRef.current.delete(channelId);
+      setDraftPreviews(Object.fromEntries(draftsRef.current));
+    }
   }, []);
 
   // ── 切频道 ─────────────────────────────────────────────────────────────
-  /**
-   * 频道切换的「旧列表淡出、新列表淡入」。
-   *
-   * 用 View Transitions API：浏览器把切换前的列表拍成快照，新旧两张快照做交叉
-   * 淡入淡出（动画在 _chat.scss 的 ::view-transition-* 里）。回调里要**等新消息
-   * 拉回来再收尾** —— 否则淡入的是还没数据的空列表，消息随后才蹦出来；而这段
-   * 等待期间浏览器不渲染、不派发 rAF，所以状态必须用 flushSync 同步提交
-   * （见 commitMessages 的 sync 参数）。
-   * 浏览器不支持该 API / 用户要求减少动效 → 直接切，行为与旧版一致。
-   */
-  const switchWithFade = useCallback(
-    async (apply: () => void, load: () => Promise<unknown>) => {
-      const doc = document as Document & {
-        startViewTransition?: (cb: () => void | Promise<void>) => { finished: Promise<void> };
-      };
-      const reduceMotion = window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
-      if (!doc.startViewTransition || reduceMotion) {
-        apply();
-        await load();
-        return;
-      }
-      await doc
-        .startViewTransition(async () => {
-          flushSync(apply);
-          await load();
-        })
-        .finished.catch(() => {
-          /* 过渡被浏览器跳过/中断（连续切换）→ 忽略，状态早已提交 */
-        });
-    },
-    []
-  );
-
+  // 0ms 响应侧栏高亮与顶栏标题柔切，列表清空等待新消息落地后从下往上波浪式错峰涌现；
+  // 若网络偏慢（>180ms）自动显现居中 RaricyLoader 兜底。
   const selectChannel = useCallback(
     (id: string) => {
       if (id === activeRef.current) return;
-      void switchWithFade(
-        () => {
-          stashDraft(activeRef.current);
-          // 临时预览是逐频道的：离开旧频道时清掉它的行与墓碑，避免切回来时
-          // 复活一个早已结束的任务（新的生成仍会从下一帧快照重新出现）。
-          if (activeRef.current) generationsRef.current.clearChannel(activeRef.current);
-          closeMessageOverlays();
-          setActiveId(id);
-          activeRef.current = id;
-          setMessages([]);
-          // 保存态是逐频道的：先清空，等 loadMessages 拉到新频道的那一份；
-          // 不清的话切过去的一瞬间旧频道的「已保存」会挂到新消息上。
-          setSavedIds(new Set());
-          savedIdsRef.current = new Set();
-          setReplyTarget(null);
-          clearImage();
-          setBlogQuote(null);
-          setNewCount(0);
-          setDrawerOpen(false);
-          setTypingNames([]);
-          lastIdRef.current = 0;
-          restoreDraft(id);
-          router.replace(`/chat?channel=${encodeURIComponent(id)}`, { scroll: false });
-        },
-        () => {
-          const token = ++viewTokenRef.current;
-          return loadMessages(id, token, true); // sync：View Transition 的「新」快照要拍到新消息
-        }
-      );
+      stashDraft(activeRef.current);
+      // 临时预览是逐频道的：离开旧频道时清掉它的行与墓碑，避免切回来时
+      // 复活一个早已结束的任务（新的生成仍会从下一帧快照重新出现）。
+      if (activeRef.current) generationsRef.current.clearChannel(activeRef.current);
+      closeMessageOverlays();
+      if (waveTimerRef.current) {
+        clearTimeout(waveTimerRef.current);
+        waveTimerRef.current = null;
+      }
+      setWaveActive(false);
+      setLoadingChannel(true);
+      setFreshAfterId(Number.POSITIVE_INFINITY);
+      setActiveId(id);
+      activeRef.current = id;
+      setMessages([]);
+      // 保存态是逐频道的：先清空，等 loadMessages 拉到新频道的那一份；
+      // 不清的话切过去的一瞬间旧频道的「已保存」会挂到新消息上。
+      setSavedIds(new Set());
+      savedIdsRef.current = new Set();
+      setReplyTarget(null);
+      clearImage();
+      setBlogQuote(null);
+      setNewCount(0);
+      setDrawerOpen(false);
+      setTypingNames([]);
+      lastIdRef.current = 0;
+      restoreDraft(id);
+      router.replace(`/chat?channel=${encodeURIComponent(id)}`, { scroll: false });
+      const token = ++viewTokenRef.current;
+      void loadMessages(id, token);
     },
-    [loadMessages, restoreDraft, router, stashDraft, switchWithFade, closeMessageOverlays]
+    [loadMessages, restoreDraft, router, stashDraft, closeMessageOverlays, clearImage]
   );
 
   // ── 防御：poll 拉回的频道行若带 disabled（例如另一标签页把专注模式打开了，
@@ -1587,11 +1685,10 @@ export default function ChatApp({
             // 的消息（还看不见）→ 直接换回最新一页，刚发的这条就在里面且会滚到底。
             reloadActive();
           } else if (appended) {
-            // 自己发的消息一定滚到底。回声先到（append 返回 false）时它已在 DOM 里，
-            // 直接滚；而回声那条提交的滚动待办已由 onStreamMessage 挂上，双保险。
-            scrollAfterCommit();
+            // 自己发的消息丝滑滚到底，让旧消息顺滑向上让位、新气泡从底沿轻柔托出。
+            scrollAfterCommit('smooth');
           } else {
-            scrollToBottom();
+            scrollToBottom('smooth');
           }
           if (document.hasFocus()) void markRead(aid, m.id);
         }
@@ -1638,8 +1735,8 @@ export default function ChatApp({
             setNewCount(0);
             // 历史视图：同 send —— 换回最新一页（拍一拍这条在里面），别在窗口边缘接一条
             if (historyViewRef.current) reloadActive();
-            else if (appended) scrollAfterCommit();
-            else scrollToBottom();
+            else if (appended) scrollAfterCommit('smooth');
+            else scrollToBottom('smooth');
             if (document.hasFocus()) void markRead(aid, m.id);
           }
         } else {
@@ -1807,6 +1904,7 @@ export default function ChatApp({
   // handleReply 必须是稳定引用：MessageItem 包了 memo，props 一变就白 memo 了。
   const handleReply = useCallback((m: ChatMessageDTO) => {
     setReplyTarget(m);
+    requestAnimationFrame(() => textareaRef.current?.focus({ preventScroll: true }));
   }, []);
 
   /**
@@ -1857,6 +1955,7 @@ export default function ChatApp({
         const newer = newerAll.slice(0, JUMP_CONTEXT);
         const win = [...older, ...newer];
         const tail = win[win.length - 1];
+        setFreshAfterId(tail ? tail.id : Number.POSITIVE_INFINITY);
         setMessages(win);
         setHasMore(older.length >= 50); // 与 loadOlder 同口径：这一页满了才还有更早的
         setFoldedCount(0);
@@ -1889,14 +1988,15 @@ export default function ChatApp({
     jumpToMessage(pending.messageId);
   }, [activeId, messages, jumpToMessage]);
 
-  // 跳转相关的两个定时器（高亮、落位兜底）在卸载时清掉 —— 前者避免对已卸载组件
-  // setState，后者避免挂着一个够不着的 DOM 引用。
+  // 跳转相关的两个定时器（高亮、落位兜底）、波浪入场定时器与阻尼滚底 rAF 在卸载时清掉
   useEffect(
     () => () => {
       if (highlightTimerRef.current) clearTimeout(highlightTimerRef.current);
       if (jumpSettleTimerRef.current) clearTimeout(jumpSettleTimerRef.current);
+      if (waveTimerRef.current) clearTimeout(waveTimerRef.current);
+      stopBottomScroll();
     },
-    []
+    [stopBottomScroll]
   );
 
   // ── 保存 / 取消保存（私聊消息）──────────────────────────────────────────
@@ -1982,7 +2082,76 @@ export default function ChatApp({
     [currentUserId, isAdmin]
   );
 
-  // ── 会话偏好：静音 / 删除会话 ──────────────────────────────────────────
+  // ── 会话偏好：置顶 / 标为已读 / 静音 / 删除会话 ────────────────────────
+  const handlePin = useCallback(async (ch: ChatChannelDTO, pinned: boolean) => {
+    try {
+      const data = await api(`/api/chat/channels/${ch.id}/pin`, {
+        method: 'POST',
+        body: JSON.stringify({ pinned }),
+      });
+      if (data.code === 200) {
+        setChannels((prev) => {
+          const updated = prev.map((c) => (c.id === ch.id ? { ...c, pinned } : c));
+          // 立刻按「大区 → 置顶私聊 → 有未读私聊 → 普通私聊」重排，无需等 60s 对账
+          const rank = (c: ChatChannelDTO) =>
+            c.kind === 'lobby' ? -1 : c.pinned ? 0 : c.unread_count > 0 ? 1 : 2;
+          return [...updated].sort((a, b) => {
+            const diff = rank(a) - rank(b);
+            if (diff !== 0) return diff;
+            if (a.id === ch.id && pinned) return -1;
+            if (b.id === ch.id && pinned) return 1;
+            return (b.last_message?.id ?? 0) - (a.last_message?.id ?? 0);
+          });
+        });
+        toast(pinned ? '已置顶会话' : '已取消置顶', 'success');
+      } else {
+        toast(data.message || '操作失败', 'error');
+      }
+    } catch {
+      toast('网络错误，请重试', 'error');
+    }
+  }, []);
+
+  const handleMarkChannelRead = useCallback(async (ch: ChatChannelDTO) => {
+    const upTo = ch.last_message?.id ?? 0;
+    if (!upTo) return;
+    readFloorRef.current.set(ch.id, upTo);
+    setChannels((prev) => prev.map((c) => (c.id === ch.id ? clearUnreadMark(c) : c)));
+    try {
+      await api(`/api/chat/channels/${ch.id}/read`, {
+        method: 'POST',
+        body: JSON.stringify({ message_id: upTo }),
+      });
+      refreshTopbarBadge();
+      toast('已标为已读', 'success');
+    } catch {
+      toast('操作失败，请重试', 'error');
+    }
+  }, []);
+
+  const handleMarkAllRead = useCallback(async () => {
+    const targets = channelsRef.current.filter((c) => !c.disabled && hasUnreadMark(c) && c.last_message?.id);
+    if (!targets.length) return;
+    for (const c of targets) {
+      readFloorRef.current.set(c.id, c.last_message!.id!);
+    }
+    setChannels((prev) => prev.map((c) => (c.disabled ? c : clearUnreadMark(c))));
+    try {
+      await Promise.all(
+        targets.map((c) =>
+          api(`/api/chat/channels/${c.id}/read`, {
+            method: 'POST',
+            body: JSON.stringify({ message_id: c.last_message!.id }),
+          })
+        )
+      );
+      refreshTopbarBadge();
+      toast('已将全部会话标为已读', 'success');
+    } catch {
+      toast('部分会话标记失败，请稍后重试', 'error');
+    }
+  }, []);
+
   const handleMute = useCallback(async (ch: ChatChannelDTO, muted: boolean) => {
     try {
       const data = await api(`/api/chat/channels/${ch.id}/mute`, {
@@ -2048,44 +2217,109 @@ export default function ChatApp({
       // 空会话（双方都还没发过消息）不在服务端列表里 → 记进 pending 表，对账整表
       // 替换时补回来；否则这一行会在下一次对账（≤60 秒，或窗口一失焦再聚焦）消失。
       if (!ch.last_message) pendingDirectRef.current.set(ch.id, ch);
-      void switchWithFade(
-        () => {
-          setChannels((prev) => {
-            const idx = prev.findIndex((c) => c.id === ch.id);
-            if (idx >= 0) {
-              const next = [...prev];
-              next[idx] = ch;
-              return next;
-            }
-            // 大区恒置顶（与服务端排序一致）→ 新会话插在它之后
-            const at = prev.findIndex((c) => c.kind === 'lobby');
-            const insertAt = at >= 0 ? at + 1 : 0;
-            return [...prev.slice(0, insertAt), ch, ...prev.slice(insertAt)];
-          });
-          setModalOpen(false);
-          stashDraft(activeRef.current);
-          if (activeRef.current) generationsRef.current.clearChannel(activeRef.current);
-          closeMessageOverlays();
-          setActiveId(ch.id);
-          activeRef.current = ch.id;
-          setMessages([]);
-          setReplyTarget(null);
-          clearImage();
-          setBlogQuote(null);
-          setNewCount(0);
-          setDrawerOpen(false);
-          lastIdRef.current = 0;
-          restoreDraft(ch.id);
-          router.replace(`/chat?channel=${encodeURIComponent(ch.id)}`, { scroll: false });
-        },
-        () => {
-          const token = ++viewTokenRef.current;
-          return loadMessages(ch.id, token, true); // sync：同 selectChannel
+      setChannels((prev) => {
+        const idx = prev.findIndex((c) => c.id === ch.id);
+        if (idx >= 0) {
+          const next = [...prev];
+          next[idx] = ch;
+          return next;
         }
-      );
+        // 大区恒置顶（与服务端排序一致）→ 新会话插在它之后
+        const at = prev.findIndex((c) => c.kind === 'lobby');
+        const insertAt = at >= 0 ? at + 1 : 0;
+        return [...prev.slice(0, insertAt), ch, ...prev.slice(insertAt)];
+      });
+      setModalOpen(false);
+      stashDraft(activeRef.current);
+      if (activeRef.current) generationsRef.current.clearChannel(activeRef.current);
+      closeMessageOverlays();
+      if (waveTimerRef.current) {
+        clearTimeout(waveTimerRef.current);
+        waveTimerRef.current = null;
+      }
+      setWaveActive(false);
+      setLoadingChannel(true);
+      setFreshAfterId(Number.POSITIVE_INFINITY);
+      setActiveId(ch.id);
+      activeRef.current = ch.id;
+      setMessages([]);
+      setReplyTarget(null);
+      clearImage();
+      setBlogQuote(null);
+      setNewCount(0);
+      setDrawerOpen(false);
+      lastIdRef.current = 0;
+      restoreDraft(ch.id);
+      router.replace(`/chat?channel=${encodeURIComponent(ch.id)}`, { scroll: false });
+      const token = ++viewTokenRef.current;
+      void loadMessages(ch.id, token);
     },
-    [loadMessages, restoreDraft, router, stashDraft, switchWithFade, closeMessageOverlays]
+    [loadMessages, restoreDraft, router, stashDraft, closeMessageOverlays, clearImage]
   );
+
+  // ── 桌面快捷键：Ctrl/Cmd+K 聚焦侧栏搜索；Alt+↑/↓ 快速切换会话 ──────────
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        if (window.innerWidth <= DRAWER_MAX_WIDTH) {
+          setDrawerOpen(true);
+        } else if (sidebarCollapsed) {
+          setSidebarCollapsed(false);
+          persistCollapsed(false);
+        }
+        setTimeout(() => {
+          sidebarSearchRef.current?.focus();
+          sidebarSearchRef.current?.select();
+        }, 80);
+      } else if (e.altKey && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+        const usable = channelsRef.current.filter((c) => !c.disabled);
+        if (usable.length < 2) return;
+        const idx = usable.findIndex((c) => c.id === activeRef.current);
+        if (idx < 0) return;
+        e.preventDefault();
+        const next = usable[(idx + (e.key === 'ArrowDown' ? 1 : -1) + usable.length) % usable.length];
+        selectChannel(next.id);
+      }
+    };
+    document.addEventListener('keydown', onKeyDown);
+    return () => document.removeEventListener('keydown', onKeyDown);
+  }, [sidebarCollapsed, selectChannel]);
+
+  const handleExpandAndFocusSearch = useCallback(() => {
+    setSidebarCollapsed(false);
+    persistCollapsed(false);
+    setTimeout(() => sidebarSearchRef.current?.focus(), 140);
+  }, []);
+
+  const openNewChat = useCallback((initialQuery?: string) => {
+    setNewChatInitialQuery(initialQuery ?? '');
+    setModalOpen(true);
+  }, []);
+
+  // 「正在输入」与「N 条新消息 / 回到最新」浮标对称退场保活（播完退场再卸载 DOM）
+  const typingPresent = typingNames.length > 0;
+  const typingPres = usePresence(typingPresent, FEEDBACK_MS);
+  const lastTypingLabelRef = useRef<React.ReactNode>(null);
+  if (typingPresent && activeChannel) {
+    lastTypingLabelRef.current =
+      activeChannel.kind === 'direct'
+        ? '对方正在输入…'
+        : typingNames.length === 1
+          ? `${typingNames[0]} 正在输入…`
+          : (
+            <>
+              <span className="numeric">{typingNames.length}</span> 人正在输入…
+            </>
+          );
+  }
+
+  const jumpPresent = newCount > 0 || historyView;
+  const jumpPres = usePresence(jumpPresent, FEEDBACK_MS);
+  const lastJumpLabelRef = useRef('回到最新');
+  if (jumpPresent) {
+    lastJumpLabelRef.current = newCount > 0 ? `${newCount} 条新消息` : '回到最新';
+  }
 
   return (
     // 页面级 RMD 编译上下文：Manager/Worker 按 viewerScope 跨页面复用，列表、详情与临时行
@@ -2096,15 +2330,22 @@ export default function ChatApp({
         ref={pageRef}
         className={`chat-page${sidebarCollapsed ? ' chat-page--collapsed' : ''}${drawerOpen ? ' chat-page--drawer-open' : ''}`}
       >
+      <div className="chat-shell">
+      <div
+        className="chat-drawer-scrim"
+        onClick={() => setDrawerOpen(false)}
+        aria-hidden="true"
+      />
       <ChatSidebar
         channels={channels}
         activeId={activeId}
         collapsed={sidebarCollapsed}
         loaded={channelsLoaded}
+        drafts={draftPreviews}
+        searchInputRef={sidebarSearchRef}
         onToggleCollapse={() => {
-          // 移动端侧栏是抽屉：折叠态在那里被 CSS 还原（_chat.scss 统一 300px），
-          // 点按钮没有任何视觉反馈 —— 改为关闭抽屉，且**不写偏好**：手机上关一次
-          // 抽屉不该让桌面端下次进来也变成窄栏。
+          // 移动端侧栏是抽屉：折叠态在那里被 CSS 还原，
+          // 点按钮改为关闭抽屉，且**不写偏好**。
           if (window.innerWidth <= DRAWER_MAX_WIDTH) {
             setDrawerOpen(false);
             return;
@@ -2113,8 +2354,12 @@ export default function ChatApp({
           setSidebarCollapsed(next);
           persistCollapsed(next);
         }}
+        onExpandAndFocusSearch={handleExpandAndFocusSearch}
         onSelect={selectChannel}
-        onNewChat={() => setModalOpen(true)}
+        onNewChat={openNewChat}
+        onPin={handlePin}
+        onMarkRead={handleMarkChannelRead}
+        onMarkAllRead={handleMarkAllRead}
         onMute={handleMute}
         onHide={handleHide}
       />
@@ -2123,51 +2368,64 @@ export default function ChatApp({
       <main className="chat-main">
         {activeChannel ? (
           <>
-            <header className="chat-main__head">
-              <button
-                type="button"
-                className="chat-main__menu"
-                onClick={() => setDrawerOpen((v) => !v)}
-                aria-label={`切换会话列表${anyUnreadMark ? '（有新消息）' : ''}`}
+            <div className="chat-main__head-wrap">
+              <header
+                className={`chat-main__head${activeChannel.kind === 'direct' ? ' chat-main__head--direct' : ''}`}
               >
-                <Menu />
-                {anyUnreadMark && !drawerOpen && (
-                  <span className="chat-main__menu-dot" aria-hidden="true" />
+                <button
+                  type="button"
+                  className="chat-main__menu"
+                  onClick={() => setDrawerOpen((v) => !v)}
+                  aria-label={`切换会话列表${anyUnreadMark ? '（有新消息）' : ''}`}
+                >
+                  <Menu strokeWidth={1.9} />
+                  {anyUnreadMark && !drawerOpen && (
+                    <span className="chat-main__menu-dot" aria-hidden="true" />
+                  )}
+                </button>
+                <div key={activeChannel.id} className="chat-main__identity">
+                  {activeChannel.kind === 'direct' && activeChannel.peer ? (
+                    <Avatar
+                      userId={activeChannel.peer.id}
+                      frameUrl={activeChannel.peer.frame_url}
+                      alt=""
+                      className="chat-main__peer-avatar"
+                    />
+                  ) : (
+                    <span className="chat-main__lobby-icon" aria-hidden="true">
+                      <MessageCircle strokeWidth={1.8} />
+                    </span>
+                  )}
+                  <h1 className="chat-main__title">
+                    {activeChannel.kind === 'direct'
+                      ? activeChannel.peer?.username ?? '私聊'
+                      : CHAT_LOBBY_TITLE}
+                  </h1>
+                </div>
+                <span className="chat-main__spacer" />
+                {activeChannel.kind === 'direct' && activeChannel.peer && (
+                  <Link className="chat-main__profile-link" href={`/u/${activeChannel.peer.id}`}>
+                    个人资料 <ArrowRight aria-hidden="true" />
+                  </Link>
                 )}
-              </button>
-              {activeChannel.kind === 'direct' && activeChannel.peer && (
-                <Avatar
-                  userId={activeChannel.peer.id}
-                  frameUrl={activeChannel.peer.frame_url}
-                  alt=""
-                  className="chat-main__peer-avatar"
-                />
-              )}
-              <h1 className="chat-main__title">
-                {activeChannel.kind === 'direct'
-                  ? activeChannel.peer?.username ?? '私聊'
-                  : CHAT_LOBBY_TITLE}
-              </h1>
-              <span className="chat-main__spacer" />
-              <SearchButton onClick={() => setSearchOpen(true)} />
-              {activeChannel.kind === 'direct' && activeChannel.peer && (
-                <Link className="chat-main__profile-link" href={`/u/${activeChannel.peer.id}`}>
-                  个人资料 <ArrowRight aria-hidden="true" />
-                </Link>
-              )}
-            </header>
+                <SearchButton onClick={() => setSearchOpen(true)} />
+              </header>
+            </div>
 
             <div
               className="chat-list"
               ref={listRef}
+              data-smooth-scroll
               onScroll={handleListScroll}
               onWheel={(event) => {
                 if (event.ctrlKey) return; // Ctrl + wheel 是浏览器缩放，不滚列表
+                stopBottomScroll();
                 // 只登记用户主动滚动；程序化 scrollTo 不触发 wheel / touchmove。
                 userScrollUntilRef.current = Date.now() + 300;
                 nearBottomSyncUntilRef.current = Date.now() + 700;
               }}
               onTouchMove={() => {
+                stopBottomScroll();
                 userScrollUntilRef.current = Date.now() + 300;
                 nearBottomSyncUntilRef.current = Date.now() + 700;
               }}
@@ -2176,6 +2434,7 @@ export default function ChatApp({
                   每插一个表情）不再重建整棵列表。纪律见 ChatMessageList 文件头。 */}
               <ChatMessageList
                 messages={visibleMessages}
+                timeSepFlags={timeSepFlags}
                 groupedFlags={groupedFlags}
                 folded={folded}
                 hasMore={hasMore}
@@ -2183,6 +2442,9 @@ export default function ChatApp({
                 unreadAnchor={unreadAnchorRef.current}
                 newCount={newCount}
                 highlightId={highlightId}
+                freshAfterId={freshAfterId}
+                loadingChannel={loadingChannel}
+                waveActive={waveActive}
                 lastMineId={lastMineId}
                 peerLastRead={peerLastRead}
                 currentUserId={currentUserId}
@@ -2220,86 +2482,107 @@ export default function ChatApp({
                 ))}
             </div>
 
-            {typingNames.length > 0 && (
-              <div className="chat-typing" aria-live="polite">
-                {activeChannel.kind === 'direct'
-                  ? '对方正在输入…'
-                  : typingNames.length === 1
-                    ? `${typingNames[0]} 正在输入…`
-                    : <><span className="numeric">{typingNames.length}</span> 人正在输入…</>}
-              </div>
-            )}
+            <div className="chat-dock">
+              {typingPres.mounted && (
+                <div
+                  className={`chat-typing${typingPres.leaving ? ' is-leaving' : ''}`}
+                  aria-live="polite"
+                >
+                  <span className="chat-typing__dots" aria-hidden="true">
+                    <i />
+                    <i />
+                    <i />
+                  </span>
+                  <span>{lastTypingLabelRef.current}</span>
+                </div>
+              )}
 
-            {/* 浮标：历史视图下即使没有新消息也要有出口（列表里根本没有「最新」那一段，
-                滚到底也只是滚到窗口底部）；有新消息时按老样子报条数。 */}
-            {(newCount > 0 || historyView) && (
-              <button type="button" className="chat-jump-new" onClick={returnToPresent}>
-                <span className="numeric">{newCount > 0 ? `${newCount} 条新消息` : '回到最新'}</span>{' '}
-                <ArrowDown aria-hidden="true" />
-              </button>
-            )}
+              {/* 浮标相对 .chat-dock 顶部定位：多行/附件自动上浮，播完退场再卸载 */}
+              {jumpPres.mounted && (
+                <button
+                  type="button"
+                  className={`chat-jump-new${jumpPres.leaving ? ' is-leaving' : ''}`}
+                  onClick={returnToPresent}
+                >
+                  <span className="numeric">{lastJumpLabelRef.current}</span>{' '}
+                  <ArrowDown aria-hidden="true" />
+                </button>
+              )}
 
-            <RichComposer
-              className="chat-composer"
-              mentionScope={activeChannel ? { kind: 'chat', id: activeChannel.id } : null}
-              text={text}
-              sending={sending}
-              sendDisabled={!activeId}
-              sendLabel="发送"
-              sendingLabel="发送中…"
-              placeholderLead="输入消息"
-              submitVerb="发送"
-              pendingImage={pendingImage}
-              uploadingImage={uploadingImage}
-              // 回复条预览：被回复的是纯图片消息时正文为空 → 给占位文案（与侧栏预览同口径），
-              // 否则这一条会显示成「回复 某某：」后面空着。
-              replyChip={
-                replyTarget
-                  ? {
-                      label: `回复 ${replyTarget.author.username}`,
-                      text:
-                        replyTarget.content ||
-                        (replyTarget.image
-                          ? '[图片]'
-                          : replyTarget.image_missing
-                            ? '[图片已删除]'
-                            : ''),
-                    }
-                  : null
-              }
-              blogQuote={blogQuote}
-              textareaRef={textareaRef}
-              onTextChange={(v) => {
-                setText(v);
-                if (v) notifyTyping();
-              }}
-              onSend={() => void send()}
-              // 讨论：**图片表情**点一下立刻发出去（微信手感）。keepDraft 让待发的图片 /
-              // 引用 / 写了一半的正文原样留着 —— 表情是个轻量动作，不该顺手把草稿一起发掉。
-              // **黄脸不一样**：它插进输入框、不发送，所以也不进 sendWith 那条路。
-              onStickerPick={(token, kind) => {
-                if (kind === 'emoji') {
-                  // 与上面的 @ 提及走同一条通道（插入的三个坑在 textarea-insert.ts）。
-                  // ⚠️ 刻意**不走** onTextChange：那条会顺带 notifyTyping()，
-                  // 挑个表情就报「对方正在输入」是错的 —— insertMention 也没通知。
-                  setText(insertAtCaret(textareaRef.current, text, token));
-                } else {
-                  void sendWith(token, { keepDraft: true });
+              <RichComposer
+                className="chat-composer"
+                variant="chat"
+                mentionScope={activeChannel ? { kind: 'chat', id: activeChannel.id } : null}
+                text={text}
+                sending={sending}
+                sendDisabled={!activeId || (!text.trim() && !pendingImage && !blogQuote)}
+                sendLabel="发送"
+                sendingLabel="发送中…"
+                placeholderLead="输入消息"
+                submitVerb="发送"
+                pendingImage={pendingImage}
+                uploadingImage={uploadingImage}
+                replyChip={
+                  replyTarget
+                    ? (() => {
+                        const clean = stripPreviewTokens(replyTarget.content).trim();
+                        const mediaTag = !clean
+                          ? replyTarget.image
+                            ? '图片'
+                            : replyTarget.image_missing
+                              ? '图片已删除'
+                              : replyTarget.blog
+                                ? '博客'
+                                : replyTarget.blog_missing
+                                  ? '博客已删除'
+                                  : null
+                          : null;
+                        return {
+                          label: `回复 ${replyTarget.author.username}`,
+                          isSelf: replyTarget.author.id === currentUserId,
+                          text: clean || (replyTarget.blog ? replyTarget.blog.title : ''),
+                          imageUrl: replyTarget.image?.url ?? null,
+                          mediaTag,
+                        };
+                      })()
+                    : null
                 }
-              }}
-              onPickImage={(f) => void pickImage(f)}
-              onPickFromLibrary={pickFromLibrary}
-              onOpenQuote={() => setQuoteOpen(true)}
-              onClearReply={() => setReplyTarget(null)}
-              onClearBlogQuote={() => setBlogQuote(null)}
-              onClearImage={clearImage}
-              hintExtra={
-                text.length > (pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX)
-                  ? `已超出${pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX}字上限`
-                  : text.length >= (pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX) * 0.9
-              ? `${text.length} / ${pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX} 字` : undefined
-              }
-            />
+                blogQuote={blogQuote}
+                textareaRef={textareaRef}
+                onTextChange={(v) => {
+                  setText(v);
+                  if (v) notifyTyping();
+                }}
+                onSend={() => void send()}
+                onStickerPick={(token, kind) => {
+                  if (kind === 'emoji') {
+                    setText(insertAtCaret(textareaRef.current, text, token));
+                  } else {
+                    void sendWith(token, { keepDraft: true });
+                  }
+                }}
+                onPickImage={(f) => void pickImage(f)}
+                onPickFromLibrary={pickFromLibrary}
+                onOpenQuote={() => setQuoteOpen(true)}
+                onClearReply={() => setReplyTarget(null)}
+                onClearBlogQuote={() => setBlogQuote(null)}
+                onClearImage={clearImage}
+                hintTone={
+                  text.length > (pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX)
+                    ? 'over'
+                    : text.length >= (pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX) * 0.9
+                      ? 'warn'
+                      : 'normal'
+                }
+                hintExtra={
+                  text.length > (pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX)
+                    ? `已超出${pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX}字上限`
+                    : text.length >= (pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX) * 0.9
+                      ? `${text.length} / ${pendingImage || blogQuote ? CHAT_CAPTION_MAX : CHAT_TEXT_MAX} 字`
+                      : undefined
+                }
+              />
+            </div>
           </>
         ) : (
           <div className="chat-main__empty">
@@ -2329,9 +2612,11 @@ export default function ChatApp({
           </div>
         )}
       </main>
+      </div>
 
       {modalOpen && (
         <NewChatModal
+          initialQuery={newChatInitialQuery}
           onClose={() => setModalOpen(false)}
           onCreated={onDirectCreated}
           currentUserId={currentUserId}
@@ -2367,12 +2652,10 @@ export default function ChatApp({
           onClose={() => setAvatarMenu(null)}
           onPat={() => {
             const target = avatarMenu.author;
-            setAvatarMenu(null);
             void sendPat(target);
           }}
           onMention={() => {
             const target = avatarMenu.author;
-            setAvatarMenu(null);
             insertMention(target.username);
           }}
         />
@@ -2391,19 +2674,10 @@ export default function ChatApp({
           canReply={!messageMenu.msg.is_deleted && !messageMenu.msg.pat}
           canCopy={!messageMenu.msg.is_deleted && !messageMenu.msg.pat && !!messageMenu.msg.content}
           canDelete={messageMenu.msg.author.id === currentUserId || isAdmin}
-          onToggleSave={(m) => {
-            setMessageMenu(null);
-            void handleToggleSave(m);
-          }}
-          onReply={(m) => {
-            setMessageMenu(null);
-            handleReply(m);
-          }}
+          onToggleSave={(m) => void handleToggleSave(m)}
+          onReply={(m) => handleReply(m)}
           onCopy={handleCopyMessage}
-          onDelete={(m) => {
-            setMessageMenu(null);
-            void handleDelete(m);
-          }}
+          onDelete={(m) => void handleDelete(m)}
           onClose={() => setMessageMenu(null)}
         />
       )}

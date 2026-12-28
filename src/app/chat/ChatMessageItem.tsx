@@ -18,11 +18,11 @@
 // 具体判据与事件接线见下面的 useMessageInteractions 与 chat-message-interaction.ts。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { memo, useCallback, useEffect, useRef, useState } from 'react';
+import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
 import ChatBubble from '@/app/components/ChatBubble';
-import { ArrowRight, BookOpenText } from 'lucide-react';
+import { BookOpenText, ChevronRight } from 'lucide-react';
 import { CHAT_DELETED_TEXT, type ChatMessageDTO } from '@/lib/chat-shared';
 import {
   LONG_PRESS_MS,
@@ -44,7 +44,16 @@ import type { MessageMenuAnchor } from './ChatMessageMenu';
 // getHours() 这类本地 getter 会被浏览器时区再平移一次（UTC 下整体差 8 小时）。
 // 「今天 / 昨天」的参照点同理，取 nowForDb()（UTC+8 的现在）。
 
-/** 'MM-DD HH:mm'（UTC+8）。 */
+/** 'HH:mm'（UTC+8 钟面，用于气泡外侧悬停时刻与中轴时间胶囊）。 */
+export function fmtClock(ts: string | null): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const p = (n: number) => String(n).padStart(2, '0');
+  return `${p(d.getUTCHours())}:${p(d.getUTCMinutes())}`;
+}
+
+/** 'MM-DD HH:mm'（UTC+8，搜索结果等摘要场景用）。 */
 export function fmtTime(ts: string | null): string {
   if (!ts) return '';
   const d = new Date(ts);
@@ -80,16 +89,32 @@ export function fmtDay(ts: string | null): string {
     : `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日`;
 }
 
-// ── 连续消息合并 ─────────────────────────────────────────────────────────────
-// 同一个人连着发言时，只有**这一串的第一条**画表头（时间 / 用户名 / 头像），
-// 后续几条省略 —— 屏幕上因此是一簇气泡配一个时间戳，而不是每条都顶一行。
-
 /**
- * 合并时间窗，**从这一串的第一条起算**（不是与上一条逐条比较）。
- *
- * 逐条比较在「每 4 分钟发一条」时会无限并下去，一串能横跨几个小时；锚在串首则
- * 一串总长不超过这个窗口，超了就断开重开一串（表头在断开的那条上重新出现）。
+ * 中轴单轨时间胶囊文案（UTC+8 钟面）：
+ *   · 今天首条：「今天 HH:mm」，同日后续胶囊：「HH:mm」
+ *   · 昨天：「昨天 HH:mm」
+ *   · 今年其他日期：「M月D日 HH:mm」
+ *   · 跨年：「YYYY年M月D日 HH:mm」
  */
+export function fmtTimeSep(ts: string | null, isFirstOfDay: boolean): string {
+  if (!ts) return '';
+  const d = new Date(ts);
+  if (Number.isNaN(d.getTime())) return '';
+  const clock = fmtClock(ts);
+  const now = nowForDb();
+  const key = dayKeyOf(d);
+  if (key === dayKeyOf(now)) return isFirstOfDay ? `今天 ${clock}` : clock;
+  if (key === dayKeyOf(new Date(now.getTime() - 86_400_000))) return `昨天 ${clock}`;
+  return d.getUTCFullYear() === now.getUTCFullYear()
+    ? `${d.getUTCMonth() + 1}月${d.getUTCDate()}日 ${clock}`
+    : `${d.getUTCFullYear()}年${d.getUTCMonth() + 1}月${d.getUTCDate()}日 ${clock}`;
+}
+
+// ── 中轴时间胶囊 & 连续消息头像合并（统一由中轴胶囊边界驱动）──────────────────
+// 同一个人连续发言时，只有这一簇的第一条展示头像（与大区他人昵称），后续气泡紧贴合并；
+// 仅当换人、或中间出现中轴胶囊（时间戳 / 拍一拍 / 以下是新消息）时，才重新发起新头像。
+
+/** 相邻消息超过 5 分钟即在中轴插入一颗时间胶囊（并同步打断连续头像簇）。 */
 export const CHAT_GROUP_WINDOW_MS = 5 * 60_000;
 
 /** 时间戳 → 毫秒；缺失 / 不可解析返回 NaN（读不出间隔就不合并）。 */
@@ -100,43 +125,76 @@ function timeOf(ts: string | null): number {
 }
 
 /**
- * 标出哪些消息要省略表头 —— 返回与入参**等长**的布尔数组，按索引对齐。
- * `true` = 这条是同一人连续发言的后继，不显示时间、用户名与头像；
- * `false` = 串首（或打断了上一串的那条），表头照常显示。
- *
- * 【判据】作者与当前这一串相同，且距**这一串的第一条**不超过 CHAT_GROUP_WINDOW_MS
- * （含端点）。跨自然日也算断开 —— 日期分隔线本来就插在两者之间，表头必须跟着出现。
- *
- * 【拍一拍两侧都不并进来】它是居中的系统行，视觉上打断了气泡簇：它自己不做后继，
- * 也**不做串首** —— 它后面那条照常显示表头，再从那条起算新的一串。
- *
- * 【为什么不在渲染时只看相邻两条】窗口锚在串首而非上一条，判据必须沿列表顺序累积
- * 状态，单看相邻两条算不出来（理由见 CHAT_GROUP_WINDOW_MS 上方）。
+ * 标出哪些消息前面要插一颗中轴时间胶囊 —— 返回与入参**等长**的布尔数组。
+ * 规则：首条有效消息、跨自然日、距上一条超过 CHAT_GROUP_WINDOW_MS（5 分钟）、
+ * 或上一条时间戳不可解析/乱序时插入；当前消息自身时间戳缺失或非法时不渲染空胶囊。
  */
-export function markGroupedMessages(messages: ChatMessageDTO[]): boolean[] {
+export function markTimeSeparators(messages: ChatMessageDTO[]): boolean[] {
+  const seps: boolean[] = [];
+  let prevTs = Number.NaN;
+  let prevDay = '';
+
+  for (let i = 0; i < messages.length; i++) {
+    const m = messages[i];
+    const ts = timeOf(m.created_at);
+    const day = dayKey(m.created_at);
+
+    if (Number.isNaN(ts)) {
+      seps.push(false);
+      prevTs = Number.NaN;
+      prevDay = '';
+      continue;
+    }
+
+    const show =
+      i === 0 ||
+      Number.isNaN(prevTs) ||
+      day !== prevDay ||
+      ts - prevTs < 0 ||
+      ts - prevTs > CHAT_GROUP_WINDOW_MS;
+
+    seps.push(show);
+    prevTs = ts;
+    prevDay = day;
+  }
+  return seps;
+}
+
+/**
+ * 标出哪些消息要合并到上一条的头像簇里 —— 返回与入参**等长**的布尔数组。
+ * `true` = 同人连续后继（隐藏头像与大区昵称，紧贴上一条气泡）；
+ * `false` = 簇首（画头像；若为大区他人消息则画昵称）。
+ *
+ * 【统一胶囊边界】换人、拍一拍（前后双向断开）、中轴时间胶囊、
+ * 「以下是新消息」胶囊、或任一侧时间戳缺失/非法，均发起新的头像。
+ */
+export function markGroupedMessages(
+  messages: ChatMessageDTO[],
+  opts?: { timeSeparators?: boolean[]; unreadAnchor?: number }
+): boolean[] {
+  const seps = opts?.timeSeparators ?? markTimeSeparators(messages);
+  const unreadAnchor = opts?.unreadAnchor ?? 0;
   const grouped: boolean[] = [];
-  /** 当前这一串是谁、从哪一刻起算；null / NaN = 没有可承接的串（换人、拍一拍打断） */
-  let runAuthor: string | null = null;
-  let runStart = Number.NaN;
 
   for (let i = 0; i < messages.length; i++) {
     const m = messages[i];
     const prev = i > 0 ? messages[i - 1] : null;
-    const ts = timeOf(m.created_at);
-    const gap = ts - runStart; // NaN 落进下面的比较里自然为 false
+    const prevTs = prev ? timeOf(prev.created_at) : Number.NaN;
+    const curTs = timeOf(m.created_at);
+    const isNewSep =
+      unreadAnchor > 0 && m.id > unreadAnchor && (!prev || prev.id <= unreadAnchor);
 
     const merged =
+      !!prev &&
       !m.pat &&
-      (!prev || dayKey(prev.created_at) === dayKey(m.created_at)) &&
-      runAuthor === m.author.id &&
-      gap >= 0 &&
-      gap <= CHAT_GROUP_WINDOW_MS;
+      !prev.pat &&
+      !seps[i] &&
+      !isNewSep &&
+      !Number.isNaN(prevTs) &&
+      !Number.isNaN(curTs) &&
+      prev.author.id === m.author.id;
 
     grouped.push(merged);
-    if (!merged) {
-      runAuthor = m.pat ? null : m.author.id;
-      runStart = m.pat ? Number.NaN : ts;
-    }
   }
   return grouped;
 }
@@ -415,12 +473,18 @@ function useMessageInteractions({
 export interface ChatMessageItemProps {
   msg: ChatMessageDTO;
   isMine: boolean;
+  /** 私聊中双方均省略昵称表头（顶部大胶囊已标清对方身份）；大区仅对他人簇首显示昵称。 */
+  isDirect?: boolean;
   canDelete: boolean;
   currentUserId: string;
   /** 当前用户用户名：正文里 @到自己时高亮整条消息 */
   currentUsername: string;
   /** 被锚点/搜索跳转命中 → 短暂高亮（见 ChatApp 的 jumpToMessage） */
   highlighted?: boolean;
+  /** 刚刚实时到达或刚发送的新消息 → 轻柔落位入场 */
+  fresh?: boolean;
+  /** 首屏 / 切频道从下往上波浪入场延迟（ms；0 = 最底部最新一条，null = 不参与） */
+  waveDelayMs?: number | null;
   /**
    * 同一人连续发言的后继（距这一串的第一条 ≤ CHAT_GROUP_WINDOW_MS）
    * → 省略时间 / 用户名 / 头像。判据见 markGroupedMessages，别在调用点另算一套。
@@ -448,10 +512,13 @@ export interface ChatMessageItemProps {
 function ChatMessageItemInner({
   msg,
   isMine,
+  isDirect = false,
   canDelete,
   currentUserId,
   currentUsername,
   highlighted = false,
+  fresh = false,
+  waveDelayMs = null,
   grouped = false,
   receipt = null,
   canSave = false,
@@ -477,21 +544,30 @@ function ChatMessageItemInner({
     onOpenDetail,
   });
 
-  // 拍一拍：无头像无气泡的居中系统行（微信/QQ 式）；本人被拍时用品牌色强调。
+  // 拍一拍：无外框轻柔居中行，用两颗轻微胶囊分开双方 ID（本人被拍仅右端亮品牌淡蓝）。
   // 已删除的拍一拍保持居中，只把文案换成删除占位（不能打开详情）。
   // 它的「删除」通过桌面右键 / 触屏长按菜单打开。
   if (msg.pat) {
     const pattedMe = msg.pat.target_id === currentUserId;
     return (
       <div
-        className={`chat-pat${pattedMe ? ' chat-pat--me' : ''}${pressed ? ' chat-pat--pressed' : ''}`}
+        className={`chat-pat${pattedMe ? ' chat-pat--me' : ''}${pressed ? ' chat-pat--pressed' : ''}${fresh ? ' chat-pat--fresh' : ''}${waveDelayMs !== null ? ' chat-wave-item' : ''}`}
+        style={waveDelayMs !== null ? ({ '--chat-wave-delay': `${waveDelayMs}ms` } as CSSProperties) : undefined}
         {...handlers}
       >
-        <span className="chat-pat__text">
-          {msg.is_deleted
-            ? CHAT_DELETED_TEXT
-            : `${msg.author.username} 拍了拍 ${msg.pat.target_name}`}
-        </span>
+        {msg.is_deleted ? (
+          <span className="chat-pat__text">
+            <span className="chat-pat__name">{CHAT_DELETED_TEXT.replace(/^\[(.+)\]$/, '$1')}</span>
+          </span>
+        ) : (
+          <span className="chat-pat__text">
+            <span className="chat-pat__name">{msg.author.username}</span>
+            <span className="chat-pat__verb">拍了拍</span>
+            <span className={`chat-pat__name${pattedMe ? ' chat-pat__name--me' : ''}`}>
+              {msg.pat.target_name}
+            </span>
+          </span>
+        )}
       </div>
     );
   }
@@ -499,11 +575,12 @@ function ChatMessageItemInner({
   // 正文里 @到自己 → 整条消息高亮（插入时格式为「@名字 」，见 isMentioned）
   const mentioned = isMentioned(msg.content, currentUsername);
 
-  // 纯图片 / 纯博客引用消息没有正文 → 不画空气泡；已删消息仍显示占位泡
+  // 纯图片 / 纯博客引用消息没有正文 → 不画空气泡；已删消息走无括号小型轻胶囊
+  const deletedLabel = (msg.content || CHAT_DELETED_TEXT).replace(/^\[(.+)\]$/, '$1');
   const contentBlock = msg.content || msg.is_deleted ? (
     <ChatBubble bubbleKey={msg.is_deleted ? null : msg.author.bubble_key} mentioned={!msg.is_deleted && mentioned}>
       {msg.is_deleted ? (
-        <span className="chat-msg__deleted">{msg.content}</span>
+        <span className="chat-msg__deleted">{deletedLabel}</span>
       ) : (
         <ChatRmdMessage
           messageKey={`msg:${msg.id}`}
@@ -537,6 +614,7 @@ function ChatMessageItemInner({
       </>
     ) : null;
 
+  const replyToMe = !!msg.reply?.author_name && msg.reply.author_name === currentUsername;
   const replyBlock =
     !msg.is_deleted && msg.reply ? (
       <button
@@ -545,11 +623,19 @@ function ChatMessageItemInner({
         onClick={() => onJumpToReply(msg.reply!.id)}
         title="跳到这条消息"
       >
-        <span className="chat-msg__reply-name">{msg.reply.author_name ?? ''}：</span>
+        {msg.reply.author_name ? (
+          <span className={`chat-msg__reply-name${replyToMe ? ' chat-msg__reply-name--me' : ''}`}>
+            {msg.reply.author_name}
+          </span>
+        ) : null}
         {/* 被引用的是纯图片消息时正文为空 → 用缩略图代替文字（图已删/缺失时服务端
             在 content 里给了占位文案，这里自然回落到文字分支） */}
         {msg.reply.content ? (
-          <span className="chat-msg__reply-text">{msg.reply.content}</span>
+          <span className="chat-msg__reply-text">
+            {msg.reply.is_deleted
+              ? msg.reply.content.replace(/^\[(.+)\]$/, '$1')
+              : msg.reply.content}
+          </span>
         ) : null}
         {msg.reply.image_url ? (
           <img
@@ -562,11 +648,11 @@ function ChatMessageItemInner({
       </button>
     ) : null;
 
-  // 博客引用链接卡（整卡可点 → 博客详情页）；博客已删时走占位，不给链接
+  // 博客引用链接卡（整卡可点 → 博客详情页，1:1 对齐评论区新标准）；博客已删时走占位
   const blogBlock = !msg.is_deleted && msg.blog ? (
     <a className="chat-msg__blog" href={`/blog/${msg.blog.id}`}>
       <span className="chat-msg__blog-icon" aria-hidden="true">
-        <BookOpenText />
+        <BookOpenText strokeWidth={1.75} />
       </span>
       <span className="chat-msg__blog-main">
         <span className="chat-msg__blog-title">{msg.blog.title}</span>
@@ -577,18 +663,17 @@ function ChatMessageItemInner({
           <span className="chat-msg__blog-author">@{msg.blog.author}</span>
         ) : null}
       </span>
-      <ArrowRight className="chat-msg__blog-arrow" aria-hidden="true" />
+      <ChevronRight className="chat-msg__blog-arrow" strokeWidth={1.9} aria-hidden="true" />
     </a>
   ) : msg.blog_missing ? (
     <div className="chat-msg__blog-missing">[博客已删除]</div>
   ) : null;
 
-  // 表头行：作者名 / 时间 / 已读回执。
-  // grouped（同人连续发言的后继）上，整行由 _chat.scss 接管成绝对定位的浮层。
-  // 归档作者的消息仍会常驻列表（正文已换成删除占位），此时 author.id 是空串：
-  // 仍画用户名，但不生成指向 /u/ 的无效链接。
-  const metaRow = (
-    <div className="chat-msg__meta">
+  // 昵称表头：仅讨论大区里「他人消息簇首」显示，不再重复挂时间戳；
+  // 私聊双方（顶部胶囊已写清对方）与自己右侧消息均省略昵称，气泡直齐头像。
+  const showAuthor = !isDirect && !isMine && !grouped;
+  const authorRow = showAuthor ? (
+    <div className="chat-msg__author">
       {msg.author.id ? (
         <Link className="chat-msg__name" href={`/u/${msg.author.id}`}>
           {msg.author.username}
@@ -596,29 +681,31 @@ function ChatMessageItemInner({
       ) : (
         <span className="chat-msg__name">{msg.author.username}</span>
       )}
-      <span className="chat-msg__time numeric">{fmtTime(msg.created_at)}</span>
-      {isMine && receipt && (
-        <span className={`chat-msg__receipt${receipt === 'read' ? ' is-read' : ''}`}>
-          {receipt === 'read' ? '已读' : '未读'}
-        </span>
-      )}
     </div>
-  );
+  ) : null;
+
+  // 气泡外侧微标（永远住在 .chat-msg__own-blocks 里，严守「贴自己气泡不贴长引用」契约）：
+  //   · 时刻（HH:mm）：平时隐身零噪音，桌面悬停气泡 / 键盘聚焦时 240ms 柔显；
+  //   · 已读回执（私聊自己最后一条）：常显贴靠气泡左下外侧；DOM 顺序 [时间, 回执] 令右侧
+  //     悬停显出时间时回执零位移。
+  const clockText = fmtClock(msg.created_at);
+  const sideMeta =
+    clockText || (isMine && receipt) ? (
+      <div className="chat-msg__meta">
+        {clockText && <span className="chat-msg__time numeric">{clockText}</span>}
+        {isMine && receipt && (
+          <span className={`chat-msg__receipt${receipt === 'read' ? ' is-read' : ''}`}>
+            {receipt === 'read' ? '已读' : '未读'}
+          </span>
+        )}
+      </div>
+    ) : null;
 
   // 「自己的块」= 气泡 / 图 / 博客卡，**引用块不在其中**（引用是别人的话）。
-  //
-  // 【为什么要单独包一层】grouped 的表头行是绝对定位的浮层，贴的是**定位祖先**的边。
-  // 不包这一层的话，那个祖先是 .chat-msg__body，而 body 的宽度 = max(引用块, 自己的块)
-  // —— 引用比正文长时，回执就跟着引用甩到外面去，看着像对齐了「引用内容和原信息里
-  // 更长的那一个」（2026-09 站长报的）。包一层之后浮层永远贴自己的块。
-  // **别把这层去掉、也别让浮层挪回 body 上**（CSS 那边有对应的注释）。
-  //
-  // grouped 时表头行住进这一层 —— 浮层必须真的在它的定位祖先里面，才能贴着它。
-  // 非 grouped 时表头行不进（要在 body 开头占一行，而这一层排在引用块
-  // **之后**，进去就跑到引用下面去了）。
+  // .chat-msg__meta 始终作为直接子节点住在这里，确保悬停时刻与已读回执永远紧贴自己的块。
   const ownBlocks = (
     <div className="chat-msg__own-blocks">
-      {grouped && metaRow}
+      {sideMeta}
       {contentBlock}
       {imageBlock}
       {blogBlock}
@@ -627,7 +714,8 @@ function ChatMessageItemInner({
 
   return (
     <div
-      className={`chat-msg${isMine ? ' chat-msg--mine' : ''}${grouped ? ' chat-msg--grouped' : ''}${highlighted ? ' chat-msg--highlight' : ''}${pressed ? ' chat-msg--pressed' : ''}`}
+      className={`chat-msg${isMine ? ' chat-msg--mine' : ''}${grouped ? ' chat-msg--grouped' : ''}${showAuthor ? ' chat-msg--named' : ''}${highlighted ? ' chat-msg--highlight' : ''}${pressed ? ' chat-msg--pressed' : ''}${fresh ? ' chat-msg--fresh' : ''}${waveDelayMs !== null ? ' chat-wave-item' : ''}`}
+      style={waveDelayMs !== null ? ({ '--chat-wave-delay': `${waveDelayMs}ms` } as CSSProperties) : undefined}
       data-message-id={msg.id}
       {...handlers}
     >
@@ -645,8 +733,7 @@ function ChatMessageItemInner({
         ariaLabel={`${msg.author.username} 的操作菜单`}
       />
       <div className="chat-msg__body">
-        {/* 表头行只在这一处与 ownBlocks 里的那一处之间二选一（grouped 决定去哪边） */}
-        {!grouped && metaRow}
+        {authorRow}
 
         {/* 回复摘要统一在正文上方；独立于 ownBlocks。 */}
         {replyBlock}

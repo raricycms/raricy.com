@@ -11,14 +11,16 @@ const PER_PAGE = 20;
 
 export default function NewChatModal({
   currentUserId,
+  initialQuery = '',
   onClose,
   onCreated,
 }: {
   currentUserId: string;
+  initialQuery?: string;
   onClose: () => void;
   onCreated: (ch: ChatChannelDTO) => void;
 }) {
-  const [query, setQuery] = useState('');
+  const [query, setQuery] = useState(initialQuery);
   const [users, setUsers] = useState<ChatUserLite[]>([]);
   const [loading, setLoading] = useState(true);
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -135,7 +137,7 @@ export default function NewChatModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="chat-new-list">
+            <div className="chat-new-list" data-smooth-scroll>
               {loading ? (
                 <RaricyLoader size={36} variant="compact" delayMs={0} label="加载用户…" />
               ) : users.length === 0 ? (

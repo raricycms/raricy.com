@@ -30,14 +30,27 @@
 // （listRef / onScroll）也留在调用方，本组件只渲染它**里面**的内容。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { Fragment, memo } from 'react';
+import { Fragment, memo, type CSSProperties } from 'react';
+import ButtonSpinner from '@/app/components/ButtonSpinner';
+import RaricyLoader from '@/app/components/RaricyLoader';
 import type { ChatMessageDTO } from '@/lib/chat-shared';
-import ChatMessageItem, { dayKey, fmtDay } from './ChatMessageItem';
+import ChatMessageItem, { dayKey, fmtTimeSep } from './ChatMessageItem';
 import type { MessageMenuAnchor } from './ChatMessageMenu';
+
+/** 首次进入 / 切频道时，从最底部向上错峰涌现的条数上限（覆盖大屏整屏连续短气泡）。 */
+const WAVE_LIMIT = 24;
+
+/** 分段柔和错峰：近底前 10 条 36ms/阶，再往上 18ms/阶并于 480ms 封顶，整屏齐整不拖沓。 */
+function waveDelayMs(fromBottom: number): number {
+  if (fromBottom < 10) return fromBottom * 36;
+  return Math.min(480, 324 + (fromBottom - 9) * 18);
+}
 
 export interface ChatMessageListProps {
   /** 要渲染的那一段（头部已折叠）。**必须是 useMemo 的稳定引用**。 */
   messages: ChatMessageDTO[];
+  /** 与 messages **等长**的中轴时间胶囊标记（markTimeSeparators 的产物），同样要稳定引用。 */
+  timeSepFlags: boolean[];
   /** 与 messages **等长**的连续消息标记（markGroupedMessages 的产物），同样要稳定引用。 */
   groupedFlags: boolean[];
   /** 头部折叠了多少条（> 0 时把「加载更早」换成「展开更早」）。 */
@@ -49,6 +62,12 @@ export interface ChatMessageListProps {
   newCount: number;
   /** 被跳转命中高亮的那条（见 ChatApp 的 jumpToMessage）。 */
   highlightId: number | null;
+  /** id 大于该游标的新消息播一次轻柔落位入场（无需定时器摘除，零二次重渲染）。 */
+  freshAfterId?: number;
+  /** 当前频道首页是否仍在加载（慢网时延迟显示 RaricyLoader，不误显空态文案）。 */
+  loadingChannel?: boolean;
+  /** 是否处于从下往上波浪错峰入场阶段（首屏/切频道/回最新）。 */
+  waveActive?: boolean;
   /** 我发的最后一条 —— 只有它画送达状态。 */
   lastMineId: number | null;
   /** 私聊：对方读到哪了。 */
@@ -93,6 +112,7 @@ export interface ChatMessageListProps {
 
 function ChatMessageListInner({
   messages,
+  timeSepFlags,
   groupedFlags,
   folded,
   hasMore,
@@ -100,6 +120,9 @@ function ChatMessageListInner({
   unreadAnchor,
   newCount,
   highlightId,
+  freshAfterId = Number.POSITIVE_INFINITY,
+  loadingChannel = false,
+  waveActive = false,
   lastMineId,
   peerLastRead,
   currentUserId,
@@ -118,49 +141,101 @@ function ChatMessageListInner({
   onBeforeContentChange,
   onContentChange,
 }: ChatMessageListProps) {
+  const topButtonWaveDelay =
+    waveActive && messages.length > 0 && messages.length <= WAVE_LIMIT
+      ? waveDelayMs(messages.length)
+      : null;
+
   return (
     <>
       {/* DOM 上限：超过 CAP 条时从顶部折叠（消息仍在内存里），
           顶部按钮点一下往下放一页 —— 避免长会话把上万个节点堆在 DOM 里 */}
       {folded > 0 ? (
-        <button type="button" className="chat-list__older numeric" onClick={onRevealOlder}>
+        <button
+          type="button"
+          className={`chat-list__older numeric${topButtonWaveDelay !== null ? ' chat-wave-item' : ''}`}
+          style={
+            topButtonWaveDelay !== null
+              ? ({ '--chat-wave-delay': `${topButtonWaveDelay}ms` } as CSSProperties)
+              : undefined
+          }
+          onClick={onRevealOlder}
+        >
           已折叠 {folded} 条，展开更早
         </button>
       ) : (
         hasMore &&
         messages.length > 0 && (
-          <button type="button" className="chat-list__older" onClick={onLoadOlder} disabled={loadingOlder}>
-            {loadingOlder ? '加载中…' : '加载更早的消息'}
+          <button
+            type="button"
+            className={`chat-list__older${topButtonWaveDelay !== null ? ' chat-wave-item' : ''}`}
+            style={
+              topButtonWaveDelay !== null
+                ? ({ '--chat-wave-delay': `${topButtonWaveDelay}ms` } as CSSProperties)
+                : undefined
+            }
+            onClick={onLoadOlder}
+            disabled={loadingOlder}
+            aria-busy={loadingOlder || undefined}
+          >
+            {loadingOlder ? (
+              <>
+                <ButtonSpinner /> 加载中…
+              </>
+            ) : (
+              '加载更早的消息'
+            )}
           </button>
         )
       )}
       {messages.length === 0 && !hasGenerations && (
-        <div className="chat-list__empty">{emptyText}</div>
+        loadingChannel ? (
+          <RaricyLoader size={36} variant="compact" delayMs={180} />
+        ) : (
+          <div className="chat-list__empty fade-enter">{emptyText}</div>
+        )
       )}
       {messages.map((m, i, arr) => {
         const prev = i > 0 ? arr[i - 1] : null;
-        const showDate = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
-        // 同人连续消息：省略时间 / 用户名 / 头像，只在「这一串的第一条」上画。
-        // 判据（5 分钟窗口锚在串首、拍一拍与跨日打断）见 markGroupedMessages。
+        const isFirstOfDay = !prev || dayKey(prev.created_at) !== dayKey(m.created_at);
+        const showTimeSep = !!timeSepFlags[i];
+        const timeSepText = showTimeSep ? fmtTimeSep(m.created_at, isFirstOfDay) : '';
+        // 同人连续消息：仅在无中轴胶囊隔断（时间/拍一拍/新消息）且同人时合并头像。
         const grouped = groupedFlags[i];
         // 「以下是新消息」分隔线：进频道时的已读位置之后的第一条
         const showNewSep =
           newCount > 0 && unreadAnchor > 0 && m.id > unreadAnchor && (!prev || prev.id <= unreadAnchor);
+        // 从下往上错峰延迟：最底一条 = 0ms（最先落位），覆盖整屏最多 WAVE_LIMIT 条。
+        const fromBottom = arr.length - 1 - i;
+        const waveDelay = waveActive && fromBottom < WAVE_LIMIT ? waveDelayMs(fromBottom) : null;
         return (
           <Fragment key={m.id}>
-            {showDate && (
-              <div className="chat-date-sep">
-                <span className="numeric">{fmtDay(m.created_at)}</span>
+            {timeSepText && (
+              <div
+                className={`chat-date-sep${waveDelay !== null ? ' chat-wave-item' : ''}`}
+                style={waveDelay !== null ? ({ '--chat-wave-delay': `${waveDelay}ms` } as CSSProperties) : undefined}
+              >
+                <span className="numeric">{timeSepText}</span>
               </div>
             )}
-            {showNewSep && <div className="chat-list__new-sep">以下是新消息</div>}
+            {showNewSep && (
+              <div
+                className={`chat-list__new-sep${waveDelay !== null ? ' chat-wave-item' : ''}`}
+                style={waveDelay !== null ? ({ '--chat-wave-delay': `${waveDelay}ms` } as CSSProperties) : undefined}
+              >
+                以下是新消息
+              </div>
+            )}
             <ChatMessageItem
               msg={m}
               isMine={m.author.id === currentUserId}
+              isDirect={isDirect}
               canDelete={m.author.id === currentUserId || isAdmin}
               currentUserId={currentUserId}
               currentUsername={currentUsername}
               highlighted={highlightId === m.id}
+              fresh={m.id > freshAfterId}
+              waveDelayMs={waveDelay}
               grouped={grouped}
               receipt={m.id === lastMineId && isDirect ? (peerLastRead >= m.id ? 'read' : 'unread') : null}
               canSave={isDirect && !m.is_deleted && !m.pat}

@@ -143,6 +143,8 @@ export interface ChatChannelDTO {
   peer_last_read_message_id?: number | null;
   /** 该会话已静音（只影响通知，未读徽标照常） */
   muted?: boolean;
+  /** 该私聊会话已置顶（排在大区之下、普通私聊之上） */
+  pinned?: boolean;
   last_message: {
     id: number | null;
     content: string;

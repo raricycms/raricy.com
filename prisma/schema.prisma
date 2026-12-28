@@ -1143,6 +1143,8 @@ model ChatMember {
   lastReadMessageId Int       @default(0) @map("last_read_message_id")
   // 静音：非空即该会话不产生通知（未读徽标照常显示）
   mutedAt           DateTime? @map("muted_at")
+  // 置顶：非空即私聊会话置顶（大区恒置顶，仅私聊写入）
+  pinnedAt          DateTime? @map("pinned_at")
   // 会话隐藏：隐藏时记下「当时的频道最大消息 id」；之后有新消息（id 更大）就重新出现
   hiddenAfterMessageId Int?   @map("hidden_after_message_id")
   createdAt         DateTime? @map("created_at")

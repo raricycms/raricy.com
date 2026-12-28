@@ -440,8 +440,8 @@ test.describe('消息操作菜单（右键 / 长按）', () => {
     page.once('dialog', (d) => void d.accept());
     await menu.getByRole('menuitem', { name: '删除', exact: true }).click();
 
-    // 服务端软删 → 行变成删除占位（消息行本身还在，附件已被抹掉）
-    await expect(row.locator('.chat-msg__deleted')).toHaveText('[该消息已删除]');
+    // 服务端软删 → 行变成无括号删除小胶囊（消息行本身还在，附件已被抹掉）
+    await expect(row.locator('.chat-msg__deleted')).toHaveText('该消息已删除');
   });
 });
 

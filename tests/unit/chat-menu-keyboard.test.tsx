@@ -16,6 +16,7 @@ import { act } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import AvatarMenu from '@/app/chat/AvatarMenu';
 import ChatChannelMenu from '@/app/chat/ChatChannelMenu';
+import { FEEDBACK_MS } from '@/lib/motion';
 import type { ChatChannelDTO } from '@/lib/chat-shared';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -27,6 +28,7 @@ afterEach(async () => {
     for (const root of roots.splice(0)) root.unmount();
   });
   document.body.innerHTML = '';
+  vi.useRealTimers();
 });
 
 async function mount(el: Parameters<Root['render']>[0]): Promise<void> {
@@ -88,7 +90,10 @@ describe('讨论菜单的键盘/焦点语义（R3-265）', () => {
     press('Home');
     expect(document.activeElement).toBe(menuItems[0]);
 
+    vi.useFakeTimers();
     press('Escape');
+    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
+    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
     expect(onClose).toHaveBeenCalledTimes(1);
 
     // 卸载（菜单收起）后焦点回到触发按钮
@@ -149,8 +154,11 @@ describe('讨论菜单的键盘/焦点语义（R3-265）', () => {
     press('ArrowUp');
     expect(document.activeElement, 'ArrowUp 从第一项回到最后一项（循环）').toBe(menuItems[2]);
 
+    vi.useFakeTimers();
     press('Tab');
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
     expect(document.activeElement, 'Tab 收起前先把焦点还给触发控件').toBe(trigger);
+    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 });

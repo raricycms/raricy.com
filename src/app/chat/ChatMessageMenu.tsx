@@ -18,8 +18,10 @@
 // 使用者时改了名 —— 它本来就不是头像专属的）。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
+import { useExitTransition } from '@/app/components/useExitTransition';
+import { FEEDBACK_MS } from '@/lib/motion';
 import type { ChatMessageDTO } from '@/lib/chat-shared';
 import { useChatMenuBehavior } from './useChatMenu';
 
@@ -78,7 +80,8 @@ export default function ChatMessageMenu({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; ox: number; oy: number } | null>(null);
+  const { leaving, requestClose } = useExitTransition(onClose, FEEDBACK_MS);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -98,31 +101,43 @@ export default function ChatMessageMenu({
     if (top + h > vh - VIEWPORT_PAD) {
       top = Math.max(VIEWPORT_PAD, anchor.y - MENU_GAP - h);
     }
-    setPos({ top, left });
+    // 精确计算鼠标指针相对菜单盒子的原点坐标，从指针所在角展开/收回
+    const ox = Math.min(Math.max(0, anchor.x - left), w);
+    const oy = Math.min(Math.max(0, anchor.y - top), h);
+    setPos({ top, left, ox, oy });
   }, [anchor]);
 
   useChatMenuBehavior({
     menuRef: ref,
     trigger: anchor.trigger ?? null,
     fromKeyboard: anchor.fromKeyboard !== false,
-    ready: !!pos,
-    onClose,
+    ready: !!pos && !leaving,
+    onClose: requestClose,
   });
 
-  // 菜单项一律「先收起、再执行」：删除会弹 confirm / prompt，菜单留着会挡在后面。
+  // 菜单项一律「先启动对称退场（立即 pointer-events: none）、再执行」：不挡 confirm / 输入聚焦。
   const run = (fn: (m: ChatMessageDTO) => void) => () => {
-    onClose();
+    if (leaving) return;
+    requestClose();
     fn(msg);
   };
 
   return createPortal(
     <div
       ref={ref}
-      className="chat-menu"
+      className={`chat-menu${pos ? ' is-ready' : ''}${leaving ? ' is-leaving' : ''}`}
       role="menu"
       aria-label="消息操作"
       // 首帧还不知道自身尺寸 → 先藏起来，量完再显
-      style={{ top: pos?.top, left: pos?.left, visibility: pos ? 'visible' : 'hidden' }}
+      style={
+        {
+          top: pos?.top,
+          left: pos?.left,
+          visibility: pos ? 'visible' : 'hidden',
+          '--menu-ox': pos ? `${pos.ox}px` : '0px',
+          '--menu-oy': pos ? `${pos.oy}px` : '0px',
+        } as CSSProperties
+      }
     >
       {canReply && (
         <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onReply)}>
@@ -162,7 +177,7 @@ export default function ChatMessageMenu({
         type="button"
         role="menuitem"
         className="chat-menu__item chat-menu__item--cancel"
-        onClick={onClose}
+        onClick={requestClose}
       >
         取消
       </button>

@@ -102,7 +102,7 @@ export default function QuoteBlogModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="chat-blog-list">
+            <div className="chat-blog-list" data-smooth-scroll>
               {loading ? (
                 <RaricyLoader size={36} variant="compact" delayMs={0} label="加载文章列表…" />
               ) : error ? (

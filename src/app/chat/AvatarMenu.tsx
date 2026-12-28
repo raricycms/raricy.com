@@ -11,9 +11,11 @@
 // 因此不会出现「先闪在错误位置再跳过去」。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useLayoutEffect, useRef, useState } from 'react';
+import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { useExitTransition } from '@/app/components/useExitTransition';
+import { FEEDBACK_MS } from '@/lib/motion';
 import { useChatMenuBehavior } from './useChatMenu';
 
 /** 锚点：头像按钮的视口矩形 + 对齐方向。 */
@@ -45,7 +47,8 @@ export default function AvatarMenu({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number } | null>(null);
+  const [pos, setPos] = useState<{ top: number; left: number; ox: number; oy: number } | null>(null);
+  const { leaving, requestClose } = useExitTransition(onClose, FEEDBACK_MS);
 
   useLayoutEffect(() => {
     const el = ref.current;
@@ -58,45 +61,65 @@ export default function AvatarMenu({
 
     // 垂直：优先贴在头像下方；下方放不下（或会顶出视口）则翻到上方
     let top = rect.bottom + MENU_GAP;
+    let up = false;
     if (top + h > vh - VIEWPORT_PAD) {
       top = Math.max(VIEWPORT_PAD, rect.top - MENU_GAP - h);
+      up = true;
     }
     // 水平：对方消息左对齐、我方消息右对齐，最后夹进视口
     let left = alignRight ? rect.right - w : rect.left;
     left = Math.min(Math.max(VIEWPORT_PAD, left), Math.max(VIEWPORT_PAD, vw - w - VIEWPORT_PAD));
+    const anchorX = alignRight ? rect.right : rect.left;
+    const anchorY = up ? rect.top : rect.bottom;
+    const ox = Math.min(Math.max(0, anchorX - left), w);
+    const oy = Math.min(Math.max(0, anchorY - top), h);
 
-    setPos({ top, left });
+    setPos({ top, left, ox, oy });
   }, [anchor]);
 
   useChatMenuBehavior({
     menuRef: ref,
     trigger: anchor.trigger ?? null,
     fromKeyboard: anchor.fromKeyboard === true,
-    ready: !!pos,
-    onClose,
+    ready: !!pos && !leaving,
+    onClose: requestClose,
   });
+
+  const run = (fn: () => void) => () => {
+    if (leaving) return;
+    requestClose();
+    fn();
+  };
 
   return createPortal(
     <div
       ref={ref}
-      className="chat-menu"
+      className={`chat-menu${pos ? ' is-ready' : ''}${leaving ? ' is-leaving' : ''}`}
       role="menu"
       aria-label={`${target.username} 的操作`}
       // 首帧还不知道自身尺寸 → 先藏起来，量完再显
-      style={{ top: pos?.top, left: pos?.left, visibility: pos ? 'visible' : 'hidden' }}
+      style={
+        {
+          top: pos?.top,
+          left: pos?.left,
+          visibility: pos ? 'visible' : 'hidden',
+          '--menu-ox': pos ? `${pos.ox}px` : '0px',
+          '--menu-oy': pos ? `${pos.oy}px` : '0px',
+        } as CSSProperties
+      }
     >
-      <button type="button" role="menuitem" className="chat-menu__item" onClick={onPat}>
+      <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onPat)}>
         拍一拍
       </button>
       <Link
         className="chat-menu__item"
         role="menuitem"
         href={`/u/${target.id}`}
-        onClick={onClose}
+        onClick={requestClose}
       >
         访问个人主页
       </Link>
-      <button type="button" role="menuitem" className="chat-menu__item" onClick={onMention}>
+      <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onMention)}>
         @ta
       </button>
       <div className="chat-menu__sep" role="separator" />
@@ -104,7 +127,7 @@ export default function AvatarMenu({
         type="button"
         role="menuitem"
         className="chat-menu__item chat-menu__item--cancel"
-        onClick={onClose}
+        onClick={requestClose}
       >
         取消
       </button>

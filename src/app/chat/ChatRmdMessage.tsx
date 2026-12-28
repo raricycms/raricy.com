@@ -51,8 +51,8 @@ import ChatRmdDocument from './ChatRmdDocument';
 import { ChatRmdHostView, type ChatRmdHostEnvironment } from './ChatRmdHostView';
 import { useChatRmd } from './ChatRmdProvider';
 
-/** 离屏预取带：进入这个范围外先不编译（设计 §3.2）。 */
-const CHAT_RMD_PREFETCH_PX = 800;
+/** 离屏预取带：覆盖上下约两屏半历史，让消息在滚入视口前就在后台低优先级编完。 */
+const CHAT_RMD_PREFETCH_PX = 2000;
 
 const EMPTY_SLOTS: ReadonlySet<string> = new Set<string>();
 const EMPTY_HOST_DATA: LocalHostData = Object.freeze({});
@@ -196,12 +196,27 @@ export default function ChatRmdMessage({
       return;
     }
 
-    const viewportHeight = window.innerHeight || document.documentElement.clientHeight || 0;
+    // 必须把局部滚动容器（.chat-list）作为 IntersectionObserver 的 root：
+    // 传 root: null 时，浏览器会先按 overflow-y: auto 的 .chat-list 做 0px 硬裁切，
+    // rootMargin 只扩视口、不扩内层容器，导致预取带彻底失效（滚进可视区才开始编译并跳变）。
+    const scrollRoot = root.closest<HTMLElement>('.chat-list');
+    const getBounds = (): { top: number; bottom: number } => {
+      if (scrollRoot) {
+        const box = scrollRoot.getBoundingClientRect();
+        return { top: box.top, bottom: box.bottom };
+      }
+      return {
+        top: 0,
+        bottom: window.innerHeight || document.documentElement.clientHeight || 0,
+      };
+    };
     const measure = (rect: Pick<DOMRectReadOnly, 'top' | 'bottom'>): void => {
-      const inViewport = rect.bottom >= 0 && rect.top <= viewportHeight;
+      const bounds = getBounds();
+      const inViewport = rect.bottom >= bounds.top && rect.top <= bounds.bottom;
       compilePriorityRef.current = inViewport ? 'visible' : 'nearby';
       const near =
-        rect.bottom >= -CHAT_RMD_PREFETCH_PX && rect.top <= viewportHeight + CHAT_RMD_PREFETCH_PX;
+        rect.bottom >= bounds.top - CHAT_RMD_PREFETCH_PX &&
+        rect.top <= bounds.bottom + CHAT_RMD_PREFETCH_PX;
       setCompileRange(near ? 'near' : 'far');
     };
 
@@ -217,7 +232,7 @@ export default function ChatRmdMessage({
         }
         measure(entry.boundingClientRect);
       },
-      { root: null, rootMargin: `${CHAT_RMD_PREFETCH_PX}px 0px` }
+      { root: scrollRoot, rootMargin: `${CHAT_RMD_PREFETCH_PX}px 0px` }
     );
     observer.observe(root);
     return () => observer.disconnect();
@@ -230,6 +245,7 @@ export default function ChatRmdMessage({
     const revision = revisionRef.current + 1;
     revisionRef.current = revision;
     let active = true;
+    let syncDeliver = true;
     let unsubscribe: (() => void) | null = null;
 
     const receive = (snapshot: ChatCompiledSnapshot): void => {
@@ -257,9 +273,9 @@ export default function ChatRmdMessage({
           return { revision, phase: snapshot.phase, document: snapshot.document };
         });
       };
-      // final 文档是整条消息最大的一次提交（后续还跟着引用适配）；放进 transition，
-      // 快速滚动时不与滚动 / 流式更新争抢同步渲染。streaming 仍需紧急更新。
-      if (snapshot.phase === 'final') {
+      // 命中 LRU 缓存时的同步回调直接提交，避免切频道 / 滚动时先闪一帧裸源码；
+      // 异步 Worker 返回的 final 文档仍走 transition 让出滚动与流式帧。
+      if (snapshot.phase === 'final' && !syncDeliver) {
         startTransition(commit);
       } else {
         commit();
@@ -275,6 +291,7 @@ export default function ChatRmdMessage({
       // Worker 不可用时保持源码显示；下一次 effect 会再试。
       unsubscribe = null;
     }
+    syncDeliver = false;
 
     return () => {
       active = false;

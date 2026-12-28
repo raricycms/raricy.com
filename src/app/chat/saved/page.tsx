@@ -93,13 +93,13 @@ export default async function SavedMessagesPage({
 
   return (
     <div className="container saved-page">
-      <div className="saved-page__head">
+      <div className="saved-page__head fade-enter">
         <h1 className="saved-page__title">保存的消息</h1>
         <span className="saved-page__count numeric">
           {page.total} 条
         </span>
       </div>
-      <p className="saved-page__hint">
+      <p className="saved-page__hint fade-enter">
         私密
       </p>
 
@@ -110,7 +110,7 @@ export default async function SavedMessagesPage({
           description="在私聊消息上右键（手机长按）→「保存」，就会出现在这里。"
         />
       ) : (
-        <ul className="saved-msg-list">
+        <ul className="saved-msg-list stagger-enter">
           {page.items.map((item) => (
             <Item key={item.savedId} item={item} />
           ))}

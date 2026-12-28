@@ -26,8 +26,8 @@
 
 import 'reactive-md/styles/minimal.css';
 
-import { useMemo } from 'react';
-import type { LocalDocument } from 'reactive-md';
+import { useCallback, useMemo } from 'react';
+import type { LocalDocument, LocalNode } from 'reactive-md';
 import {
   LocalStaticDocumentView,
   type LocalHostData,
@@ -35,6 +35,96 @@ import {
 } from 'reactive-md/react/static';
 import { createReactHost, type LocalUrlPolicy } from 'reactive-md/react/minimal';
 import { CHAT_REF_HOST_TAG, CHAT_REF_SLOT_ATTR, isChatHostData } from '@/lib/chat-rmd/reference-types';
+
+/** 视图层纯装饰用的 @提及宿主标签（仅由本文件内纯文本正则产生，绝不读外部 HTML attrs）。 */
+const CHAT_MENTION_HOST_TAG = 'chat-mention';
+const MENTION_SCAN_CONTAINERS = new Set([
+  'paragraph',
+  'heading',
+  'strong',
+  'emphasis',
+  'delete',
+  'underline',
+  'list',
+  'listItem',
+  'blockquote',
+  'table',
+  'tableBody',
+  'tableRow',
+  'tableCell',
+]);
+const INLINE_MENTION_RE = /(^|\s)(@[\p{L}\p{N}_-]{1,20})(?=\s|$)/gu;
+
+function decorateMentionNodes(
+  nodes: LocalDocument['nodes'],
+  mentionMap: Record<string, string>,
+  nextId: () => number
+): LocalDocument['nodes'] {
+  let changed = false;
+  const out: LocalNode[] = [];
+
+  for (const node of nodes) {
+    if (node.type === 'text' && typeof node.value === 'string' && node.value.includes('@')) {
+      const text = node.value;
+      INLINE_MENTION_RE.lastIndex = 0;
+      let match: RegExpExecArray | null;
+      let cursor = 0;
+      const parts: LocalNode[] = [];
+
+      while ((match = INLINE_MENTION_RE.exec(text)) !== null) {
+        const lead = match[1];
+        const mention = match[2];
+        const mentionStart = match.index + lead.length;
+        if (mentionStart > cursor) {
+          parts.push({
+            type: 'text',
+            id: `${node.id}:mt:${nextId()}`,
+            range: node.range,
+            value: text.slice(cursor, mentionStart),
+          });
+        }
+        const slot = `m-${nextId()}`;
+        mentionMap[slot] = mention;
+        parts.push({
+          type: 'hostComponent',
+          id: `${node.id}:mh:${slot}`,
+          range: node.range,
+          name: CHAT_MENTION_HOST_TAG,
+          hostForm: 'inline',
+          attrs: { slot },
+        });
+        cursor = mentionStart + mention.length;
+      }
+
+      if (parts.length > 0) {
+        changed = true;
+        if (cursor < text.length) {
+          parts.push({
+            type: 'text',
+            id: `${node.id}:mt:${nextId()}`,
+            range: node.range,
+            value: text.slice(cursor),
+          });
+        }
+        out.push(...parts);
+        continue;
+      }
+    }
+
+    if (MENTION_SCAN_CONTAINERS.has(node.type) && node.children?.length) {
+      const nextChildren = decorateMentionNodes(node.children, mentionMap, nextId);
+      if (nextChildren !== node.children) {
+        changed = true;
+        out.push({ ...node, children: nextChildren });
+        continue;
+      }
+    }
+
+    out.push(node);
+  }
+
+  return changed ? out : nodes;
+}
 
 /** 聊天静态挂载的能力上限：三项全关（编译期策略之外的挂载侧第二道闸）。 */
 export const CHAT_RMD_CAPABILITY_GRANTS = Object.freeze({
@@ -169,9 +259,30 @@ export default function ChatRmdDocument({
   hostRenderer,
   urlPolicy,
 }: ChatRmdDocumentProps) {
-  const viewDocument = useMemo(
-    () => normalizeChatRmdDocument(document, hostData),
-    [document, hostData]
+  const { viewDocument, mentionMap } = useMemo(() => {
+    const normalized = normalizeChatRmdDocument(document, hostData);
+    const map: Record<string, string> = {};
+    let seq = 0;
+    const decorated = decorateMentionNodes(normalized.nodes, map, () => {
+      seq += 1;
+      return seq;
+    });
+    return {
+      viewDocument: decorated === normalized.nodes ? normalized : { ...normalized, nodes: decorated },
+      mentionMap: map,
+    };
+  }, [document, hostData]);
+
+  const combinedHostRenderer = useCallback<LocalHostRenderer>(
+    (node, data, ctx) => {
+      if (node.name === CHAT_MENTION_HOST_TAG) {
+        const slot = node.attrs?.slot;
+        const label = typeof slot === 'string' ? mentionMap[slot] : undefined;
+        return label ? <span className="chat-mention-pill">{label}</span> : null;
+      }
+      return hostRenderer ? hostRenderer(node, data, ctx) : null;
+    },
+    [hostRenderer, mentionMap]
   );
 
   return (
@@ -181,7 +292,7 @@ export default function ChatRmdDocument({
       capabilityGrants={CHAT_RMD_CAPABILITY_GRANTS}
       urlPolicy={urlPolicy}
       hostData={hostData}
-      hostRenderer={hostRenderer}
+      hostRenderer={combinedHostRenderer}
       locale="zh"
     />
   );

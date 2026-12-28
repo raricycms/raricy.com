@@ -43,6 +43,7 @@ export {
   listChannelsForUser,
   toChannelDto,
   setChannelMuted,
+  setChannelPinned,
   hideChannel,
   revealChannel,
   startDirectChannel,

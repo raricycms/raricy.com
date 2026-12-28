@@ -116,7 +116,7 @@
 
 - **固定顶栏与安全区**：`viewport-fit=cover` 配合 `--navbar-height: calc(62px + var(--safe-top))`，`body` 以 `padding-top: var(--navbar-height)` 与 `100dvh` 成对适配移动端动态地址栏。桌面端左品牌（图标 + `6px` 距 `Outfit` 英文 + `0.5em` 距中文）→ 竖线 → 胶囊导航 → 右侧双层同心反相圆主题钮、通知/签到与同壳用户菜单；`≤808px` 圆形 `50%` 汉堡钮变形为 `×`，菜单 `0fr → 1fr` 同壳展开，紧邻兄弟蒙版 `.site-navbar-scrim` 压暗页面但不暗顶栏。**首页首屏未进入「探索」界面时**顶栏切换为半透明毛玻璃融天态（无阴影），下滑进入「探索」界面后平滑恢复实体卡片底色与抬起光。
 - **页脚与移动抽屉**：页脚为卡片底色 + `--shadow-card-brand`，底部让出 `--safe-bottom`，`≥769px` 两栏基线对齐，移动端字号不低于 `0.75rem` 且社交图标补足 `44×44px` 隐形热区。全站移动端抽屉与蒙版统一 `720ms` 滑入滑出与安全区留白；明确不增设悬浮回顶按钮。
-- **自绘与共享滚动条（`layout/_scrollbar.scss` & `Scrollbars.tsx`）**：精确指针桌面端隐藏原生滚动条并自绘半透明胶囊滑块（页面 `10px → hover 20px`，局部 `6px → hover 12px`；自动跳过 `[inert]` 子树与 `scrollbar-width: none` 容器并避开首屏水合）；另有共享滚动条 mixin `custom-scrollbar` 供轻量局部容器使用；非精确指针设备保留原生。
+- **自绘与共享滚动条（`layout/_scrollbar.scss`、`Scrollbars.tsx` & `SmoothWheelScroll.tsx`）**：精确指针桌面端隐藏原生滚动条并自绘半透明胶囊滑块（页面 `10px → hover 20px`，局部 `6px → hover 12px`；自动跳过 `[inert]` 子树与 `scrollbar-width: none` 容器，每次同步先归零旧滑块高度防内容缩容死锁）；整页与标注 `[data-smooth-scroll]` 的局部滚动容器共享帧率无关指数阻尼滚轮平滑（触控板、嵌套代码块与减动效自动放行）；另有共享滚动条 mixin `custom-scrollbar` 供轻量局部容器使用；非精确指针设备保留原生。
 - **窄屏触屏吸附（`base/_scroll-snap.scss` & `HomeStage.tsx`）**：对外列表（`/explore`）在窄屏粗指针且允许动效时启用 `scroll-snap-type: y mandatory` + `scroll-snap-stop: always`；首页在常规竖屏窄屏下由 `HomeStage` 接管触屏分段切换。
 
 ## 5. 标准控件样式
@@ -150,7 +150,7 @@
   - **文件选择条（`.filepick`）与拖放区（`MediaDropZone`）**：`.filepick` 走 L2 底色 + 44px 清空热区；`MediaDropZone` 补齐键盘可达（`role="button" tabIndex={0}` + `Enter/Space` + `:focus-visible`）与拖入淡蓝高亮。
   - **原生态折叠（`:where(details)`）与滑杆（`input[type="range"]`）**：统一隐藏原生黑三角，改用左侧旋转箭头（`90deg / 240ms`）与胶囊悬停；滑杆走无边框 L2 轨道 + 品牌蓝圆拇指与 `--shadow-glow-brand`。
 - **多字段表单校验定位**：延续零边框、零错误 div 的纯 Toast 口径，由 `focusInvalidField` / `validateFormWithToast` 在校验失败时自动滚动聚焦首错字段并闪烁警示红光晕。
-- **富文本输入面板（`RichComposer` / `.md-editor`）**：讨论区默认保持 `20px` L2 面板 + 顶部幽灵工具条；评论区使用 `variant="comment"` 渲染为 `30px` L1 主写作卡（就地回复走 `20px` L2 / `6%` 半透），底栏采用左右对称双 `44px` 同心大胶囊（左 5 工具圆钮 / 右样式 2 `5px` 匿名复选框 + `primary-solid` 主按钮），待发引用博客与发出态共用同款 `20px` 嵌入式卡片。
+- **富文本输入面板（`RichComposer` / `.md-editor`）**：提供三种场景形态——默认 `20px` L2 面板 + 顶部幽灵工具条；评论区 `variant="comment"` 为 `30px` L1 主写作卡（就地回复 `20px` L2）+ 左右对称双 `44px` 同心底栏胶囊；讨论区 `variant="chat"` 为 `56px` 单行 L1 大胶囊输入坞（半高 `28px` ↔ 多行/附件 `20px` 顺滑过渡、`+` 旋 45° 工具浮层 + 表情直达 + 三阶梯度发送钮，发送中定宽细环）。待发引用博客与发出态共用同款 `20px` 嵌入式卡片。
 
 ### 5.3 卡片、表格、统计胶囊与标签
 
@@ -216,7 +216,7 @@
 > `src/app/page.tsx` · `HomeStage.tsx` · `HeroLandscape.tsx` · `styles-scss/pages/_home.scss`
 
 以**双幕镜头推进**将品牌叙事与入口导航融于一幅全屏矢量山景：
-- **舞台与山景**：`100svh + 65vh` 滚动行程驱动吸顶全屏舞台（窄屏 `100lvh` 防地址栏跳动）。6 层原创 SVG 山景基于站点令牌 `color-mix()` 混色并随指针/倾角/滚动分层视差；推进至第二幕时围绕主峰消逝点 `(1330, 350)` 按对数比例 `(1 + depth × 1.7)^push` 分层拉近并锁定主峰居中；切换主题时日月绕山脊下圆心逆时针续转 `180°`。
+- **舞台与山景**：`100svh + 65vh` 滚动行程驱动吸顶全屏舞台（窄屏 `100lvh` 防地址栏跳动）。6 层原创 SVG 山景基于站点令牌 `color-mix()` 混色并随指针/滚动分层视差；推进至第二幕时围绕主峰消逝点 `(1330, 350)` 按对数比例 `(1 + depth × 1.7)^push` 分层拉近并锁定主峰居中；切换主题时日月绕山脊下圆心逆时针续转 `180°`。
 - **第一幕 → 第二幕与底栏叠入**：未进入第二幕前顶栏保持半透明毛玻璃融天态（无投影），下滑进入「探索」界面或点击探索后切回实体卡片底色与抬起光。左栏 `510px` 展示品牌眉标、超大标题、标语、简介与同 Toast 配方毛玻璃主按钮「开始探索」；进入第二幕后山景覆盖柔雾蒙层，四张分类色功能卡（桌面 `36px` 四列并排、移动端 `30px` 横向条形卡，全系实心面性图标）错峰升起；继续下滑时页脚从底端叠入。
 
 ### 7.2 博客主页（`/blog`）
@@ -244,9 +244,19 @@
 - **840px 博客对齐骨架**：左对齐简洁 `PageHeader`；无背景吸顶壳 `.notifications-toolbar-wrap` 隔离顶部页面底色渐隐蒙版，内嵌 L1 白底大胶囊筛选工具条（`.segmented` + 静默批量操作），常态 0 投影。
 - **独立卡流与 0 阴影 3 层纸面叠层**：`30px / 20px` 独立卡流，未读卡走 1:1 深浅同构的 `--color-background-card-unread` + 发光蓝点，已读卡走标准 L1；2×2 空间分区中「标为已读」动作原地淡隐保 `0px` 位移零误触；支持已读自动叠层与手动堆叠某天，三层叠纸严守常态 0 阴影（纯靠 L1 → L2 → 微深纸色分层，仅悬停顶卡亮 `--shadow-card-brand`），持久 DOM 驱动双向可打断 `720ms` 错峰扇形展开/收回与 `0fr` 整天折叠，遵循 `6 < 8 < 12 < 24 < 40px` 格式塔接近律阶梯。
 
-### 7.5 正文三套排版统一
+### 7.5 讨论区（`/chat` & `/chat/saved`）
 
-`_blog.scss`、`_doc-prose.scss` 与 `_markdown-body.scss` 遵循一致阅读细节：主容器 `30px / 20px`；代码块统一 `20px` 圆角（`$radius-field`）+ L2 底色 + 右上角透明无补丁 `28px` `ProseCodeCopy` 复制圆钮（同心契合 `14+6=20px`，就地 `Copy → ✓`）；行内 `<code>` 为 `$radius-max (999px)` 胶囊 + `6%` `--color-surface-tint` + `2px 10px` 充裕内距（不含星色）；评论内联图片无框 `10px`；标题 `h1–h6` 设 `scroll-margin-top: 96px` 避让固定顶栏；全站正文与元信息链接统一采用无下划线轻胶囊（`@mixin inline-link`：常态品牌蓝、悬停品牌淡蓝胶囊、按下实蓝白字，整数 `2px 10px` 内距防纵向错位，彻底取消下划线与上游模拟底线）。
+> `src/app/chat/ChatApp.tsx` · `ChatSidebar.tsx` · `ChatMessageList.tsx` · `ChatMessageItem.tsx` · `RichComposer.tsx` · `styles-scss/pages/_chat.scss`
+
+实时双栏工作台的基准样本：
+- **双栏几何对齐**：居中 `1140px` 与顶栏 `0px` 齐平；左侧 `288px`（折叠 `72px`）L1 `30px` 会话岛与右侧主区顶栏、底部 `variant="chat"` 输入坞统一 `56px` 等高（`0.0px` 齐平），顶底采用 `z-index: -1` 渐隐蒙版零投影硬切边；手机 `≤992px` 侧栏退为带 `$scrim-modal` 的抽屉。
+- **左侧会话岛**：顶部 L2 搜索胶囊（`Ctrl/Cmd+K`）+ 品牌淡蓝 `+` 发起私聊圆钮；次行标准 `.segmented`「全部 / 未读」+「全部标为已读」双勾圆钮；`20px` 同心会话条配轻毛玻璃未读数字角标、后置 `18px` 置顶琥珀/静音灰微胶囊、中文短时间（悬停原位交叉淡显为顶行 `⋯` 按钮，释放预览胶囊 100% 宽度）与 `22px` 整行预览胶囊（支持置顶私聊与 WAAPI `720ms` FLIP 滑移重排）。
+- **单轨中轴时间与简洁消息流**：撤除头像旁常驻时间戳，仅在首条、跨日或间隔 `> 5` 分钟时于中轴插一颗轻胶囊（`今天 HH:mm` / `HH:mm` / `昨天 HH:mm` / `M月D日 HH:mm`）；同人连续消息仅在换人或中间隔了任意中轴胶囊（时间 / 拍一拍 / 新消息）时重新发起头像；私聊双方与大区自己右侧消息均省略昵称，桌面悬停气泡时于 `.chat-msg__own-blocks` 外侧柔显 `HH:mm`（与私聊「已读 / 未读」同轨零位移）。
+- **两档动效与滚动物理**：全页严守 `720ms / 240ms` 两档标准曲线，频道切换走底向顶 24 条波浪入场、新消息发收采用闭式临界阻尼弹簧平滑滚底、三类弹出菜单按鼠标/触发角精准展开收回、`[data-smooth-scroll]` 接入局部滚轮阻尼。
+
+### 7.6 正文三套排版统一
+
+`_blog.scss`、`_doc-prose.scss` 与 `_markdown-body.scss` 遵循一致阅读细节：主容器 `30px / 20px`；代码块统一 `20px` 圆角（`$radius-field`）+ L2 底色 + 右上角透明无补丁 `28px` `ProseCodeCopy` 复制圆钮（同心契合 `14+6=20px`，就地 `Copy → ✓`）；行内 `<code>` 为 `$radius-max (999px)` 胶囊 + `6%` `--color-surface-tint` + `2px 10px` 充裕内距（不含星色）；行内用户名片（`a.rich-user-ref`）为 `999px` 胶囊内嵌 `1.12em` 8% 方头像（悬停切品牌淡蓝+蓝字）；评论内联图片无框 `10px`；标题 `h1–h6` 设 `scroll-margin-top: 96px` 避让固定顶栏；全站正文与元信息链接统一采用无下划线轻胶囊（`@mixin inline-link`：常态品牌蓝、悬停品牌淡蓝胶囊、按下实蓝白字，整数 `2px 10px` 内距防纵向错位，彻底取消下划线与上游模拟底线）。
 
 ## 8. 样式入口与复用约定
 
@@ -261,7 +271,7 @@
 | 按钮配方、字段表面、同壳展开、热区、滚动条、模态与容器 | `src/styles-scss/abstracts/_mixins.scss` |
 | 公共框架与标准控件样式 | `src/styles-scss/layout/` 与 `src/styles-scss/components/` |
 | 公共交互原语组件 | `Modal.tsx`、`ModalOverlay.tsx`、`ConfirmModal.tsx`、`ExpandSelect.tsx`、`RaricyLoader.tsx`、`RouteProgress.tsx`、`PageStage.tsx`、`SubShellPendingRegion.tsx`、`InlinePendingRegion.tsx`、`useOpticalCenter.ts`、`ButtonSpinner.tsx`、`EmptyState.tsx`、`CopyButton.tsx`、`PasswordInput.tsx`、`ProseCodeCopy.tsx`、`error.tsx` |
-| 核心页面样式 | `pages/_home.scss`、`pages/blog/`、`pages/_notifications.scss`、`pages/admin/`、`pages/_tool-*.scss` |
+| 核心页面样式 | `pages/_home.scss`、`pages/blog/`、`pages/_chat.scss`、`pages/_notifications.scss`、`pages/admin/`、`pages/_tool-*.scss` |
 
 ### 8.2 复用与样式边界
 

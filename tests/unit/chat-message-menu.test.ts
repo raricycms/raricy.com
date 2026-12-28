@@ -11,6 +11,7 @@ import { act, createElement } from 'react';
 import { createRoot, type Root } from 'react-dom/client';
 import ChatMessageItem from '@/app/chat/ChatMessageItem';
 import ChatMessageMenu from '@/app/chat/ChatMessageMenu';
+import { FEEDBACK_MS } from '@/lib/motion';
 import type { ChatMessageDTO } from '@/lib/chat-shared';
 
 (globalThis as unknown as { IS_REACT_ACT_ENVIRONMENT: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -310,7 +311,8 @@ describe('菜单项：按消息语境组合', () => {
     expect(items()).toEqual(['删除', '取消']);
   });
 
-  it('点菜单项先收起菜单再执行动作', async () => {
+  it('点菜单项先启动退场收起再执行动作，退场结束卸载', async () => {
+    vi.useFakeTimers();
     const { onClose, onToggleSave } = await mountMenu({ canSave: true });
     const save = [...document.querySelectorAll<HTMLElement>('.chat-menu [role="menuitem"]')].find(
       (n) => n.textContent === '保存'
@@ -318,16 +320,15 @@ describe('菜单项：按消息语境组合', () => {
     act(() => {
       save.click();
     });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
     expect(onToggleSave).toHaveBeenCalledTimes(1);
-    // 顺序是契约（先收菜单再执行，见 ChatMessageMenu 的 run）：只断次数时改成
-    // 「先执行后关」仍绿（R3-277#4）。
-    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(
-      onToggleSave.mock.invocationCallOrder[0]
-    );
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('点「复制」先收起菜单再交给复制回调', async () => {
+  it('点「复制」先启动退场收起再同步交给复制回调，退场结束卸载', async () => {
+    vi.useFakeTimers();
     const { onClose, onCopy } = await mountMenu();
     const copy = [...document.querySelectorAll<HTMLElement>('.chat-menu [role="menuitem"]')].find(
       (n) => n.textContent === '复制'
@@ -335,17 +336,22 @@ describe('菜单项：按消息语境组合', () => {
     act(() => {
       copy.click();
     });
-    expect(onClose).toHaveBeenCalledTimes(1);
+    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
     expect(onCopy).toHaveBeenCalledTimes(1);
-    expect(onClose.mock.invocationCallOrder[0]).toBeLessThan(onCopy.mock.invocationCallOrder[0]);
+    expect(onClose).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
+    expect(onClose).toHaveBeenCalledTimes(1);
   });
 
   it('取消只收菜单，不做动作', async () => {
+    vi.useFakeTimers();
     const { onClose, onDelete } = await mountMenu({ canSave: true });
     const cancel = [...document.querySelectorAll<HTMLElement>('.chat-menu [role="menuitem"]')].pop()!;
     act(() => {
       cancel.click();
     });
+    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
+    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
     expect(onClose).toHaveBeenCalledTimes(1);
     expect(onDelete).not.toHaveBeenCalled();
   });
@@ -373,10 +379,13 @@ describe('菜单项：按消息语境组合', () => {
   });
 
   it('Esc 关闭后焦点回到传入的触发控件', async () => {
+    vi.useFakeTimers();
     const trigger = document.createElement('button');
     document.body.appendChild(trigger);
     const { onClose } = await mountMenu({ anchor: { x: 40, y: 40, trigger } });
     fire(document.activeElement!, new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }));
+    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
+    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
     expect(onClose).toHaveBeenCalledTimes(1);
     act(() => roots.pop()!.unmount());
     expect(document.activeElement).toBe(trigger);

@@ -1,24 +1,19 @@
 // @vitest-environment jsdom
 // ─────────────────────────────────────────────────────────────────────────────
-// chat-grouping.test.ts —— 讨论区「同人连续发言合并表头」的判据
+// chat-grouping.test.ts —— 讨论区「中轴时间胶囊 + 同人连续头像合并」统一判据
 //
-// 【被测的是什么】markGroupedMessages（src/app/chat/ChatMessageItem.tsx）按列表顺序
-// 标出哪些消息省略表头（时间 / 用户名 / 头像）。它是**纯函数**，所以这里只喂消息数组、
-// 只断言布尔数组；屏幕上长什么样（哪个元素被隐藏）由 _chat.scss 的
-// `.chat-msg--grouped` 承担。
-//
-// 【这一条为什么值得单测】判据是「距**这一串的第一条** ≤ 5 分钟」，不是「距上一条」
-// —— 两者在「每 4 分钟发一条」时结论相反（前者断开、后者无限并下去），而**看屏幕
-// 看不出来**：两种实现下前面几条长得一模一样，差异要等到第 3 条才出现。同理，拍一拍
-// 的「两侧都不并进来」、跨自然日断开、时间戳读不出来时不并，这三条也都是静默的。
-//
-// 【时间戳口径】库内是「UTC+8 墙上时间贴 Z 标签」（见 src/lib/db-time.ts），
-// 所以下面一律写 `...T10:00:00.000Z` 这种钟面串，比较就在钟面空间里做，与真实 UTC
-// 无关 —— 用例也别去碰时区。
+// 【被测的是什么】
+//   · markTimeSeparators：何时在消息前插中轴时间胶囊（首条 / 跨日 / 距上条 > 5 分钟）
+//   · markGroupedMessages：何时隐藏头像并紧贴上一条气泡（仅当同人且中间无任何中轴胶囊：
+//     时间戳 / 拍一拍 / 以下是新消息）
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { describe, expect, it } from 'vitest';
-import { CHAT_GROUP_WINDOW_MS, markGroupedMessages } from '@/app/chat/ChatMessageItem';
+import {
+  CHAT_GROUP_WINDOW_MS,
+  markGroupedMessages,
+  markTimeSeparators,
+} from '@/app/chat/ChatMessageItem';
 import type { ChatMessageDTO } from '@/lib/chat-shared';
 
 /** 造一条消息：只填判据用得上的字段，其余给空值。 */
@@ -68,21 +63,31 @@ describe('markGroupedMessages', () => {
     );
   });
 
-  it('窗口锚在串首：一串总长超过 5 分钟就断开，那条自己开新串', () => {
-    // 0 / 4 / 8 分钟 —— 「与上一条比较」会把 8 分钟那条也并进去（距上一条才 4 分钟）
-    expectFlags(
-      [msg(1, 'A', t(10, 0)), msg(2, 'A', t(10, 4)), msg(3, 'A', t(10, 8))],
-      [false, true, false]
-    );
-    // 断开的那条成为新串首：紧跟其后的又并进来
-    expectFlags(
-      [msg(1, 'A', t(10, 0)), msg(2, 'A', t(10, 4)), msg(3, 'A', t(10, 8)), msg(4, 'A', t(10, 9))],
-      [false, true, false, true]
-    );
-    // 窗口恰好是 5 分钟（含端点），6 分钟则断开
+  it('仅在中间插入时间胶囊（相邻间隔 > 5 分钟）时才重新发起新头像', () => {
+    // 0 / 4 / 8 分钟：相邻仅隔 4 分钟，中间无时间胶囊 → 保持同一头像簇
+    const continuous = [msg(1, 'A', t(10, 0)), msg(2, 'A', t(10, 4)), msg(3, 'A', t(10, 8))];
+    expect(markTimeSeparators(continuous)).toEqual([true, false, false]);
+    expectFlags(continuous, [false, true, true]);
+
+    // 0 / 4 / 10 分钟：第 3 条距上条 6 分钟 > 5 分钟，插时间胶囊 → 重新发起新头像；其后紧跟的再并入
+    const gapped = [
+      msg(1, 'A', t(10, 0)),
+      msg(2, 'A', t(10, 4)),
+      msg(3, 'A', t(10, 10)),
+      msg(4, 'A', t(10, 11)),
+    ];
+    expect(markTimeSeparators(gapped)).toEqual([true, false, true, false]);
+    expectFlags(gapped, [false, true, false, true]);
+
+    // 窗口恰好是 5 分钟（含端点），6 分钟则插时间胶囊并断开
     expectFlags([msg(1, 'A', t(10, 0)), msg(2, 'A', t(10, 5))], [false, true]);
     expectFlags([msg(1, 'A', t(10, 0)), msg(2, 'A', t(10, 6))], [false, false]);
     expect(CHAT_GROUP_WINDOW_MS).toBe(5 * 60_000);
+  });
+
+  it('中间隔了「以下是新消息」胶囊 → 即使同人且 1 分钟内也重新发起新头像', () => {
+    const list = [msg(1, 'A', t(10, 0)), msg(2, 'A', t(10, 1)), msg(3, 'A', t(10, 2))];
+    expect(markGroupedMessages(list, { unreadAnchor: 1 })).toEqual([false, false, true]);
   });
 
   it('换人插话 → 两边都断开（插话者与回到发言的人都画表头）', () => {

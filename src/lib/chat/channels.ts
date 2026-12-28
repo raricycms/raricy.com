@@ -134,11 +134,17 @@ export async function listChannelsForUser(
       lastReadMessageId: true,
       hiddenAfterMessageId: true,
       mutedAt: true,
+      pinnedAt: true,
     },
   });
   const cursorByChannel = new Map(memberships.map((m) => [m.channelId, m.lastReadMessageId]));
   const mutedChannels = new Set(
     memberships.filter((m) => m.mutedAt != null).map((m) => m.channelId)
+  );
+  const pinnedAtByChannel = new Map(
+    memberships
+      .filter((m) => m.pinnedAt != null)
+      .map((m) => [m.channelId, (m.pinnedAt as Date).getTime()])
   );
   const hiddenAfterByChannel = new Map(
     memberships
@@ -243,6 +249,7 @@ export async function listChannelsForUser(
         last_message: null,
         disabled: true,
         _order: -1,
+        _pinTs: 0,
         _lastId: 0,
       };
     }
@@ -307,6 +314,8 @@ export async function listChannelsForUser(
       : null;
 
     const unread = unreadByChannel.get(ch.id) ?? 0;
+    const pinTs = !isLobby ? (pinnedAtByChannel.get(ch.id) ?? 0) : 0;
+    const pinned = pinTs > 0;
     return {
       id: ch.id,
       kind: ch.kind as 'lobby' | 'direct',
@@ -317,15 +326,17 @@ export async function listChannelsForUser(
       mention_count: isLobby ? lobbyMentions : undefined,
       peer_last_read_message_id: peerLastRead,
       muted: mutedChannels.has(ch.id),
+      pinned,
       last_message: lm,
-      _order: isLobby ? -1 : unread > 0 ? 0 : 1,
+      _order: isLobby ? -1 : pinned ? 0 : unread > 0 ? 1 : 2,
+      _pinTs: pinTs,
       _lastId: lm?.id ?? 0,
     };
   });
 
   const valid = out.filter((x): x is NonNullable<typeof x> => x !== null);
-  valid.sort((a, b) => a._order - b._order || b._lastId - a._lastId);
-  return valid.map(({ _order, _lastId, ...dto }) => dto);
+  valid.sort((a, b) => a._order - b._order || b._pinTs - a._pinTs || b._lastId - a._lastId);
+  return valid.map(({ _order, _pinTs, _lastId, ...dto }) => dto);
 }
 
 export type ChannelPrefResult = { ok: true } | { ok: false; error: 'forbidden' | 'notFound' };
@@ -364,6 +375,26 @@ export async function setChannelMuted(
 }
 
 /**
+ * 设置私聊会话置顶。大区本身恒置顶，仅允许私聊成员切换置顶态。
+ */
+export async function setChannelPinned(
+  channelId: string,
+  userId: string,
+  pinned: boolean
+): Promise<ChannelPrefResult> {
+  const access = await canAccessChannel(channelId, userId);
+  if (!access.kind) return { ok: false, error: 'notFound' };
+  if (!access.allowed) return { ok: false, error: 'forbidden' };
+  if (access.kind === CHAT_KIND_LOBBY) return { ok: false, error: 'forbidden' };
+
+  await prisma.chatMember.update({
+    where: { uq_chat_member_channel_user: { channelId, userId } },
+    data: { pinnedAt: pinned ? nowForDb() : null },
+  });
+  return { ok: true };
+}
+
+/**
  * 隐藏会话（「删除会话」）：记下当前最大消息 id。之后有新消息 → 重新出现。
  * 只允许隐藏私聊（大区是全员频道，隐藏它没有意义且会破坏置顶行）。
  */
@@ -379,7 +410,7 @@ export async function hideChannel(channelId: string, userId: string): Promise<Ch
   });
   await prisma.chatMember.update({
     where: { uq_chat_member_channel_user: { channelId, userId } },
-    data: { hiddenAfterMessageId: agg._max.id ?? 0 },
+    data: { hiddenAfterMessageId: agg._max.id ?? 0, pinnedAt: null },
   });
   // 隐藏会让该会话的未读不再计红点 ——推给本人
   void pushChatDot(userId);

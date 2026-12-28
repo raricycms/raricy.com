@@ -146,7 +146,7 @@ export default function ChatSearchModal({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
             />
-            <div className="chat-new-list">
+            <div className="chat-new-list" data-smooth-scroll>
               {loading ? (
                 <RaricyLoader size={36} variant="compact" delayMs={0} label="搜索消息…" />
               ) : !query.trim() ? (

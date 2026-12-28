@@ -145,7 +145,7 @@ export default function ChatMessageDetail({
             </div>
           </div>
 
-          <div className="chat-detail__body">
+          <div className="chat-detail__body" data-smooth-scroll>
             {msg.reply && (
               <div className="chat-detail__quote">
                 <span className="chat-detail__quote-name">
