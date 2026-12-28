@@ -252,6 +252,41 @@ test('Base 窄屏下可按字段名称定位，用键盘双向编解码', async 
   await expect(plain).toHaveValue('聪明山');
 });
 
+test('Base 复制反馈只属于当前输出，重复选择当前算法保留结果', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-write']);
+  await page.clock.install();
+  await page.goto('/tool/base');
+  const encoded = page.locator('#base-encoded');
+  const copy = page.locator('.base-codec .copy-btn');
+  const idle = (await copy.getAttribute('aria-label'))!;
+  await encoded.fill('YQ==');
+  // 暂停计时，避免 1.5 秒自动复位掩盖输出变化后的过期反馈。
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  const copyCurrent = async () => {
+    await copy.click();
+    await expect(copy).not.toHaveAccessibleName(idle);
+  };
+
+  await copyCurrent();
+  await page.locator('[data-algo="base64"]').click();
+  await expect(encoded).toHaveValue('YQ==');
+  await expect(copy).not.toHaveAccessibleName(idle);
+  await encoded.fill('Yg==');
+  await expect(copy).toHaveAccessibleName(idle);
+
+  await copyCurrent();
+  await page.locator('#base-plain').fill('other');
+  await page.getByRole('button', { name: '交换内容' }).click();
+  await expect(encoded).toHaveValue('other');
+  await expect(copy).toHaveAccessibleName(idle);
+
+  await copyCurrent();
+  await page.locator('[data-algo="base16"]').click();
+  await expect(encoded).toHaveValue('');
+  await expect(copy).toBeDisabled();
+  await expect(copy).toHaveAccessibleName(idle);
+});
+
 for (const algo of ['base85', 'base92'] as const) {
   test(`${algo}：对非 ASCII / 任意字节都能往返（不漏字节、不出 NUL）`, async ({ page }) => {
     await page.goto('/tool/base');
