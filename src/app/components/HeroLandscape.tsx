@@ -2,10 +2,6 @@
 
 import { useEffect, useId, useRef } from 'react';
 
-type OrientationEventConstructor = typeof DeviceOrientationEvent & {
-  requestPermission?: () => Promise<'granted' | 'denied'>;
-};
-
 // 镜头推进：所有山景层共享 CSS transform-origin (1330px, 350px) 作为透视消逝点，
 // 推进时近景按景深围绕主峰向四周扩张退开，同时镜头横向对中 -430px，将主峰 (1330, 221) 托高到标题位置。
 // 采用闭式解析临界阻尼弹簧（ζ = 1，无过冲、任意帧率绝对稳定）：
@@ -50,23 +46,10 @@ export default function HeroLandscape() {
         // 天空层（含日月）包在世界层之外，不参与镜头推进 —— 天体在远处，不会跟着变大。
         inWorld: Boolean(element.closest('.hero-scene__world')),
       }));
-    // 触屏倾斜的位移上限刻意比鼠标视差大一档：窄屏把整幅画按 940/1800 缩到一半，
-    // 用户单位换算成屏幕像素后又打对折，而手持可倾斜的角度也远小于鼠标的横扫范围 ——
-    // 两样一叠，沿用鼠标那套幅度时层与层只差几个像素，分层就看不出来了。
-    const TILT_GAIN = 2.5;
     const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)');
     const compactViewport = window.matchMedia('(max-width: 1024px)');
     const mobileViewport = window.matchMedia('(max-width: 767px)');
     const finePointer = window.matchMedia('(hover: hover) and (pointer: fine)');
-    const coarsePointer = window.matchMedia('(pointer: coarse)');
-    const orientationEvent = window.DeviceOrientationEvent as OrientationEventConstructor | undefined;
-    const tiltSupported = window.isSecureContext && !!orientationEvent;
-    let disposed = false;
-    let tiltGranted = false;
-    let tiltAttempted = false;
-    let tiltClickListening = false;
-    let tiltListening = false;
-    let neutralTilt: { beta: number; gamma: number; angle: number } | null = null;
     let frame = 0;
     let lastTick = 0;
     let visible = true;
@@ -226,72 +209,6 @@ export default function HeroLandscape() {
       if (event.pointerType === 'mouse') resetPointer();
     }
 
-    function resetTilt() {
-      neutralTilt = null;
-      resetPointer();
-    }
-
-    function onDeviceOrientation(event: DeviceOrientationEvent) {
-      if (!tiltListening || reducedMotion.matches || document.hidden || !visible) return;
-      const { beta, gamma } = event;
-      if (beta === null || gamma === null || !Number.isFinite(beta) || !Number.isFinite(gamma)) return;
-      const angle = window.screen.orientation?.angle
-        ?? (window as Window & { orientation?: number }).orientation ?? 0;
-      // 以当前握持姿势为中心；旋转屏幕后重新校准，避免角度跳变。
-      if (!neutralTilt || neutralTilt.angle !== angle) {
-        neutralTilt = { beta, gamma, angle };
-        resetPointer();
-        return;
-      }
-      const deltaBeta = (beta - neutralTilt.beta + 540) % 360 - 180;
-      const deltaGamma = gamma - neutralTilt.gamma;
-      const rotation = angle * Math.PI / 180;
-      // 传感器轴固定在设备上，转到屏幕坐标后横竖屏都能左右、上下倾斜。
-      // 先按 ±25° 归一化并限幅，再乘倾斜专属的位移增益。
-      targetX = TILT_GAIN * Math.max(-1, Math.min(1, (deltaGamma * Math.cos(rotation) + deltaBeta * Math.sin(rotation)) / 25));
-      targetY = TILT_GAIN * Math.max(-1, Math.min(1, (deltaBeta * Math.cos(rotation) - deltaGamma * Math.sin(rotation)) / 25));
-      schedule();
-    }
-
-    function syncTiltInput() {
-      const available = tiltSupported && coarsePointer.matches && !reducedMotion.matches;
-      const waitForClick = available && !tiltAttempted && !document.hidden;
-      if (waitForClick !== tiltClickListening) {
-        tiltClickListening = waitForClick;
-        // 捕获页面任意位置的真实点击，同时让原本的导航、按钮操作继续执行。
-        if (waitForClick) document.addEventListener('click', onFirstClick, { capture: true, passive: true });
-        else document.removeEventListener('click', onFirstClick, true);
-      }
-      const listen = available && tiltGranted && visible && !document.hidden;
-      if (listen !== tiltListening) {
-        tiltListening = listen;
-        resetTilt();
-        if (listen) window.addEventListener('deviceorientation', onDeviceOrientation, { passive: true });
-        else window.removeEventListener('deviceorientation', onDeviceOrientation);
-      }
-    }
-
-    async function onFirstClick(event: MouseEvent) {
-      if (!event.isTrusted || disposed || tiltAttempted || !tiltSupported || !coarsePointer.matches || reducedMotion.matches) return;
-      tiltAttempted = true;
-      syncTiltInput();
-      try {
-        // iOS 必须直接在点击回调内请求，不能移到 effect 或定时器中。
-        const permission = orientationEvent?.requestPermission
-          ? await orientationEvent.requestPermission() : 'granted';
-        if (disposed) return;
-        tiltGranted = permission === 'granted';
-        syncTiltInput();
-      } catch {
-        // 装饰性效果的授权拒绝或异常静默降级，后续点击不再重复申请。
-      }
-    }
-
-    function onInputChange() {
-      resetTilt();
-      syncTiltInput();
-    }
-
     function syncMotionPreference() {
       if (frame) cancelAnimationFrame(frame);
       frame = 0;
@@ -305,7 +222,6 @@ export default function HeroLandscape() {
         resetPointer();
         updateScroll();
       }
-      syncTiltInput();
     }
 
     function onVisibilityChange() {
@@ -313,7 +229,6 @@ export default function HeroLandscape() {
         if (frame) cancelAnimationFrame(frame);
         frame = 0;
       } else updateScroll();
-      syncTiltInput();
     }
 
     const observer = new IntersectionObserver(([entry]) => {
@@ -323,7 +238,6 @@ export default function HeroLandscape() {
         if (frame) cancelAnimationFrame(frame);
         frame = 0;
       }
-      syncTiltInput();
     });
     observer.observe(hero);
     hero.dataset.sceneReady = 'true';
@@ -333,17 +247,12 @@ export default function HeroLandscape() {
     window.addEventListener('resize', onResize, { passive: true });
     document.addEventListener('visibilitychange', onVisibilityChange);
     reducedMotion.addEventListener('change', syncMotionPreference);
-    finePointer.addEventListener('change', onInputChange);
-    coarsePointer.addEventListener('change', onInputChange);
-    window.addEventListener('orientationchange', resetTilt);
-    window.screen.orientation?.addEventListener('change', resetTilt);
-    syncTiltInput();
+    finePointer.addEventListener('change', resetPointer);
     updateScroll();
     paint();
     layoutSky();
 
     return () => {
-      disposed = true;
       if (frame) cancelAnimationFrame(frame);
       observer.disconnect();
       stageObserver.disconnect();
@@ -354,12 +263,7 @@ export default function HeroLandscape() {
       window.removeEventListener('resize', onResize);
       document.removeEventListener('visibilitychange', onVisibilityChange);
       reducedMotion.removeEventListener('change', syncMotionPreference);
-      finePointer.removeEventListener('change', onInputChange);
-      coarsePointer.removeEventListener('change', onInputChange);
-      window.removeEventListener('deviceorientation', onDeviceOrientation);
-      document.removeEventListener('click', onFirstClick, true);
-      window.removeEventListener('orientationchange', resetTilt);
-      window.screen.orientation?.removeEventListener('change', resetTilt);
+      finePointer.removeEventListener('change', resetPointer);
     };
   }, []);
 

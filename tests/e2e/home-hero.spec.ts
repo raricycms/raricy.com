@@ -1,5 +1,5 @@
 // 首页山景的**行为**回归：主题切换（html data-theme / 明暗按钮）、无 JavaScript 时的
-// 静态回退。视差位移、倾斜授权流程、构图与几何属于外观/动效，按仓库纪律不在测试里
+// 静态回退。视差位移、构图与几何属于外观/动效，按仓库纪律不在测试里
 // 固定 —— 由受影响页面与视口的实际检查负责（见 reports/round4/parts/e2e-visual.md）。
 import { test, expect } from '@playwright/test';
 
