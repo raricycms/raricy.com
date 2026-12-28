@@ -441,12 +441,31 @@ function decodeAlgo(algo: Algo, inputStr: string): string {
   }
 }
 
+function EncodedCopyButton({ text, onStatus }: { text: string; onStatus: (message: string) => void }) {
+  const { copied, copy } = useCopyFeedback();
+  return (
+    <button
+      type="button"
+      className={`copy-btn copy-btn--icon${copied ? ' is-copied' : ''}`}
+      aria-label={copied ? '已复制' : '复制编码文本'}
+      disabled={!text}
+      onClick={async (event) => {
+        const button = event.currentTarget;
+        // 仅在工作台内提示失败。切换输出后，旧剪贴板请求不能覆盖新状态。
+        const ok = await copy(text, '');
+        if (button.isConnected) onStatus(ok ? '' : '复制失败，请手动复制');
+      }}
+    >
+      {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+    </button>
+  );
+}
+
 export default function BaseToolPage() {
   const [left, setLeft] = useState('');
   const [right, setRight] = useState('');
   const [algo, setAlgo] = useState<Algo>('base64');
   const [status, setStatus] = useState('');
-  const { copied, copy } = useCopyFeedback();
 
   const encodeLeftToRight = () => {
     try {
@@ -465,11 +484,6 @@ export default function BaseToolPage() {
       // 解码失败只改状态：不要把用户已经在左栏写好的原文清掉。
       setStatus((e as Error).message || '出错了');
     }
-  };
-  const copyRight = async () => {
-    // 空错误文案关闭全局提示，失败时只在工作台内提示。
-    const ok = await copy(right, '');
-    setStatus(ok ? '' : '复制失败，请手动复制');
   };
   const swap = () => {
     setLeft(right);
@@ -571,15 +585,8 @@ export default function BaseToolPage() {
             <div className="tool-panel h-100">
               <div className="base-codec-label">
                 <label htmlFor="base-encoded">编码文本</label>
-                <button
-                  type="button"
-                  className={`copy-btn copy-btn--icon${copied ? ' is-copied' : ''}`}
-                  aria-label={copied ? '已复制' : '复制编码文本'}
-                  disabled={!right}
-                  onClick={copyRight}
-                >
-                  {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
-                </button>
+                {/* 反馈只属于当前输出。切换算法也会清空输出，重复点当前算法则保留。 */}
+                <EncodedCopyButton key={right} text={right} onStatus={setStatus} />
               </div>
               <textarea
                 id="base-encoded"
