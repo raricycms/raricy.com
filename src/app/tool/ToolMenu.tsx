@@ -245,7 +245,7 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
 
   return (
     <>
-      <section className="tool-new-hero">
+      <section className="tool-new-hero tool-home">
         <div className="container">
           <h1 className="tool-new-hero__title">工具箱</h1>
           <div className="tool-new-hero__search">
@@ -295,7 +295,7 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
       </section>
 
       <div className="container">
-        <section className="tool-new-grid">
+        <section className="tool-new-grid tool-home">
           {total === 0 ? (
             <div className="tool-new-empty">
               <Search className="tool-new-empty__icon" aria-hidden="true" />
