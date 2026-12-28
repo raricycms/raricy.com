@@ -84,9 +84,16 @@
 @include composer.rich-composer('comment-composer');
 
 .comment-form {
+    min-width: 0;
+    max-width: 100%;
     margin: 0 0 8px;
     padding: 0;
     background: transparent;
+
+    .comment-composer {
+        min-width: 0;
+        max-width: 100%;
+    }
 
     // 整页联动入场第 4 拍：195ms 顺接抬头（backwards 绝不锁死聚焦光晕与后续交互）
     &:not(.is-inline) {
@@ -96,6 +103,8 @@
     }
 
     .comment-composer__panel {
+        min-width: 0;
+        max-width: 100%;
         gap: 0;
         background: var(--color-background-card);
         border-radius: v.$radius-card;
@@ -201,6 +210,9 @@
     font-size: 0.77rem;
     color: var(--color-text-secondary);
     line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .comment-composer__blog-remove {
@@ -446,12 +458,14 @@
     justify-content: center;
     gap: 6px;
     height: 36px;
+    min-height: 0;
     padding: 0 20px;
     font-size: 0.87rem;
 }
 
 .comment-form.is-inline .comment-composer__send {
     height: 32px;
+    min-height: 0;
     padding: 0 16px;
     font-size: 0.82rem;
 }
@@ -578,6 +592,10 @@
     column-gap: 16px;
     border-radius: v.$radius-field;
     transition: background-color 280ms ease-out;
+
+    > .comment-form.is-inline {
+        grid-column: 2;
+    }
 }
 
 .comment-entry--root {
@@ -799,7 +817,11 @@
 
 .comment-quote-ref__who {
     font-weight: 600;
-    flex: none;
+    flex: 0 0 auto;
+    max-width: 55%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
 }
 
 .comment-quote-ref__snip {
@@ -919,6 +941,9 @@
     font-size: 0.77rem;
     color: var(--color-text-secondary);
     line-height: 1.3;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 .comment-blog__arrow {
@@ -1173,7 +1198,7 @@
     margin-top: 16px;
 }
 
-// ── 响应式（≤768px 与 ≤576px）──────────────────────────────────────────────
+// ── 响应式（≤768px、≤576px 与 ≤385px）───────────────────────────────────────
 
 @media (max-width: 768px) {
     .comment-section {
@@ -1189,8 +1214,22 @@
 
         .comment-composer__panel {
             border-radius: v.$radius-field;
-            padding: 16px 16px 14px;
+            padding: 14px 14px 12px;
         }
+
+        &.is-inline {
+            margin-top: 12px;
+
+            .comment-composer__panel {
+                border-radius: 16px;
+                padding: 12px 12px 10px;
+            }
+        }
+    }
+
+    /* 移动端就地回复跨整条评论全宽（含头像列），避免深层追问下被挤成窄条 */
+    .comment-entry > .comment-form.is-inline {
+        grid-column: 1 / -1;
     }
 
     .comment-section > .comment-list {
@@ -1199,7 +1238,7 @@
 
     .comment-root-card {
         border-radius: v.$radius-field;
-        padding: 20px;
+        padding: 18px 16px;
     }
 
     .comment-entry--root {
@@ -1209,25 +1248,25 @@
 
     .comment-pods {
         gap: 12px;
-        padding-top: 18px;
+        padding-top: 16px;
         padding-left: 0;
     }
 
     .comment-pod {
         border-radius: v.$radius-field;
-        padding: 10px;
+        padding: 8px;
     }
 
     .comment-entry--pod {
         --comment-avatar-size: 26px;
         column-gap: 10px;
-        padding: 12px 14px;
-        border-radius: v.$radius-large;
+        padding: 10px 12px;
+        border-radius: 12px;
     }
 
     .comment-entry--deleted {
-        padding: 10px 14px;
-        border-radius: v.$radius-large;
+        padding: 10px 12px;
+        border-radius: 12px;
     }
 
     .comment-pod__followups {
@@ -1242,57 +1281,123 @@
     }
 }
 
-/* 手机窄屏（≤576px）：写作卡底栏两枚胶囊收为 36px / 30px 同心紧凑档，390px 稳稳单行并排零折行 */
+/* 手机窄屏（≤576px）：主写作卡与就地回复统一收为 36px / 30px 同心紧凑档，覆盖 is-inline 与触屏默认尺寸 */
 @media (max-width: 576px) {
-    .comment-composer__foot {
-        gap: 8px;
-    }
+    .comment-form,
+    .comment-form.is-inline {
+        .comment-composer__foot {
+            gap: 8px;
+            margin-top: 10px;
+        }
 
-    .comment-composer__toolbar,
-    .comment-composer__submit-pill {
-        height: 36px;
-        padding: 3px;
-        gap: 1px;
-    }
+        .comment-composer__toolbar,
+        .comment-composer__submit-pill {
+            height: 36px;
+            padding: 3px;
+            gap: 0;
+            max-width: 100%;
+        }
 
-    .comment-composer__submit-pill {
-        padding-left: 11px;
-        gap: 4px;
-    }
+        .comment-composer__submit-pill {
+            padding-left: 10px;
+            gap: 4px;
+        }
 
-    .comment-composer__icon-btn {
-        width: 30px;
-        height: 30px;
+        .comment-composer__icon-btn {
+            width: 30px;
+            height: 30px;
 
-        svg {
-            width: 15px;
-            height: 15px;
+            svg {
+                width: 15px;
+                height: 15px;
+            }
+        }
+
+        .comment-composer__anon {
+            height: 30px;
+            gap: 5px;
+            font-size: 0.78rem;
+            padding-right: 4px;
+
+            input[type='checkbox'] {
+                width: 17px;
+                height: 17px;
+                background-size: 11px 11px;
+            }
+        }
+
+        .comment-composer__send {
+            height: 30px;
+            min-height: 0;
+            padding: 0 12px;
+            font-size: 0.79rem;
         }
     }
 
-    .comment-composer__anon {
-        height: 30px;
-        gap: 5px;
-        font-size: 0.78rem;
-        padding-right: 6px;
-
-        input[type='checkbox'] {
-            width: 17px;
-            height: 17px;
-            background-size: 11px 11px;
-        }
+    .comment-collapse {
+        padding: 0 12px;
     }
+}
 
-    .comment-composer__send {
-        height: 30px;
-        padding: 0 13px;
-        font-size: 0.8rem;
+/* 极窄屏（≤385px，含 360px / 375px 常见机型）：收为 34px / 28px 同心档，保证主写作卡单行零折行 */
+@media (max-width: 385px) {
+    .comment-form,
+    .comment-form.is-inline {
+        .comment-composer__foot {
+            gap: 6px;
+        }
+
+        .comment-composer__toolbar,
+        .comment-composer__submit-pill {
+            height: 34px;
+            padding: 3px;
+        }
+
+        .comment-composer__submit-pill {
+            padding-left: 9px;
+        }
+
+        .comment-composer__icon-btn {
+            width: 28px;
+            height: 28px;
+
+            svg {
+                width: 14px;
+                height: 14px;
+            }
+        }
+
+        .comment-composer__anon {
+            height: 28px;
+            gap: 4px;
+            font-size: 0.76rem;
+            padding-right: 4px;
+
+            input[type='checkbox'] {
+                width: 16px;
+                height: 16px;
+                background-size: 10px 10px;
+            }
+        }
+
+        .comment-composer__send {
+            height: 28px;
+            min-height: 0;
+            padding: 0 11px;
+            font-size: 0.77rem;
+        }
     }
 }
 
 @media (hover: none) and (pointer: coarse) {
     .comment-composer__input {
         font-size: 1rem;
+    }
+
+    /* 抵消 _composer.scss 触屏通用 40px min-height，保持评论区同心胶囊零撑破 */
+    .comment-form .comment-composer__send,
+    .comment-form.is-inline .comment-composer__send {
+        min-height: 0;
     }
 }
 

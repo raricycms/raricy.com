@@ -323,57 +323,7 @@ export default function CommentSection({
       toast('图片上传中，请稍候再发表', 'info');
       return;
     }
-    // 置顶/排序重排 FLIP：让换位的主楼卡片从旧坐标丝滑滑向新坐标（减动效下自动跳过）
-  useLayoutEffect(() => {
-    if (!pendingFlipRef.current) return;
-    pendingFlipRef.current = false;
-    if (
-      typeof window !== 'undefined' &&
-      typeof window.matchMedia === 'function' &&
-      window.matchMedia('(prefers-reduced-motion: reduce)').matches
-    ) {
-      rootPositionsRef.current.clear();
-      return;
-    }
-
-    const prevMap = rootPositionsRef.current;
-    const moved: HTMLElement[] = [];
-    const cards = sectionRef.current?.querySelectorAll<HTMLElement>('[data-root-card]');
-    cards?.forEach((el) => {
-      const id = el.dataset.rootCard;
-      if (!id) return;
-      const oldTop = prevMap.get(id);
-      if (oldTop === undefined) return;
-      const dy = oldTop - el.getBoundingClientRect().top;
-      if (Math.abs(dy) < 1) return;
-      el.style.transition = 'none';
-      el.style.transform = `translate3d(0, ${dy}px, 0)`;
-      moved.push(el);
-    });
-    prevMap.clear();
-    if (!moved.length) return;
-
-    // 强制回流锁定起点，再在同一帧开启平滑滑移
-    void moved[0].offsetHeight;
-    const raf = requestAnimationFrame(() => {
-      for (const el of moved) {
-        el.style.transition = 'transform 640ms cubic-bezier(0.22, 0.72, 0.28, 1)';
-        el.style.transform = '';
-      }
-    });
-    const timer = window.setTimeout(() => {
-      for (const el of moved) {
-        el.style.transition = '';
-      }
-    }, 680);
-
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(timer);
-    };
-  }, [sortedRoots]);
-
-  const hasAttach = !!pendingImage || !!blogQuote;
+    const hasAttach = !!pendingImage || !!blogQuote;
     if (!content && !hasAttach) {
       toast('评论内容不能为空', 'info');
       return;
@@ -1181,9 +1131,9 @@ function CommentEntry({
             )}
           </div>
         )}
-
-        {replyTo?.id === node.id && replyForm}
       </div>
+
+      {replyTo?.id === node.id && replyForm}
     </div>
   );
 }
