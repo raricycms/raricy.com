@@ -3,7 +3,7 @@
 > **状态：仅方案 + P0 概念 demo，产品代码未改。** 校对日期：**2026-10-18**。
 > 本文给出 P0–P2 三层的落点、实现方式、风险与验收；P0 的可交互 demo 是同目录的
 > `docs/plan/page-transition-p0-demo.html`（单文件，无网络依赖，直接打开即可）。
-> 正式落地时，动效数值与适用范围以 `docs/frontend-styles.md` §6「交互状态与动效」为准，
+> 正式落地时，动效数值与适用范围以 `DESIGN.md` §3.6「动效节奏、滚动条与平滑滚动」与 §5.1 为准，
 > 本文只负责方案与边界。
 
 ## 1. 背景与结论
@@ -61,7 +61,7 @@ Next 15 App Router + React 19 的结构对切页动画是"半适合"：
 1. **`prefers-reduced-motion: reduce` 下一律 0ms。** 站点已有这套纪律（`src/styles-scss/pages/_home.scss`
    的 reduced-motion 块、`src/app/components/HeroLandscape.tsx` 的 `reducedMotion`），新动画照做。
 2. **不做横滑推拉、不做 3D、不做弹簧；整页切换不超过 300ms。**
-   这里约束的是整页这条路；组件自身的伸缩 / 位移仍按 `docs/frontend-styles.md` §6.2 的
+   这里约束的是整页这条路；组件自身的伸缩 / 位移仍按 `DESIGN.md` §3.6 的
    480 / 220ms，两者不混用。
 3. **动画只做视觉叠加，绝不延缓可点击/可读。**
 
@@ -226,7 +226,7 @@ IntersectionObserver + 30ms stagger（最多 5 张卡），reduced-motion 下关
 
 | 阶段 | 内容 | 预估 |
 |------|------|------|
-| 0 | 定 token，新增 `abstracts/_motion.scss`，补 `docs/frontend-styles.md` §6「交互状态与动效」 | 半天 |
+| 0 | 定 token，新增 `abstracts/_motion.scss`，补 `DESIGN.md` §3.6「动效节奏、滚动条与平滑滚动」 | 半天 |
 | 1 | P0：`PageMain` + SCSS + 跳过规则 | 半天–1 天 |
 | 2 | P1：挑 4–6 个落点（博客列表、通知、文档、弹层、工具结果、鱼干筛选） | 1–2 天 |
 | 3 | 观察一周，再决定 P2 做哪几条 | — |

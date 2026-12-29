@@ -309,7 +309,7 @@ export const DOC_ENTRIES: readonly DocEntry[] = [
     group: 'dev',
     slug: 'frontend-styles',
     title: '前端样式规范',
-    summary: '以首页、博客主页与博客详情页为基准的全站设计理念、视觉系统、标准控件与动效。',
+    summary: 'SCSS 分层架构、main.scss 加载顺序、样式与公共原语源码索引及工程避坑（设计主规范见 DESIGN.md）。',
   },
   {
     group: 'dev',

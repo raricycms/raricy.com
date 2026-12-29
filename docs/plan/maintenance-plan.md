@@ -4,7 +4,7 @@
 
 ## 1. 前端样式整理
 
-全站设计标准见 `docs/frontend-styles.md`，容器与复用规则见其 §4.1/§8.2。
+全站设计标准见 `DESIGN.md`（容器与列宽见其 §3.5），SCSS 复用与避坑见 `docs/frontend-styles.md` §4。
 本节于 2026-10-21 随规范重写核对，登记已有问题、复用风险与待适配项；
 规范更新不代表这些实现已经完成修复。
 
@@ -15,7 +15,7 @@
 | `.current-category` 死规则 | 待清理：当前没有渲染消费方，博客样式仍保留 `.current-category .badge` | 删除前核对模板和脚本；避免重新启用半透明白底白字的过时配方 |
 | 正文 `.copy-btn` 的样式归属 | 已失效：旧 DOM 后处理的注入点已删除，当前没有渲染消费方；博客根级与故事局部的 `.copy-btn` 规则都是死规则 | 删除死规则前核对模板与脚本；当前代码块复制按钮由统一渲染引擎的 `md-code-block-copy` 提供，不要再按 `.copy-btn` 找注入点 |
 | 签到奖励脉冲的主题色 | 待适配：`btnPulse` 写死浅色品牌蓝，深色下与按钮本体不同色 | 在所属组件明确可用的主题配方，保留按下反馈并覆盖减少动态效果；不引入全局未定义变量 |
-| 全站交互状态的动效覆盖 | 待补：不少悬停 / 按下 / 展开 / 加载状态仍是瞬时切换；顶栏部分图标容器还在用 `transition: all` | 按组件补 `$feedback-duration`（240ms）反馈与 `$motion-duration`（720ms）形变（见 docs/frontend-styles.md §6.2）；禁止用 `transition: all` 和 `max-height` 猜高度；优先目录、顶栏、表单、列表、弹窗 |
+| 全站交互状态的动效覆盖 | 待补：不少悬停 / 按下 / 展开 / 加载状态仍是瞬时切换；顶栏部分图标容器还在用 `transition: all` | 按组件补 `$feedback-duration`（240ms）反馈与 `$motion-duration`（720ms）形变（见 `DESIGN.md` §3.6）；禁止用 `transition: all` 和 `max-height` 猜高度；优先目录、顶栏、表单、列表、弹窗 |
 
 ## 2. 翻译跳转入口
 
