@@ -23,6 +23,15 @@ export default function MentionInput({
   const [dismissed, setDismissed] = useState('');
   const [selected, setSelected] = useState(0);
   const [result, setResult] = useState<{ key: string; users: MentionUser[]; failed?: boolean }>({ key: '', users: [] });
+  const [isTouch, setIsTouch] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia?.('(hover: none) and (pointer: coarse)');
+    if (!mq) return;
+    setIsTouch(mq.matches);
+    const onChange = (e: MediaQueryListEvent) => setIsTouch(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const mention = focused && !composing && scope
     ? activeMention(props.value, caret.start, caret.end) : null;
   const key = mention && scope ? `${scope.kind}:${scope.id}:${mention.start}:${mention.query}` : '';
@@ -125,7 +134,9 @@ export default function MentionInput({
       />
       {open && (
         <div className="mention-picker" ref={pickerRef}>
-          <div className="mention-picker__hint">选择要 @ 的用户（↑↓ 选择，Enter 确认）</div>
+          <div className="mention-picker__hint">
+            {isTouch ? '轻点选择要 @ 的用户' : '选择要 @ 的用户（↑↓ 选择，Enter 确认）'}
+          </div>
           <div id={listId} role="listbox" aria-label="提及用户">
             {users.map((user, index) => (
               <button

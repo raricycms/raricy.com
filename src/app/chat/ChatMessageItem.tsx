@@ -22,10 +22,13 @@ import { memo, useCallback, useEffect, useRef, useState, type CSSProperties } fr
 import Link from 'next/link';
 import Avatar from '@/app/components/Avatar';
 import ChatBubble from '@/app/components/ChatBubble';
-import { BookOpenText, ChevronRight } from 'lucide-react';
+import { BookOpenText, ChevronRight, CornerUpLeft } from 'lucide-react';
 import { CHAT_DELETED_TEXT, type ChatMessageDTO } from '@/lib/chat-shared';
 import {
   LONG_PRESS_MS,
+  SWIPE_REPLY_LOCK_PX,
+  SWIPE_REPLY_MAX_PX,
+  SWIPE_REPLY_TRIGGER_PX,
   hasTextSelection,
   isInteractiveClickTarget,
   isMessageSurfaceTarget,
@@ -228,38 +231,47 @@ export function isMentioned(content: string, username: string): boolean {
 // 所以另有一个短定时器把它复位。
 function useMessageInteractions({
   msg,
+  isMine,
   canMenu,
   canDetail,
+  canSwipeReply,
+  rowRef,
+  swipeBadgeRef,
   onOpenMenu,
   onOpenDetail,
+  onSwipeReply,
+  onSurfaceTap,
 }: {
   msg: ChatMessageDTO;
+  isMine: boolean;
   canMenu: boolean;
   canDetail: boolean;
+  canSwipeReply: boolean;
+  rowRef: React.RefObject<HTMLDivElement | null>;
+  swipeBadgeRef: React.RefObject<HTMLSpanElement | null>;
   onOpenMenu: (m: ChatMessageDTO, anchor: MessageMenuAnchor) => void;
   onOpenDetail: (m: ChatMessageDTO) => void;
+  onSwipeReply?: (m: ChatMessageDTO) => void;
+  onSurfaceTap?: () => void;
 }) {
   const [pressed, setPressed] = useState(false);
+  const [swiping, setSwiping] = useState(false);
   const pointerTypeRef = useRef('');
+  const lastTouchDownAtRef = useRef(0);
   const pressRef = useRef<{
     startX: number;
     startY: number;
     timer: ReturnType<typeof setTimeout> | null;
     longPress: boolean;
+    swiping: boolean;
+    swipeOffset: number;
+    swipeReady: boolean;
   } | null>(null);
-  /** 长按已经开过菜单：松手后的 click 必须吞掉。 */
+  /** 长按或滑动快回已消费手势：松手后的 click 必须吞掉。 */
   const suppressClickRef = useRef(false);
   const suppressTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   /** 鼠标按下点：用来区分「单击」与「拖选 / 拖动」。 */
   const mouseStartRef = useRef<{ x: number; y: number } | null>(null);
-  /**
-   * 右键按下瞬间的选区快照。
-   *
-   * 【为什么要快照】部分浏览器（以及无头环境的合成鼠标）在右键 mousedown 时就会
-   * 把选区收起，等 contextmenu 派发时 `getSelection()` 已经空了 —— 直接读实时选区
-   * 会判成「不在选区内」，于是刚选好的字右键却弹出我们的菜单。按下时先克隆一份，
-   * contextmenu 时拿它判断落点。
-   */
   const selectionSnapshotRef = useRef<Range | null>(null);
 
   const clearSuppressTimer = useCallback(() => {
@@ -269,13 +281,27 @@ function useMessageInteractions({
     }
   }, []);
 
-  /** 取消按下态与长按计时（滑动 / 指针取消 / 卸载）。 */
+  const resetSwipeVisual = useCallback(() => {
+    setSwiping(false);
+    const row = rowRef.current;
+    if (row) {
+      row.style.removeProperty('--chat-swipe-x');
+    }
+    const badge = swipeBadgeRef.current;
+    if (badge) {
+      badge.classList.remove('is-ready');
+      badge.style.removeProperty('--chat-swipe-p');
+    }
+  }, [rowRef, swipeBadgeRef]);
+
+  /** 取消按下态、滑动位移与长按计时（纵向滚动 / 指针取消 / 卸载）。 */
   const cancelPress = useCallback(() => {
     const press = pressRef.current;
     if (press?.timer) clearTimeout(press.timer);
     pressRef.current = null;
     setPressed(false);
-  }, []);
+    resetSwipeVisual();
+  }, [resetSwipeVisual]);
 
   useEffect(
     () => () => {
@@ -304,13 +330,10 @@ function useMessageInteractions({
       pointerTypeRef.current = e.pointerType;
       const touchLike = e.pointerType === 'touch' || e.pointerType === 'pen';
       if (!touchLike) {
-        // 鼠标只记录起点：拖选结束后的 click 靠它识别，不接管按下反馈。
         if (e.pointerType === 'mouse' && e.button === 0) {
           mouseStartRef.current = { x: e.clientX, y: e.clientY };
           selectionSnapshotRef.current = null;
         } else if (e.pointerType === 'mouse' && e.button === 2) {
-          // 只覆盖、不清空：拖选结束时已经存过一份；右键按下时实时选区若已被收起，
-          // 仍应沿用那份快照。
           const selection = document.getSelection();
           if (hasTextSelection(selection) && selection) {
             selectionSnapshotRef.current = selection.getRangeAt(0).cloneRange();
@@ -319,16 +342,13 @@ function useMessageInteractions({
         return;
       }
       if (e.button !== 0) return;
-      // 链接 / 按钮 / 输入框有自己的点击语义，不从这里起长按。
+      lastTouchDownAtRef.current = Date.now();
       if (isPressExcludedTarget(e.target)) return;
-      // 行内空白不接管：行被拉成 78% 宽，短消息右侧那片空白不是「消息」。
       if (!isMessageSurfaceTarget(e.target, !!msg.pat)) return;
       clearSuppressTimer();
       suppressClickRef.current = false;
       cancelPress();
       try {
-        // 捕获指针：手指移出消息范围后仍能收到 up / cancel，按下态不会粘住。
-        // 合成事件或老浏览器没有活动指针时会抛，忽略即可（不影响真实触屏）。
         e.currentTarget.setPointerCapture(e.pointerId);
       } catch {
         /* 忽略 */
@@ -338,39 +358,105 @@ function useMessageInteractions({
         startY: e.clientY,
         timer: null as ReturnType<typeof setTimeout> | null,
         longPress: false,
+        swiping: false,
+        swipeOffset: 0,
+        swipeReady: false,
       };
       pressRef.current = state;
       setPressed(true);
-      if (!canMenu) return; // 没有可开的菜单，但按下反馈照给
+      if (!canMenu) return;
       state.timer = setTimeout(() => {
         const current = pressRef.current;
-        if (!current) return;
+        if (!current || current.swiping) return;
         current.timer = null;
         current.longPress = true;
         suppressClickRef.current = true;
         setPressed(false);
-        onOpenMenu(msg, { x: current.startX, y: current.startY, fromKeyboard: false });
+        try {
+          navigator.vibrate?.(12);
+        } catch {
+          /* 忽略 */
+        }
+        onOpenMenu(msg, {
+          x: current.startX,
+          y: current.startY,
+          fromKeyboard: false,
+          fromTouch: true,
+        });
       }, LONG_PRESS_MS);
     },
     [canMenu, clearSuppressTimer, cancelPress, msg, onOpenMenu]
   );
 
-  /** 滑动 / 拖动超过容差 → 这不是长按，是滚动或拖选：立刻取消反馈与计时。 */
+  /** 滑动判定：沿规定方向水平拖动时进入「滑动快回」，否则取消按压与长按。 */
   const onPointerMove = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
       const press = pressRef.current;
       if (!press || press.longPress) return;
-      if (movedBeyondTolerance(e.clientX - press.startX, e.clientY - press.startY)) {
+      const dx = e.clientX - press.startX;
+      const dy = e.clientY - press.startY;
+      // 他人消息向右滑（dx > 0），自己消息向左滑（dx < 0）
+      const signed = isMine ? -dx : dx;
+
+      if (press.swiping) {
+        const clamped = Math.max(0, signed);
+        // 渐进阻尼：阈值内 0.78 跟手，超过阈值后柔缓收阻
+        const visual =
+          clamped <= SWIPE_REPLY_TRIGGER_PX
+            ? clamped * 0.78
+            : SWIPE_REPLY_TRIGGER_PX * 0.78 +
+              (clamped - SWIPE_REPLY_TRIGGER_PX) * 0.28;
+        const offset = Math.min(SWIPE_REPLY_MAX_PX, visual);
+        press.swipeOffset = offset;
+        const signedVisual = isMine ? -offset : offset;
+        const progress = Math.min(1, clamped / SWIPE_REPLY_TRIGGER_PX);
+        const ready = clamped >= SWIPE_REPLY_TRIGGER_PX;
+        if (ready && !press.swipeReady) {
+          press.swipeReady = true;
+          try {
+            navigator.vibrate?.(10);
+          } catch {
+            /* 忽略 */
+          }
+        } else if (!ready && press.swipeReady) {
+          press.swipeReady = false;
+        }
+        rowRef.current?.style.setProperty('--chat-swipe-x', `${signedVisual.toFixed(1)}px`);
+        if (swipeBadgeRef.current) {
+          swipeBadgeRef.current.style.setProperty('--chat-swipe-p', progress.toFixed(3));
+          swipeBadgeRef.current.classList.toggle('is-ready', ready);
+        }
+        return;
+      }
+
+      // 屏幕左缘 28px 内的右滑让位给「拉出抽屉」手势，不抢成滑动回复
+      const fromLeftEdge = !isMine && press.startX <= 28 && dx > 0;
+      if (
+        canSwipeReply &&
+        onSwipeReply &&
+        !fromLeftEdge &&
+        signed >= SWIPE_REPLY_LOCK_PX &&
+        Math.abs(dx) > Math.abs(dy) * 1.35
+      ) {
+        if (press.timer) {
+          clearTimeout(press.timer);
+          press.timer = null;
+        }
+        press.swiping = true;
+        setPressed(false);
+        setSwiping(true);
+        return;
+      }
+
+      if (movedBeyondTolerance(dx, dy)) {
         cancelPress();
       }
     },
-    [cancelPress]
+    [canSwipeReply, cancelPress, isMine, onSwipeReply, rowRef, swipeBadgeRef]
   );
 
   const onPointerUp = useCallback(
     (e: React.PointerEvent<HTMLDivElement>) => {
-      // 鼠标拖选结束时把选区存一份：下一手右键即便在 mousedown 就把实时选区收起来，
-      // 也还有它的几何范围可判「右键点是不是落在已选文字上」。
       if (e.pointerType === 'mouse' && e.button === 0) {
         const selection = document.getSelection();
         if (hasTextSelection(selection) && selection) {
@@ -381,10 +467,22 @@ function useMessageInteractions({
       if (!press) return;
       if (press.timer) clearTimeout(press.timer);
       const wasLongPress = press.longPress;
+      const wasSwiping = press.swiping;
+      const triggeredReply = press.swiping && press.swipeReady;
       pressRef.current = null;
       setPressed(false);
+      if (wasSwiping) {
+        resetSwipeVisual();
+        suppressClickRef.current = true;
+        clearSuppressTimer();
+        suppressTimerRef.current = setTimeout(() => {
+          suppressClickRef.current = false;
+          suppressTimerRef.current = null;
+        }, 400);
+        if (triggeredReply) onSwipeReply?.(msg);
+        return;
+      }
       if (!wasLongPress) return;
-      // 长按已开菜单：松手后的收尾 click 必须吞掉，否则会顺带打开详情。
       suppressClickRef.current = true;
       clearSuppressTimer();
       suppressTimerRef.current = setTimeout(() => {
@@ -392,7 +490,7 @@ function useMessageInteractions({
         suppressTimerRef.current = null;
       }, 800);
     },
-    [clearSuppressTimer]
+    [clearSuppressTimer, msg, onSwipeReply, resetSwipeVisual]
   );
 
   /** 手指被浏览器接管去滚动时派发 pointercancel —— 与滑动同一条路。 */
@@ -401,22 +499,15 @@ function useMessageInteractions({
   const onContextMenu = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (!canMenu) return;
-      // 键盘菜单键 / Shift+F10 没有指针坐标（clientX/Y 都是 0）→ 贴着消息左上角开
       const byPointer = e.clientX !== 0 || e.clientY !== 0;
-      // 指针落在行内空白（短消息右侧那一大片）时什么都不做：不弹我们的菜单、
-      // 也不 preventDefault，把浏览器原生菜单照常让出去。
       if (byPointer && !isMessageSurfaceTarget(e.target, !!msg.pat)) return;
       const pointerType =
         (e.nativeEvent as PointerEvent).pointerType ||
         (byPointer ? pointerTypeRef.current : '');
       if (pointerType === 'touch' || pointerType === 'pen') {
-        // 长按操作面板由我们接管；不屏蔽的话系统选字菜单会盖住它。
         e.preventDefault();
         return;
       }
-      // 在已选文字内右键：把浏览器原生菜单（复制 / 搜索）让回去。
-      // 先看右键按下时的选区快照，再退回实时选区 —— 前者能兜住「mousedown 已收起选区」
-      // 的浏览器；两者都判不出来就按普通右键处理。
       if (byPointer) {
         const snapshot = selectionSnapshotRef.current;
         selectionSnapshotRef.current = null;
@@ -428,14 +519,17 @@ function useMessageInteractions({
       onOpenMenu(msg, {
         x: byPointer ? e.clientX : rect.left + 12,
         y: byPointer ? e.clientY : rect.top + 12,
-        // 键盘菜单键（没有指针坐标）打开时才把焦点交给第一项。
         fromKeyboard: !byPointer,
       });
     },
     [canMenu, msg, onOpenMenu]
   );
 
-  /** 左键 / 单击正文 → 详情。拖选收尾、长按收尾、图片与链接都走不到这里。 */
+  /**
+   * 单击正文分流：
+   * - 桌面鼠标：左键单击正文打开消息详情（拖选结束不开）；
+   * - 触屏设备：轻点气泡不再误弹大弹窗，改为顺手收起软键盘/输入坞面板（「详情与选字」收进长按底部动作表）。
+   */
   const onClick = useCallback(
     (e: React.MouseEvent<HTMLDivElement>) => {
       if (suppressClickRef.current) {
@@ -445,20 +539,31 @@ function useMessageInteractions({
       const target = e.target as HTMLElement | null;
       if (!target?.closest('.chat-msg__content')) return;
       if (isInteractiveClickTarget(target)) return;
-      if (target.closest('img')) return; // 图片单击是预览，不是详情
+      if (target.closest('img')) return;
+      const isTouchTap =
+        pointerTypeRef.current === 'touch' ||
+        pointerTypeRef.current === 'pen' ||
+        Date.now() - lastTouchDownAtRef.current < 800 ||
+        (typeof window !== 'undefined' &&
+          typeof window.matchMedia === 'function' &&
+          window.matchMedia('(hover: none) and (pointer: coarse)').matches);
+      if (isTouchTap) {
+        onSurfaceTap?.();
+        return;
+      }
       if (!canDetail) return;
-      // 拖选结束的收尾 click：有选区就不打开详情。
       if (hasTextSelection(document.getSelection())) return;
       const start = mouseStartRef.current;
       mouseStartRef.current = null;
       if (start && movedBeyondTolerance(e.clientX - start.x, e.clientY - start.y)) return;
       onOpenDetail(msg);
     },
-    [canDetail, msg, onOpenDetail]
+    [canDetail, msg, onOpenDetail, onSurfaceTap]
   );
 
   return {
     pressed,
+    swiping,
     handlers: {
       onPointerDown,
       onPointerMove,
@@ -496,8 +601,12 @@ export interface ChatMessageItemProps {
   canSave?: boolean;
   /** 桌面右键 / 触屏长按唤出操作菜单，菜单自己负责摆位。 */
   onOpenMenu: (m: ChatMessageDTO, anchor: MessageMenuAnchor) => void;
-  /** 单击正文（移动端轻点 / 桌面左键）打开消息详情浮层。 */
+  /** 单击正文（桌面左键）或触屏菜单「详情与选字」打开消息详情浮层。 */
   onOpenDetail: (m: ChatMessageDTO) => void;
+  /** 触屏水平滑动气泡快速回复（对手向右滑、自己向左滑）。 */
+  onSwipeReply?: (m: ChatMessageDTO) => void;
+  /** 触屏轻点正文：收起软键盘与输入坞浮层。 */
+  onSurfaceTap?: () => void;
   onAvatarClick: (m: ChatMessageDTO, el: HTMLButtonElement) => void;
   /** 点击回复摘要 → 跳到被引用的原消息 */
   onJumpToReply: (messageId: number) => void;
@@ -524,6 +633,8 @@ function ChatMessageItemInner({
   canSave = false,
   onOpenMenu,
   onOpenDetail,
+  onSwipeReply,
+  onSurfaceTap,
   onAvatarClick,
   onJumpToReply,
   onImageClick,
@@ -531,17 +642,26 @@ function ChatMessageItemInner({
   onContentChange,
 }: ChatMessageItemProps) {
   const [imgError, setImgError] = useState(false);
+  const rowRef = useRef<HTMLDivElement>(null);
+  const swipeBadgeRef = useRef<HTMLSpanElement>(null);
 
   // 菜单里有没有可做的动作：没有就放行浏览器原生右键菜单（至少还能复制文字）
   const canMenu = canSave || canDelete || (!msg.is_deleted && !msg.pat);
   // 详情只对「有正文的未删除消息」开放：拍一拍没有正文，删除占位没有可读内容。
   const canDetail = !msg.is_deleted && !msg.pat && msg.content.trim() !== '';
-  const { pressed, handlers } = useMessageInteractions({
+  const canSwipeReply = !msg.is_deleted && !msg.pat;
+  const { pressed, swiping, handlers } = useMessageInteractions({
     msg,
+    isMine,
     canMenu,
     canDetail,
+    canSwipeReply,
+    rowRef,
+    swipeBadgeRef,
     onOpenMenu,
     onOpenDetail,
+    onSwipeReply,
+    onSurfaceTap,
   });
 
   // 拍一拍：无外框轻柔居中行，用两颗轻微胶囊分开双方 ID（本人被拍仅右端亮品牌淡蓝）。
@@ -587,6 +707,7 @@ function ChatMessageItemInner({
           content={msg.content}
           phase="final"
           allowBareImage={!msg.image && !msg.image_missing && !msg.blog && !msg.blog_missing}
+          currentUsername={currentUsername}
           onImageClick={onImageClick}
           onBeforeContentChange={onBeforeContentChange}
           onContentChange={onContentChange}
@@ -714,11 +835,17 @@ function ChatMessageItemInner({
 
   return (
     <div
-      className={`chat-msg${isMine ? ' chat-msg--mine' : ''}${grouped ? ' chat-msg--grouped' : ''}${showAuthor ? ' chat-msg--named' : ''}${highlighted ? ' chat-msg--highlight' : ''}${pressed ? ' chat-msg--pressed' : ''}${fresh ? ' chat-msg--fresh' : ''}${waveDelayMs !== null ? ' chat-wave-item' : ''}`}
+      ref={rowRef}
+      className={`chat-msg${isMine ? ' chat-msg--mine' : ''}${grouped ? ' chat-msg--grouped' : ''}${showAuthor ? ' chat-msg--named' : ''}${highlighted ? ' chat-msg--highlight' : ''}${pressed ? ' chat-msg--pressed' : ''}${swiping ? ' chat-msg--swiping' : ''}${fresh ? ' chat-msg--fresh' : ''}${waveDelayMs !== null ? ' chat-wave-item' : ''}`}
       style={waveDelayMs !== null ? ({ '--chat-wave-delay': `${waveDelayMs}ms` } as CSSProperties) : undefined}
       data-message-id={msg.id}
       {...handlers}
     >
+      {canSwipeReply && (
+        <span ref={swipeBadgeRef} className="chat-msg__swipe-badge" aria-hidden="true">
+          <CornerUpLeft strokeWidth={2.1} />
+        </span>
+      )}
       {/* 头像不再是直链：点开选项框（拍一拍 / 访问个人主页 / @ta / 取消） */}
       <Avatar
         as="button"

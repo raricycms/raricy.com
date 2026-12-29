@@ -92,6 +92,8 @@ export interface ChatRmdMessageProps {
    * 成离底，原本贴底的用户会中断跟随（见 ChatApp 的 handleContentBeforeChange）。
    */
   onBeforeContentChange?: () => void;
+  /** 当前登录用户名：区分正文 @我 与 @他人 胶囊语义 */
+  currentUsername?: string;
   className?: string;
 }
 
@@ -142,6 +144,7 @@ export default function ChatRmdMessage({
   onImageClick,
   onContentChange,
   onBeforeContentChange,
+  currentUsername,
   className,
 }: ChatRmdMessageProps) {
   const context = useChatRmd();
@@ -464,6 +467,7 @@ export default function ChatRmdMessage({
           hostData={hostData}
           hostRenderer={hostRenderer}
           urlPolicy={activeUrlPolicy}
+          currentUsername={currentUsername}
         />
       ) : (
         content

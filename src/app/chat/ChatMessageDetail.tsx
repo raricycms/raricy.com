@@ -46,6 +46,7 @@ export default function ChatMessageDetail({
   canReply,
   canCopy,
   canDelete,
+  currentUsername,
   onToggleSave,
   onReply,
   onCopy,
@@ -63,6 +64,7 @@ export default function ChatMessageDetail({
   /** 有正文且未删除 / 非拍一拍：复制走正文原文（不是渲染后的富文本）。 */
   canCopy: boolean;
   canDelete: boolean;
+  currentUsername?: string;
   onToggleSave: (m: ChatMessageDTO) => void;
   onReply: (m: ChatMessageDTO) => void;
   onCopy: (m: ChatMessageDTO) => void;
@@ -102,10 +104,10 @@ export default function ChatMessageDetail({
   const time = fmtFullTime(msg.created_at);
 
   return createPortal(
-    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
+    <div className={`modal-overlay chat-sheet-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
       <div
         ref={dialogRef}
-        className="modal-dialog chat-detail"
+        className="modal-dialog chat-detail chat-sheet-modal"
         role="dialog"
         aria-modal="true"
         aria-label="消息详情"
@@ -113,6 +115,7 @@ export default function ChatMessageDetail({
         onClick={(e) => e.stopPropagation()}
       >
         <div className="modal-content chat-detail__card">
+          <div className="chat-sheet__handle chat-sheet__handle--modal" aria-hidden="true" />
           <div className="chat-detail__bar">
             <h3 className="chat-detail__title">消息详情</h3>
             <button
@@ -172,6 +175,7 @@ export default function ChatMessageDetail({
               content={msg.content}
               phase="final"
               allowBareImage={!msg.image && !msg.image_missing && !msg.blog && !msg.blog_missing}
+              currentUsername={currentUsername}
               onImageClick={onImageClick}
             />
 

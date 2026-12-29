@@ -54,9 +54,8 @@ test.describe('讨论头像选项框', () => {
       '拍一拍',
       '访问个人主页',
       '@ta',
-      '取消',
     ]);
-    await expect(menu.locator('.chat-menu__sep')).toHaveCount(1);
+    await expect(menu.locator('.chat-menu__sep')).toHaveCount(0);
     // 链接补了 role="menuitem"（ARIA menu 里的项必须是一等菜单项，读屏才认），
     // 所以 getByRole('link') 不再命中 —— 用 menuitem 定位，href 仍是同一契约。
     await expect(menu.getByRole('menuitem', { name: '访问个人主页' })).toHaveAttribute(
@@ -98,7 +97,7 @@ test.describe('讨论头像选项框', () => {
     await expect(menu).toHaveCount(0);
   });
 
-  test('取消关掉菜单；拍一拍渲染成居中系统行，本人被拍时高亮', async ({ page }) => {
+  test('Esc 关掉菜单；拍一拍渲染成居中系统行，本人被拍时高亮', async ({ page }) => {
     await loginViaApi(page, SEED_USERS.core.username);
     const marker = `e2e-pat-${uniqueTag()}`;
     await postLobby(page, marker);
@@ -107,11 +106,11 @@ test.describe('讨论头像选项框', () => {
     const row = msgRow(page, marker);
     await expect(row).toBeVisible();
 
-    // 取消：菜单收起，什么都不发生
+    // Esc：菜单收起，什么都不发生
     await row.locator('.chat-msg__avatar').click();
     const menu = page.locator('.chat-menu');
     await expect(menu).toBeVisible();
-    await menu.getByRole('menuitem', { name: '取消' }).click();
+    await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
 
     // 再点开 → 拍一拍自己（本条是本人发的消息，头像在右 → 覆盖右对齐分支）

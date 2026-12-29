@@ -34,7 +34,6 @@
 
 import { useEffect, useRef, useState } from 'react';
 import RaricyLoader from './RaricyLoader';
-import { useExitTransition } from './useExitTransition';
 import {
   EMOJI_COLLECTION,
   EMOJI_COLLECTION_TITLE,
@@ -186,7 +185,6 @@ export default function StickerPicker({
   const [activeKey, setActiveKey] = useState<string | null>(readSavedCollection);
   const rootRef = useRef<HTMLDivElement | null>(null);
   const bodyRef = useRef<HTMLDivElement | null>(null);
-  const { leaving, requestClose } = useExitTransition(onClose, 200);
 
   useEffect(() => {
     let cancelled = false;
@@ -205,25 +203,25 @@ export default function StickerPicker({
     };
   }, []);
 
-  // 点面板外面关掉；Esc 也关。
+  // 点面板外面关掉；Esc 也关（pointerdown 兼容桌面鼠标与触屏单点；退场动效由 RichComposer 外壳接管）。
   useEffect(() => {
-    const onDown = (e: MouseEvent) => {
+    const onDown = (e: PointerEvent) => {
       const t = e.target as HTMLElement | null;
       if (!t) return;
-      // 工具条上那个开关按钮自己会 toggle，这里让开，否则会「关了又开」
-      if (t.closest('[data-sticker-toggle]')) return;
-      if (rootRef.current && !rootRef.current.contains(t)) requestClose();
+      // 工具条开关按钮及贴底 Sheet 外壳（含顶部拖拽条）内部均不视为外部点击
+      if (t.closest('[data-sticker-toggle], .sticker-picker-wrap')) return;
+      if (rootRef.current && !rootRef.current.contains(t)) onClose();
     };
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') requestClose();
+      if (e.key === 'Escape') onClose();
     };
-    document.addEventListener('mousedown', onDown);
+    document.addEventListener('pointerdown', onDown);
     document.addEventListener('keydown', onKey);
     return () => {
-      document.removeEventListener('mousedown', onDown);
+      document.removeEventListener('pointerdown', onDown);
       document.removeEventListener('keydown', onKey);
     };
-  }, [requestClose]);
+  }, [onClose]);
 
   // 黄脸**永远排在最前**，也是没有记忆 / 记忆失效时的落点 —— 对齐微信：打开面板
   // 先看到标准表情，站长的自制合集往后排。
@@ -304,7 +302,7 @@ export default function StickerPicker({
   }, [loading, current.key, current.stickers]);
 
   return (
-    <div className={`sticker-picker${leaving ? ' is-leaving' : ''}`} ref={rootRef}>
+    <div className="sticker-picker" ref={rootRef}>
       {loading ? (
         <RaricyLoader size={36} variant="compact" delayMs={0} label="加载表情…" />
       ) : failed ? (

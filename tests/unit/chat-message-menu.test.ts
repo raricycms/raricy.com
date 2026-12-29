@@ -91,11 +91,20 @@ afterEach(async () => {
 /** 挂一条消息，返回根节点与几个 spy。 */
 async function mountMessage(
   msg: ChatMessageDTO,
-  opts: { canDelete?: boolean; canSave?: boolean; isMine?: boolean; onImageClick?: () => void } = {}
+  opts: {
+    canDelete?: boolean;
+    canSave?: boolean;
+    isMine?: boolean;
+    onImageClick?: () => void;
+    onSwipeReply?: (m: ChatMessageDTO) => void;
+    onSurfaceTap?: () => void;
+  } = {}
 ) {
   const onOpenMenu = vi.fn();
   const onOpenDetail = vi.fn();
   const onImageClick = opts.onImageClick ?? vi.fn();
+  const onSwipeReply = opts.onSwipeReply ?? vi.fn();
+  const onSurfaceTap = opts.onSurfaceTap ?? vi.fn();
   const container = await mount(
     createElement(ChatMessageItem, {
       msg,
@@ -106,13 +115,15 @@ async function mountMessage(
       canSave: opts.canSave ?? false,
       onOpenMenu,
       onOpenDetail,
+      onSwipeReply,
+      onSurfaceTap,
       onAvatarClick: () => {},
       onJumpToReply: () => {},
       onImageClick,
     })
   );
   const row = container.querySelector<HTMLElement>('.chat-msg, .chat-pat')!;
-  return { row, onOpenMenu, onOpenDetail, onImageClick };
+  return { row, onOpenMenu, onOpenDetail, onImageClick, onSwipeReply, onSurfaceTap };
 }
 
 describe('消息操作入口（右键 / 长按）与详情', () => {
@@ -142,20 +153,49 @@ describe('消息操作入口（右键 / 长按）与详情', () => {
     expect(row.querySelector('[aria-label="消息操作"]')).toBeNull();
   });
 
-  it('触屏长按 → 打开操作菜单，且不产生浏览器选区', async () => {
+  it('触屏长按 → 打开底部动作表菜单，且不产生浏览器选区', async () => {
     const { row, onOpenMenu, onOpenDetail } = await mountMessage(dto());
     const content = row.querySelector('.chat-msg__content')!;
     fire(content, pointerEvent('pointerdown', { clientX: 30, clientY: 40, pointerType: 'touch' }));
     expect(row.classList.contains('chat-msg--pressed'), '按下时要有按压反馈').toBe(true);
-    act(() => vi.advanceTimersByTime(600));
+    act(() => vi.advanceTimersByTime(400));
     expect(onOpenMenu).toHaveBeenCalledTimes(1);
-    expect(onOpenMenu.mock.calls[0][1]).toMatchObject({ x: 30, y: 40, fromKeyboard: false });
+    expect(onOpenMenu.mock.calls[0][1]).toMatchObject({ x: 30, y: 40, fromKeyboard: false, fromTouch: true });
     expect(row.classList.contains('chat-msg--pressed'), '长按已转为菜单，反馈要撤掉').toBe(false);
     fire(content, pointerEvent('pointerup', { clientX: 30, clientY: 40, pointerType: 'touch' }));
-    // 长按松手后浏览器可能补一个 click：必须吞掉，不能同屏再弹详情。
     fire(content, new MouseEvent('click', { bubbles: true }));
     expect(onOpenDetail).not.toHaveBeenCalled();
     expect(window.getSelection()!.toString()).toBe('');
+  });
+
+  it('触屏轻点正文：收起浮层/键盘，不误弹消息详情', async () => {
+    const { row, onOpenDetail, onSurfaceTap } = await mountMessage(dto());
+    const content = row.querySelector('.chat-msg__content')!;
+    fire(content, pointerEvent('pointerdown', { clientX: 40, clientY: 40, pointerType: 'touch' }));
+    fire(content, pointerEvent('pointerup', { clientX: 40, clientY: 40, pointerType: 'touch' }));
+    fire(content, new MouseEvent('click', { bubbles: true, clientX: 40, clientY: 40 }));
+    expect(onOpenDetail).not.toHaveBeenCalled();
+    expect(onSurfaceTap).toHaveBeenCalledTimes(1);
+  });
+
+  it('触屏水平滑动气泡过阈值 → 触发快速回复（他人右滑 / 自己左滑）', async () => {
+    const { row: mineRow, onSwipeReply: onMineSwipe } = await mountMessage(dto(), { isMine: true });
+    const mineContent = mineRow.querySelector('.chat-msg__content')!;
+    fire(mineContent, pointerEvent('pointerdown', { clientX: 200, clientY: 80, pointerType: 'touch' }));
+    fire(mineContent, pointerEvent('pointermove', { clientX: 180, clientY: 81, pointerType: 'touch' }));
+    fire(mineContent, pointerEvent('pointermove', { clientX: 130, clientY: 82, pointerType: 'touch' }));
+    expect(mineRow.classList.contains('chat-msg--swiping')).toBe(true);
+    fire(mineContent, pointerEvent('pointerup', { clientX: 130, clientY: 82, pointerType: 'touch' }));
+    expect(mineRow.classList.contains('chat-msg--swiping')).toBe(false);
+    expect(onMineSwipe).toHaveBeenCalledTimes(1);
+
+    const { row: otherRow, onSwipeReply: onOtherSwipe } = await mountMessage(dto({ id: 2 }), { isMine: false });
+    const otherContent = otherRow.querySelector('.chat-msg__content')!;
+    fire(otherContent, pointerEvent('pointerdown', { clientX: 80, clientY: 80, pointerType: 'touch' }));
+    fire(otherContent, pointerEvent('pointermove', { clientX: 100, clientY: 81, pointerType: 'touch' }));
+    fire(otherContent, pointerEvent('pointermove', { clientX: 150, clientY: 82, pointerType: 'touch' }));
+    fire(otherContent, pointerEvent('pointerup', { clientX: 150, clientY: 82, pointerType: 'touch' }));
+    expect(onOtherSwipe).toHaveBeenCalledTimes(1);
   });
 
   it('触屏滑动超过容差 → 取消按压反馈与长按计时', async () => {
@@ -290,25 +330,37 @@ describe('菜单项：按消息语境组合', () => {
     return { onClose, onToggleSave, onReply, onCopy, onDelete, items };
   }
 
-  it('私聊自己发的消息：回复 / 复制 / 保存 / 删除 + 取消', async () => {
+  it('私聊自己发的消息：回复 / 复制 / 保存 / 删除', async () => {
     const { items } = await mountMenu({ canSave: true });
-    expect(items()).toEqual(['回复', '复制', '保存', '删除', '取消']);
+    expect(items()).toEqual(['回复', '复制', '保存', '删除']);
     expect(document.querySelectorAll('.chat-menu__sep')).toHaveLength(1);
+  });
+
+  it('触屏底部动作表模式提供「详情与选字」入口', async () => {
+    const onOpenDetail = vi.fn();
+    const { items } = await mountMenu({
+      anchor: { x: 40, y: 40, fromKeyboard: false, fromTouch: true },
+      canSave: true,
+      canDetail: true,
+      onOpenDetail,
+    });
+    expect(document.querySelector('.chat-menu')?.classList.contains('chat-menu--sheet')).toBe(true);
+    expect(items()).toEqual(['回复', '复制', '保存', '详情与选字', '删除']);
   });
 
   it('已保存过 → 保存项变成「已保存」', async () => {
     const { items } = await mountMenu({ canSave: true, saved: true });
-    expect(items()).toEqual(['回复', '复制', '已保存', '删除', '取消']);
+    expect(items()).toEqual(['回复', '复制', '已保存', '删除']);
   });
 
   it('大区里别人的消息：没有保存、没有删除，复制仍在', async () => {
     const { items } = await mountMenu({ canSave: false, canDelete: false });
-    expect(items()).toEqual(['回复', '复制', '取消']);
+    expect(items()).toEqual(['回复', '复制']);
   });
 
   it('拍一拍：只有删除（不能保存、不能回复、不能复制正文）', async () => {
     const { items } = await mountMenu({ canSave: false, canReply: false, canCopy: false });
-    expect(items()).toEqual(['删除', '取消']);
+    expect(items()).toEqual(['删除']);
   });
 
   it('点菜单项先启动退场收起再执行动作，退场结束卸载', async () => {
@@ -343,24 +395,11 @@ describe('菜单项：按消息语境组合', () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it('取消只收菜单，不做动作', async () => {
-    vi.useFakeTimers();
-    const { onClose, onDelete } = await mountMenu({ canSave: true });
-    const cancel = [...document.querySelectorAll<HTMLElement>('.chat-menu [role="menuitem"]')].pop()!;
-    act(() => {
-      cancel.click();
-    });
-    expect(document.querySelector('.chat-menu')?.classList.contains('is-leaving')).toBe(true);
-    act(() => vi.advanceTimersByTime(FEEDBACK_MS));
-    expect(onClose).toHaveBeenCalledTimes(1);
-    expect(onDelete).not.toHaveBeenCalled();
-  });
-
   it('进入菜单后聚焦第一项，方向键 / Home / End 可以选择', async () => {
     await mountMenu({ canSave: true });
     const items = [...document.querySelectorAll<HTMLButtonElement>('[role="menuitem"]')];
     expect(document.activeElement).toBe(items[0]);
-    for (const [key, index] of [['ArrowUp', 4], ['ArrowDown', 0], ['End', 4], ['Home', 0], ['ArrowDown', 1]] as const) {
+    for (const [key, index] of [['ArrowUp', 3], ['ArrowDown', 0], ['End', 3], ['Home', 0], ['ArrowDown', 1]] as const) {
       fire(document.activeElement!, new KeyboardEvent('keydown', { key, bubbles: true, cancelable: true }));
       expect(document.activeElement).toBe(items[index]);
     }

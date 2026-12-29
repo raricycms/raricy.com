@@ -30,9 +30,10 @@ import {
 } from 'lucide-react';
 import { type ChatChannelDTO } from '@/lib/chat-shared';
 import { nowForDb } from '@/lib/db-time';
-import { MOTION_MS } from '@/lib/motion';
+import { FEEDBACK_MS, MOTION_MS } from '@/lib/motion';
 import RaricyLoader from '@/app/components/RaricyLoader';
 import Avatar from '@/app/components/Avatar';
+import { usePresence } from '@/app/components/useExitTransition';
 import ChatChannelMenu, { type ChannelMenuAnchor } from './ChatChannelMenu';
 
 function hasUnreadMark(c: ChatChannelDTO): boolean {
@@ -69,12 +70,14 @@ function parseMediaPreview(text: string): { tag: string | null; rest: string } {
 const SidebarRow = memo(function SidebarRow({
   ch,
   active,
+  hidden = false,
   draftText,
   onClick,
   onOpenMenu,
 }: {
   ch: ChatChannelDTO;
   active: boolean;
+  hidden?: boolean;
   draftText: string;
   onClick: () => void;
   onOpenMenu: (ch: ChatChannelDTO, anchor: ChannelMenuAnchor) => void;
@@ -82,17 +85,22 @@ const SidebarRow = memo(function SidebarRow({
   const isLobby = ch.kind === 'lobby';
   const showMark = hasUnreadMark(ch);
   const markCount = isLobby ? 0 : ch.unread_count;
+  const markPresence = usePresence(showMark, FEEDBACK_MS);
+  const [shownMarkCount, setShownMarkCount] = useState(markCount);
+  useEffect(() => {
+    if (showMark) setShownMarkCount(markCount);
+  }, [showMark, markCount]);
+  const displayMarkCount = showMark ? markCount : shownMarkCount;
   const shortTime = fmtShortTime(ch.last_message?.created_at);
 
   const trimmedDraft = !active ? draftText.trim() : '';
-  let flagKind: 'draft' | 'mention' | 'media' | null = null;
-  let flagLabel = '';
+  let leadFlag: { kind: 'draft' | 'mention'; label: string } | null = null;
+  let mediaTag: string | null = null;
   let authorTag: string | null = null;
   let bodyText = '';
 
   if (trimmedDraft) {
-    flagKind = 'draft';
-    flagLabel = '草稿';
+    leadFlag = { kind: 'draft', label: '草稿' };
     bodyText = trimmedDraft;
   } else if (ch.last_message) {
     const rawContent = ch.last_message.content || '';
@@ -102,127 +110,141 @@ const SidebarRow = memo(function SidebarRow({
       authorTag = ch.last_message.author_name;
     }
     if (isLobby && showMark) {
-      flagKind = 'mention';
-      flagLabel = '有人@你';
-      bodyText = parsed.tag && !cleanText ? parsed.tag : cleanText;
-    } else if (parsed.tag) {
-      flagKind = 'media';
-      flagLabel = parsed.tag;
-      bodyText = cleanText;
-    } else {
-      bodyText = cleanText;
+      leadFlag = { kind: 'mention', label: '有人@你' };
     }
+    mediaTag = parsed.tag;
+    bodyText = cleanText;
   } else {
     bodyText = isLobby ? '来聊聊吧' : '开始对话';
   }
 
   return (
     <div
-      className="chat-chan-wrap"
+      className={`chat-chan-slot${hidden ? ' is-filtered-out' : ''}`}
       data-channel-id={ch.id}
-      onContextMenu={(e) => {
-        e.preventDefault();
-        onOpenMenu(ch, { x: e.clientX, y: e.clientY });
-      }}
+      aria-hidden={hidden || undefined}
+      inert={hidden || undefined}
     >
-      <button
-        type="button"
-        className={`chat-chan${active ? ' is-active' : ''}${showMark ? ' has-unread' : ''}`}
-        onClick={onClick}
-        title={ch.title}
-      >
-        <span className="chat-chan__iconwrap">
-          {isLobby ? (
-            <span className="chat-chan__icon" aria-hidden="true">
-              <MessageCircle strokeWidth={1.75} />
-            </span>
-          ) : ch.peer ? (
-            <Avatar
-              userId={ch.peer.id}
-              frameUrl={ch.peer.frame_url}
-              alt=""
-              loading="lazy"
-              className="chat-chan__avatar"
-            />
-          ) : null}
-          {showMark && (
-            <span
-              className={`chat-chan__mark${markCount > 0 ? ' chat-chan__mark--num' : ''}`}
-              role="img"
-              aria-label={markCount > 0 ? `${markCount} 条未读` : '有新的提及'}
-            >
-              {markCount > 0 && (
-                <span className="chat-chan__mark-num numeric">
-                  {markCount > 99 ? '99+' : markCount}
+      <div className="chat-chan-slot__inner">
+        <div
+          className="chat-chan-wrap"
+          onContextMenu={(e) => {
+            e.preventDefault();
+            onOpenMenu(ch, { x: e.clientX, y: e.clientY });
+          }}
+        >
+          <button
+            type="button"
+            className={`chat-chan${active ? ' is-active' : ''}${showMark ? ' has-unread' : ''}`}
+            onClick={onClick}
+            title={ch.title}
+          >
+            <span className="chat-chan__iconwrap">
+              {isLobby ? (
+                <span className="chat-chan__icon" aria-hidden="true">
+                  <MessageCircle strokeWidth={1.75} />
                 </span>
-              )}
-            </span>
-          )}
-        </span>
-        <span className="chat-chan__main">
-          <span className="chat-chan__top">
-            <span className="chat-chan__title">
-              <span className="chat-chan__title-text">{ch.title}</span>
-              {ch.pinned && !isLobby && (
-                <span className="chat-chan__pin" aria-label="已置顶" title="已置顶">
-                  <Pin strokeWidth={2.1} aria-hidden="true" />
-                </span>
-              )}
-              {ch.muted && (
-                <span className="chat-chan__muted" aria-label="已静音" title="已静音">
-                  <VolumeX strokeWidth={2.1} aria-hidden="true" />
-                </span>
-              )}
-            </span>
-            {shortTime && <span className="chat-chan__time numeric">{shortTime}</span>}
-          </span>
-          <span className="chat-chan__preview-line">
-            {(() => {
-              const hasLeadingFlag =
-                flagKind === 'draft' ||
-                flagKind === 'mention' ||
-                !!authorTag ||
-                (flagKind === 'media' && !!bodyText);
-              const soloMedia = flagKind === 'media' && !authorTag && !bodyText;
-              return (
+              ) : ch.peer ? (
+                <Avatar
+                  userId={ch.peer.id}
+                  frameUrl={ch.peer.frame_url}
+                  alt=""
+                  loading="lazy"
+                  className="chat-chan__avatar"
+                />
+              ) : null}
+              {markPresence.mounted && (
                 <span
-                  className={`chat-chan__preview${hasLeadingFlag ? ' chat-chan__preview--nested' : ''}${soloMedia ? ' chat-chan__preview--solo' : ''}`}
+                  className={`chat-chan__mark${displayMarkCount > 0 ? ' chat-chan__mark--num' : ''}${markPresence.leaving ? ' is-leaving' : ''}`}
+                  role="img"
+                  aria-label={displayMarkCount > 0 ? `${displayMarkCount} 条未读` : '有新的提及'}
                 >
-                  {(flagKind === 'draft' || flagKind === 'mention') && (
-                    <span className={`chat-chan__flag chat-chan__flag--${flagKind}`}>{flagLabel}</span>
-                  )}
-                  {authorTag && (
-                    <span className="chat-chan__flag chat-chan__flag--author">{authorTag}</span>
-                  )}
-                  {flagKind === 'media' && !soloMedia && (
-                    <span className="chat-chan__flag chat-chan__flag--media">{flagLabel}</span>
-                  )}
-                  {soloMedia ? (
-                    <span className="chat-chan__preview-text chat-chan__preview-text--media">{flagLabel}</span>
-                  ) : (
-                    bodyText && <span className="chat-chan__preview-text">{bodyText}</span>
+                  {displayMarkCount > 0 && (
+                    <span className="chat-chan__mark-num numeric">
+                      {displayMarkCount > 99 ? '99+' : displayMarkCount}
+                    </span>
                   )}
                 </span>
-              );
-            })()}
-          </span>
-        </span>
-      </button>
-      <button
-        type="button"
-        className="chat-chan__more"
-        onClick={(e) =>
-          onOpenMenu(ch, {
-            rect: e.currentTarget.getBoundingClientRect(),
-            trigger: e.currentTarget,
-            fromKeyboard: e.currentTarget.matches(':focus-visible'),
-          })
-        }
-        aria-label={`${ch.title} 的更多操作`}
-        title="更多操作"
-      >
-        <MoreHorizontal strokeWidth={1.9} aria-hidden="true" />
-      </button>
+              )}
+            </span>
+            <span className="chat-chan__main">
+              <span className="chat-chan__top">
+                <span className="chat-chan__title">
+                  <span className="chat-chan__title-text">{ch.title}</span>
+                  {ch.pinned && !isLobby && (
+                    <span className="chat-chan__pin" aria-label="已置顶" title="已置顶">
+                      <Pin strokeWidth={2.1} aria-hidden="true" />
+                    </span>
+                  )}
+                  {ch.muted && (
+                    <span className="chat-chan__muted" aria-label="已静音" title="已静音">
+                      <VolumeX strokeWidth={2.1} aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+                {shortTime && <span className="chat-chan__time numeric">{shortTime}</span>}
+              </span>
+              <span className="chat-chan__preview-line">
+                {(() => {
+                  const soloMedia = !!mediaTag && !leadFlag && !authorTag && !bodyText;
+                  const hasLeadingPill = !!leadFlag || (!!mediaTag && !soloMedia && !authorTag);
+                  const hasTrailingPill = !!mediaTag && !soloMedia && !bodyText;
+                  return (
+                    <span
+                      className={`chat-chan__preview${hasLeadingPill ? ' chat-chan__preview--nested' : ''}${hasTrailingPill ? ' chat-chan__preview--tail' : ''}${soloMedia ? ' chat-chan__preview--solo' : ''}`}
+                    >
+                      {leadFlag && (
+                        <span className={`chat-chan__flag chat-chan__flag--${leadFlag.kind}`}>
+                          {leadFlag.label}
+                        </span>
+                      )}
+                      {mediaTag ? (
+                        soloMedia ? (
+                          <span className="chat-chan__preview-text chat-chan__preview-text--media">
+                            {mediaTag}
+                          </span>
+                        ) : (
+                          <>
+                            {authorTag && (
+                              <span className="chat-chan__author chat-chan__author--before-flag">
+                                <span className="chat-chan__author-name">{authorTag}</span>：
+                              </span>
+                            )}
+                            <span className="chat-chan__flag chat-chan__flag--media">{mediaTag}</span>
+                            {bodyText && <span className="chat-chan__preview-text">{bodyText}</span>}
+                          </>
+                        )
+                      ) : authorTag ? (
+                        <span className="chat-chan__preview-text">
+                          <span className="chat-chan__author">{authorTag}：</span>
+                          {bodyText}
+                        </span>
+                      ) : (
+                        bodyText && <span className="chat-chan__preview-text">{bodyText}</span>
+                      )}
+                    </span>
+                  );
+                })()}
+              </span>
+            </span>
+          </button>
+          <button
+            type="button"
+            className="chat-chan__more"
+            onClick={(e) =>
+              onOpenMenu(ch, {
+                rect: e.currentTarget.getBoundingClientRect(),
+                trigger: e.currentTarget,
+                fromKeyboard: e.currentTarget.matches(':focus-visible'),
+              })
+            }
+            aria-label={`${ch.title} 的更多操作`}
+            title="更多操作"
+          >
+            <MoreHorizontal strokeWidth={1.9} aria-hidden="true" />
+          </button>
+        </div>
+      </div>
     </div>
   );
 });
@@ -231,6 +253,7 @@ export default function ChatSidebar({
   channels,
   activeId,
   collapsed,
+  drawerOpen = false,
   loaded,
   drafts,
   searchInputRef,
@@ -247,6 +270,8 @@ export default function ChatSidebar({
   channels: ChatChannelDTO[];
   activeId: string | null;
   collapsed: boolean;
+  /** 移动端抽屉开合态：关闭抽屉或切换频道时自动清掉残余会话菜单，杜绝幽灵菜单。 */
+  drawerOpen?: boolean;
   loaded: boolean;
   drafts: Record<string, string>;
   searchInputRef: RefObject<HTMLInputElement | null>;
@@ -264,6 +289,11 @@ export default function ChatSidebar({
   const [filterMode, setFilterMode] = useState<'all' | 'unread'>('all');
   const [searchQuery, setSearchQuery] = useState('');
   const listRef = useRef<HTMLDivElement>(null);
+
+  // 切频道或移动端关抽屉时立即清掉会话菜单，防止菜单悬空滞留在消息主区上
+  useEffect(() => {
+    setMenu(null);
+  }, [activeId, drawerOpen]);
   // 首屏频道落地只播一次轻柔错峰入场，避免后续筛选/重排重复闪播
   const enteredOnceRef = useRef(false);
   const [listEntering, setListEntering] = useState(false);
@@ -290,6 +320,11 @@ export default function ChatSidebar({
       ),
     [visible]
   );
+  const [shownUnreadTotal, setShownUnreadTotal] = useState(unreadTotal);
+  useEffect(() => {
+    if (unreadTotal > 0) setShownUnreadTotal(unreadTotal);
+  }, [unreadTotal]);
+  const displayUnreadTotal = unreadTotal > 0 ? unreadTotal : shownUnreadTotal;
 
   const filtered = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
@@ -306,9 +341,12 @@ export default function ChatSidebar({
     });
   }, [visible, filterMode, searchQuery, drafts]);
 
+  const filteredIds = useMemo(() => new Set(filtered.map((c) => c.id)), [filtered]);
   const filterKey = `${filterMode}:${searchQuery.trim()}`;
-  const orderKey = filtered.map((c) => c.id).join(',');
+  const orderKey = visible.map((c) => c.id).join(',');
 
+  // 持久 DOM 搭配 0fr↔1fr 承载「全部 / 未读」及搜索筛选的可打断展开收拢；
+  // 同一筛选下发生置顶/取消置顶/新消息上浮时，仍由 WAAPI FLIP 承担 720ms 滑移重排。
   useLayoutEffect(() => {
     const container = listRef.current;
     if (!container) return;
@@ -322,18 +360,21 @@ export default function ChatSidebar({
 
     for (const row of rows) {
       const id = row.dataset.channelId;
-      if (!id) continue;
-      // 先记当前视觉位置（若已有进行中的 FLIP 动画），再取消旧动画读真实目标布局位
+      if (!id || row.classList.contains('is-filtered-out')) continue;
+      // 仅管理本 hook 创建的 FLIP WAAPI 动画，绝不误杀 CSS 0fr↔1fr / opacity 过渡
+      const flipAnims =
+        typeof row.getAnimations === 'function'
+          ? row.getAnimations().filter((a) => a.id === 'chat-chan-flip')
+          : [];
       const visualBefore = row.getBoundingClientRect().top;
-      const anims = typeof row.getAnimations === 'function' ? row.getAnimations() : [];
-      if (anims.length > 0) {
-        anims.forEach((a) => a.cancel());
+      if (flipAnims.length > 0) {
+        flipAnims.forEach((a) => a.cancel());
       }
       const nextTop = row.getBoundingClientRect().top;
       nextTops.set(id, nextTop);
 
       if (sameFilter && !reduced && prevTops.has(id)) {
-        const originTop = anims.length > 0 ? visualBefore : prevTops.get(id)!;
+        const originTop = flipAnims.length > 0 ? visualBefore : prevTops.get(id)!;
         const dy = originTop - nextTop;
         if (Math.abs(dy) >= 2 && typeof row.animate === 'function') {
           row.animate(
@@ -342,6 +383,7 @@ export default function ChatSidebar({
               { transform: 'translate3d(0, 0, 0)' },
             ],
             {
+              id: 'chat-chan-flip',
               duration: MOTION_MS,
               easing: 'cubic-bezier(0.16, 1, 0.3, 1)',
             }
@@ -354,8 +396,18 @@ export default function ChatSidebar({
     prevFilterKeyRef.current = filterKey;
   }, [orderKey, filterKey]);
 
-  const lobbyRows = filtered.filter((c) => c.kind === 'lobby');
-  const directRows = filtered.filter((c) => c.kind !== 'lobby');
+  const lobbyRows = useMemo(() => visible.filter((c) => c.kind === 'lobby'), [visible]);
+  const directRows = useMemo(() => visible.filter((c) => c.kind !== 'lobby'), [visible]);
+  const hasVisibleLobby = lobbyRows.some((c) => filteredIds.has(c.id));
+  const hasVisibleDirect = directRows.some((c) => filteredIds.has(c.id));
+
+  const showFilteredEmpty = visible.length > 0 && filtered.length === 0;
+  const trimmedSearch = searchQuery.trim();
+  const [emptyQuerySnapshot, setEmptyQuerySnapshot] = useState(trimmedSearch);
+  useEffect(() => {
+    if (showFilteredEmpty) setEmptyQuerySnapshot(trimmedSearch);
+  }, [showFilteredEmpty, trimmedSearch]);
+  const displayEmptyQuery = showFilteredEmpty ? trimmedSearch : emptyQuerySnapshot;
 
   return (
     <aside className="chat-sidebar" aria-label="会话列表">
@@ -386,16 +438,6 @@ export default function ChatSidebar({
             </button>
           )}
         </div>
-        {/* 折叠态专用搜索触发圆钮：点击自动展开并聚焦搜索框 */}
-        <button
-          type="button"
-          className="chat-sidebar__search-trigger"
-          onClick={onExpandAndFocusSearch}
-          title="搜索会话 (Ctrl+K)"
-          aria-label="搜索会话"
-        >
-          <Search strokeWidth={1.85} aria-hidden="true" />
-        </button>
         <button
           type="button"
           className="chat-new-btn"
@@ -407,7 +449,7 @@ export default function ChatSidebar({
         </button>
       </div>
 
-      {/* 第二行微筛选条（全站标准 .segmented 胶囊滑块 + 全部标为已读；折叠态走 0fr 平滑收拢） */}
+      {/* 第二行（48px 恒定高度）：展开态为「全部 / 未读」+ 全部标为已读，折叠态原位交叉淡显为搜索圆钮，保证会话列表 0px 竖向零跳动 */}
       <div className="chat-sidebar__filter-shell">
         <div className="chat-sidebar__filter">
           <div
@@ -439,11 +481,16 @@ export default function ChatSidebar({
               onClick={() => setFilterMode('unread')}
             >
               <span>未读</span>
-              {unreadTotal > 0 && (
-                <span className="chat-sidebar__tab-count numeric">
-                  {unreadTotal > 99 ? '99+' : unreadTotal}
+              <span
+                className={`chat-sidebar__tab-count-slot${unreadTotal === 0 ? ' is-empty' : ''}`}
+                aria-hidden={unreadTotal === 0 || undefined}
+              >
+                <span className="chat-sidebar__tab-count-inner">
+                  <span className="chat-sidebar__tab-count numeric">
+                    {displayUnreadTotal > 99 ? '99+' : displayUnreadTotal}
+                  </span>
                 </span>
-              )}
+              </span>
             </button>
           </div>
           <button
@@ -457,6 +504,16 @@ export default function ChatSidebar({
             <CheckCheck strokeWidth={1.85} aria-hidden="true" />
           </button>
         </div>
+        {/* 折叠态专用搜索触发圆钮：点击自动展开并聚焦搜索框 */}
+        <button
+          type="button"
+          className="chat-sidebar__search-trigger"
+          onClick={onExpandAndFocusSearch}
+          title="搜索会话 (Ctrl+K)"
+          aria-label="搜索会话"
+        >
+          <Search strokeWidth={1.85} aria-hidden="true" />
+        </button>
       </div>
 
       <div
@@ -469,19 +526,24 @@ export default function ChatSidebar({
             key={c.id}
             ch={c}
             active={c.id === activeId}
+            hidden={!filteredIds.has(c.id)}
             draftText={drafts[c.id] ?? ''}
             onClick={() => onSelect(c.id)}
             onOpenMenu={(ch, anchor) => setMenu({ ch, anchor })}
           />
         ))}
         {lobbyRows.length > 0 && directRows.length > 0 && (
-          <div className="chat-chan-gap" aria-hidden="true" />
+          <div
+            className={`chat-chan-gap${!(hasVisibleLobby && hasVisibleDirect) ? ' is-hidden' : ''}`}
+            aria-hidden="true"
+          />
         )}
         {directRows.map((c) => (
           <SidebarRow
             key={c.id}
             ch={c}
             active={c.id === activeId}
+            hidden={!filteredIds.has(c.id)}
             draftText={drafts[c.id] ?? ''}
             onClick={() => onSelect(c.id)}
             onOpenMenu={(ch, anchor) => setMenu({ ch, anchor })}
@@ -494,24 +556,32 @@ export default function ChatSidebar({
           ) : (
             <RaricyLoader size={28} variant="compact" delayMs={0} label="加载会话…" />
           )
-        ) : filtered.length === 0 ? (
-          <div className="chat-sidebar__empty fade-enter">
-            <span>
-              {searchQuery.trim()
-                ? `未找到「${searchQuery.trim()}」相关会话`
-                : '暂无未读会话'}
-            </span>
-            {searchQuery.trim() && (
-              <button
-                type="button"
-                className="chat-sidebar__empty-cta"
-                onClick={() => onNewChat(searchQuery.trim())}
-              >
-                搜索用户并发起私聊
-              </button>
-            )}
+        ) : (
+          <div
+            className={`chat-sidebar__empty-slot${showFilteredEmpty ? '' : ' is-hidden'}`}
+            aria-hidden={!showFilteredEmpty || undefined}
+            inert={!showFilteredEmpty || undefined}
+          >
+            <div className="chat-sidebar__empty-inner">
+              <div className="chat-sidebar__empty">
+                <span>
+                  {displayEmptyQuery
+                    ? `未找到「${displayEmptyQuery}」相关会话`
+                    : '暂无未读会话'}
+                </span>
+                {displayEmptyQuery && (
+                  <button
+                    type="button"
+                    className="chat-sidebar__empty-cta"
+                    onClick={() => onNewChat(displayEmptyQuery)}
+                  >
+                    搜索用户并发起私聊
+                  </button>
+                )}
+              </div>
+            </div>
           </div>
-        ) : null}
+        )}
       </div>
 
       {/* 底部单行收口：左「保存的消息」+ 右「折叠侧栏 / 关闭抽屉」 */}

@@ -15,7 +15,7 @@ import Avatar from '@/app/components/Avatar';
 import { confirmDialog } from '@/app/components/confirm';
 import { usePresence } from '@/app/components/useExitTransition';
 import { FEEDBACK_MS } from '@/lib/motion';
-import { ArrowDown, ArrowRight, Menu, MessageCircle } from 'lucide-react';
+import { ArrowDown, ArrowRight, ChevronLeft, MessageCircle, User } from 'lucide-react';
 import type { ChatChannelDTO, ChatMessageDTO, ChatStreamEvent } from '@/lib/chat-shared';
 import {
   CHAT_LOBBY_ID,
@@ -323,6 +323,15 @@ export default function ChatApp({
   const userScrollUntilRef = useRef(0);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(initialSidebarCollapsed);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  /** 递增信号：轻点消息列表空白/气泡时通知 RichComposer 一键收起表情与「+」面板 */
+  const [composerDismissTick, setComposerDismissTick] = useState(0);
+  const dismissComposerOverlays = useCallback(() => {
+    const activeEl = document.activeElement;
+    if (activeEl && activeEl === textareaRef.current) {
+      textareaRef.current?.blur();
+    }
+    setComposerDismissTick((n) => n + 1);
+  }, []);
   /** 首次频道列表加载完成（区分「加载中」与「专注模式空态」） */
   const [channelsLoaded, setChannelsLoaded] = useState(false);
   /** 首屏加载失败原因；null = 没失败。失败不能与「加载中」同形（见主区渲染）。 */
@@ -435,6 +444,146 @@ export default function ChatApp({
   const pageRef = useRef<HTMLDivElement>(null);
   useChatViewport(pageRef);
 
+  // ── 移动端抽屉跟手滑移手势（左缘右滑拉出 / 抽屉与遮罩左滑关闭）──────────────
+  const drawerOpenRef = useRef(drawerOpen);
+  drawerOpenRef.current = drawerOpen;
+  const anyModalOpenRef = useRef(false);
+  anyModalOpenRef.current =
+    modalOpen || searchOpen || quoteOpen || lightbox !== null || overlayOpen;
+
+  useEffect(() => {
+    const page = pageRef.current;
+    if (!page) return;
+    let mode: 'open' | 'close' | null = null;
+    let locked = false;
+    let startX = 0;
+    let startY = 0;
+    let lastX = 0;
+    let lastT = 0;
+    let vx = 0;
+    let drawerW = 304;
+
+    const getEls = () => ({
+      sb: page.querySelector<HTMLElement>('.chat-sidebar'),
+      scrim: page.querySelector<HTMLElement>('.chat-drawer-scrim'),
+    });
+
+    const cleanupDrag = () => {
+      const { sb, scrim } = getEls();
+      if (sb) {
+        sb.style.transition = '';
+        sb.style.transform = '';
+      }
+      if (scrim) {
+        scrim.style.transition = '';
+        scrim.style.opacity = '';
+        scrim.style.pointerEvents = '';
+      }
+      mode = null;
+      locked = false;
+    };
+
+    const onTouchStart = (e: TouchEvent) => {
+      if (e.touches.length !== 1) return;
+      if (window.innerWidth > DRAWER_MAX_WIDTH) return;
+      if (anyModalOpenRef.current) return;
+      const t = e.touches[0];
+      const isOpen = drawerOpenRef.current;
+      if (!isOpen) {
+        // 仅在左缘 28px 触发右滑拉出，绝不和气泡水平滑动冲突
+        if (t.clientX > 28) return;
+        mode = 'open';
+      } else {
+        mode = 'close';
+      }
+      const { sb } = getEls();
+      drawerW = sb?.offsetWidth || 304;
+      locked = false;
+      startX = t.clientX;
+      startY = t.clientY;
+      lastX = t.clientX;
+      lastT = performance.now();
+      vx = 0;
+    };
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (!mode || e.touches.length !== 1) return;
+      const t = e.touches[0];
+      const dx = t.clientX - startX;
+      const dy = t.clientY - startY;
+
+      if (!locked) {
+        if (Math.abs(dy) > 12 && Math.abs(dy) >= Math.abs(dx)) {
+          mode = null;
+          return;
+        }
+        if (mode === 'open' && dx > 10 && dx > Math.abs(dy) * 1.4) {
+          locked = true;
+        } else if (mode === 'close' && dx < -10 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+          locked = true;
+        } else {
+          return;
+        }
+        const { sb, scrim } = getEls();
+        if (sb) sb.style.transition = 'none';
+        if (scrim) {
+          scrim.style.transition = 'none';
+          scrim.style.pointerEvents = 'auto';
+        }
+      }
+
+      if (e.cancelable) e.preventDefault();
+      const now = performance.now();
+      const dt = Math.max(1, now - lastT);
+      vx = (t.clientX - lastX) / dt;
+      lastX = t.clientX;
+      lastT = now;
+
+      const progress =
+        mode === 'open'
+          ? Math.max(0, Math.min(1, dx / drawerW))
+          : Math.max(0, Math.min(1, 1 + dx / drawerW));
+      const { sb, scrim } = getEls();
+      if (sb) {
+        sb.style.transform = `translate3d(${((progress - 1) * drawerW).toFixed(1)}px, 0, 0)`;
+      }
+      if (scrim) {
+        scrim.style.opacity = progress.toFixed(3);
+      }
+    };
+
+    const onTouchEnd = () => {
+      if (!mode) return;
+      const wasLocked = locked;
+      const curMode = mode;
+      const dx = lastX - startX;
+      cleanupDrag();
+      if (!wasLocked) return;
+      if (curMode === 'open') {
+        if (dx > Math.min(84, drawerW * 0.28) || vx > 0.35) {
+          textareaRef.current?.blur();
+          setDrawerOpen(true);
+        }
+      } else if (curMode === 'close') {
+        if (-dx > Math.min(84, drawerW * 0.28) || vx < -0.35) {
+          setDrawerOpen(false);
+        }
+      }
+    };
+
+    page.addEventListener('touchstart', onTouchStart, { passive: true });
+    page.addEventListener('touchmove', onTouchMove, { passive: false });
+    page.addEventListener('touchend', onTouchEnd, { passive: true });
+    page.addEventListener('touchcancel', cleanupDrag, { passive: true });
+    return () => {
+      cleanupDrag();
+      page.removeEventListener('touchstart', onTouchStart);
+      page.removeEventListener('touchmove', onTouchMove);
+      page.removeEventListener('touchend', onTouchEnd);
+      page.removeEventListener('touchcancel', cleanupDrag);
+    };
+  }, []);
+
   /**
    * 列表滚动活跃度：wheel / touchmove / 高速 scroll 期间暂停 RMD 编译派发，
    * 减速或停止 180ms 后恢复（见 useChatScrollActivity.ts）。document 捕获按
@@ -446,6 +595,34 @@ export default function ChatApp({
     () => channels.find((c) => c.id === activeId) ?? null,
     [channels, activeId]
   );
+
+  // ── 列表高度收缩自动跟底（软键盘弹起 / 表情面板展开 / 附件条出现时防遮挡最新消息）──
+  // 必须依赖 activeChannel?.id：首屏加载时 activeId 已有初始值但 activeChannel 仍为 null，
+  // .chat-list 尚未挂载；等 activeChannel 落地挂载列表后再绑定 ResizeObserver。
+  const activeChannelId = activeChannel?.id ?? null;
+  useEffect(() => {
+    const el = listRef.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    let prevHeight = el.clientHeight;
+    const ro = new ResizeObserver(() => {
+      const nextHeight = el.clientHeight;
+      if (prevHeight > 0 && nextHeight > 0 && nextHeight < prevHeight) {
+        const prevDistFromBottom = el.scrollHeight - el.scrollTop - prevHeight;
+        if (
+          prevDistFromBottom < 140 &&
+          !historyViewRef.current &&
+          !overlayOpenRef.current &&
+          pendingJumpRef.current === null &&
+          jumpSettleTimerRef.current === null
+        ) {
+          el.scrollTop = Math.max(0, el.scrollHeight - nextHeight);
+        }
+      }
+      prevHeight = nextHeight;
+    });
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, [activeChannelId]);
 
   /**
    * 当前大区是否不可用：SSR 的首屏值 **或** 频道列表里出现了不可用的行。
@@ -2340,6 +2517,7 @@ export default function ChatApp({
         channels={channels}
         activeId={activeId}
         collapsed={sidebarCollapsed}
+        drawerOpen={drawerOpen}
         loaded={channelsLoaded}
         drafts={draftPreviews}
         searchInputRef={sidebarSearchRef}
@@ -2375,10 +2553,13 @@ export default function ChatApp({
                 <button
                   type="button"
                   className="chat-main__menu"
-                  onClick={() => setDrawerOpen((v) => !v)}
+                  onClick={() => {
+                    textareaRef.current?.blur();
+                    setDrawerOpen((v) => !v);
+                  }}
                   aria-label={`切换会话列表${anyUnreadMark ? '（有新消息）' : ''}`}
                 >
-                  <Menu strokeWidth={1.9} />
+                  <ChevronLeft strokeWidth={2.1} aria-hidden="true" />
                   {anyUnreadMark && !drawerOpen && (
                     <span className="chat-main__menu-dot" aria-hidden="true" />
                   )}
@@ -2404,8 +2585,15 @@ export default function ChatApp({
                 </div>
                 <span className="chat-main__spacer" />
                 {activeChannel.kind === 'direct' && activeChannel.peer && (
-                  <Link className="chat-main__profile-link" href={`/u/${activeChannel.peer.id}`}>
-                    个人资料 <ArrowRight aria-hidden="true" />
+                  <Link
+                    className="chat-main__profile-link"
+                    href={`/u/${activeChannel.peer.id}`}
+                    aria-label="查看个人资料"
+                    title="个人资料"
+                  >
+                    <User className="chat-main__profile-icon" strokeWidth={1.85} aria-hidden="true" />
+                    <span className="chat-main__profile-label">个人资料</span>
+                    <ArrowRight className="chat-main__profile-arrow" aria-hidden="true" />
                   </Link>
                 )}
                 <SearchButton onClick={() => setSearchOpen(true)} />
@@ -2417,6 +2605,12 @@ export default function ChatApp({
               ref={listRef}
               data-smooth-scroll
               onScroll={handleListScroll}
+              onClick={(e) => {
+                // 轻点聊天列表空白处顺手收起软键盘与表情 / 「+」浮层
+                const target = e.target as HTMLElement | null;
+                if (target?.closest('a, button, img, input, textarea, .chat-msg__content')) return;
+                dismissComposerOverlays();
+              }}
               onWheel={(event) => {
                 if (event.ctrlKey) return; // Ctrl + wheel 是浏览器缩放，不滚列表
                 stopBottomScroll();
@@ -2459,6 +2653,8 @@ export default function ChatApp({
                 onLoadOlder={loadOlder}
                 onOpenMenu={openMessageMenu}
                 onOpenDetail={openMessageDetail}
+                onSwipeReply={handleReply}
+                onSurfaceTap={dismissComposerOverlays}
                 onAvatarClick={openAvatarMenu}
                 onJumpToReply={jumpToMessage}
                 onImageClick={openLightbox}
@@ -2512,6 +2708,7 @@ export default function ChatApp({
               <RichComposer
                 className="chat-composer"
                 variant="chat"
+                dismissSignal={composerDismissTick}
                 mentionScope={activeChannel ? { kind: 'chat', id: activeChannel.id } : null}
                 text={text}
                 sending={sending}
@@ -2636,9 +2833,8 @@ export default function ChatApp({
         <QuoteBlogModal
           onClose={() => setQuoteOpen(false)}
           onPick={(b) => {
-            // 单附件：再选即替换
+            // 单附件：再选即替换；弹窗退场由 QuoteBlogModal 自身的 requestClose 柔和收起
             setBlogQuote(b);
-            setQuoteOpen(false);
           }}
         />
       )}
@@ -2673,10 +2869,16 @@ export default function ChatApp({
           }
           canReply={!messageMenu.msg.is_deleted && !messageMenu.msg.pat}
           canCopy={!messageMenu.msg.is_deleted && !messageMenu.msg.pat && !!messageMenu.msg.content}
+          canDetail={
+            !messageMenu.msg.is_deleted &&
+            !messageMenu.msg.pat &&
+            messageMenu.msg.content.trim() !== ''
+          }
           canDelete={messageMenu.msg.author.id === currentUserId || isAdmin}
           onToggleSave={(m) => void handleToggleSave(m)}
           onReply={(m) => handleReply(m)}
           onCopy={handleCopyMessage}
+          onOpenDetail={openMessageDetail}
           onDelete={(m) => void handleDelete(m)}
           onClose={() => setMessageMenu(null)}
         />
@@ -2688,6 +2890,7 @@ export default function ChatApp({
         <ChatMessageDetail
           msg={messageDetail}
           saved={savedIds.has(messageDetail.id)}
+          currentUsername={currentUsername}
           canSave={
             activeChannel?.kind === 'direct' && !messageDetail.is_deleted && !messageDetail.pat
           }

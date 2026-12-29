@@ -41,8 +41,12 @@ export default function ChatSearchModal({
   const reqSeqRef = useRef(0);
 
   useEffect(() => {
-    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
-    inputRef.current?.focus({ preventScroll: true });
+    // 触屏设备打开弹窗不强抢搜索框焦点，避免软键盘瞬间弹出挤飞列表与翻页条；桌面自动聚焦。
+    const isTouch =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (!isTouch) inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   // 防抖搜索（与 NewChatModal 同一套写法：条件变化回第 1 页）
@@ -128,9 +132,10 @@ export default function ChatSearchModal({
   }, [requestClose]);
 
   return (
-    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
-      <div className="modal-dialog chat-new-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={`modal-overlay chat-sheet-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
+      <div className="modal-dialog chat-new-modal chat-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
+          <div className="chat-sheet__handle chat-sheet__handle--modal" aria-hidden="true" />
           <div className="modal-header">
             <h3 className="modal-title">搜索「{channelTitle}」</h3>
             <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">

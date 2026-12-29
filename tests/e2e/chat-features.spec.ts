@@ -239,7 +239,7 @@ test.describe('消息操作菜单（右键 / 长按）', () => {
     const menu = page.locator('.chat-menu');
     await expect(menu).toBeVisible();
     // 大区里自己发的消息：没有「保存」（保存箱只收私聊），有回复 / 复制 / 删除
-    await expect(menu.getByRole('menuitem')).toHaveText(['回复', '复制', '删除', '取消']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['回复', '复制', '删除']);
     // 指针（右键）打开时不该把焦点抢到第一项：焦点留在原处，随后 Tab 才不会从菜单项开始。
     const pointerFocus = await menu.getByRole('menuitem').first().evaluate((el) => ({
       active: document.activeElement === el,
@@ -294,12 +294,12 @@ test.describe('消息操作菜单（右键 / 长按）', () => {
     await row.locator('.chat-msg__content').click({ button: 'right' });
     const menu = page.locator('.chat-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveText(['回复', '复制', '取消']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['回复', '复制']);
     await page.keyboard.press('Escape');
     await expect(menu).toHaveCount(0);
   });
 
-  test('触屏：轻点正文打开消息详情（可原生选字），Esc 关闭', async ({ page, isMobile }) => {
+  test('触屏：轻点正文不误弹详情；长按打开底部动作表并可进入「详情与选字」', async ({ page, isMobile }) => {
     test.skip(!isMobile, '触屏分支只在移动端验证');
     const marker = `e2e-detail-${uniqueTag()}`;
     await registerFreshUser(page, { core: true });
@@ -308,7 +308,31 @@ test.describe('消息操作菜单（右键 / 长按）', () => {
     const row = msgRow(page, marker);
     await expect(row).toBeVisible();
 
+    // 轻点正文不再误弹详情模态框
     await row.locator('.chat-msg__content').tap();
+    await expect(page.getByRole('dialog', { name: '消息详情' })).toHaveCount(0);
+
+    // 长按正文拉起底部动作表，点击「详情与选字」进入详情页原生选字
+    const box = (await row.locator('.chat-msg__content').boundingBox())!;
+    const point = { x: box.x + box.width / 2, y: box.y + box.height / 2 };
+    await row.locator('.chat-msg__content').evaluate((el, p) => {
+      el.dispatchEvent(
+        new PointerEvent('pointerdown', {
+          bubbles: true,
+          cancelable: true,
+          pointerType: 'touch',
+          pointerId: 1,
+          button: 0,
+          clientX: p.x,
+          clientY: p.y,
+        })
+      );
+    }, point);
+    await page.waitForTimeout(450);
+    const menu = page.locator('.chat-menu');
+    await expect(menu).toBeVisible();
+    await menu.getByRole('menuitem', { name: '详情与选字' }).click();
+
     const detail = page.getByRole('dialog', { name: '消息详情' });
     await expect(detail).toBeVisible();
     await expect(detail).toContainText(marker);
@@ -329,7 +353,7 @@ test.describe('消息操作菜单（右键 / 长按）', () => {
     await expect(detail).toHaveCount(0);
   });
 
-  test('触屏：长按打开操作面板，不选字；长按松手不再打开详情', async ({ page, isMobile }) => {
+  test('触屏：长按打开底部动作表，不选字；长按松手不再打开详情', async ({ page, isMobile }) => {
     test.skip(!isMobile, '触屏分支只在移动端验证');
     const marker = `e2e-longpress-${uniqueTag()}`;
     await registerFreshUser(page, { core: true });
@@ -356,10 +380,10 @@ test.describe('消息操作菜单（右键 / 长按）', () => {
       );
     }, point);
     await expect(row, '按下时要有按压反馈').toHaveClass(/chat-msg--pressed/);
-    await page.waitForTimeout(650);
+    await page.waitForTimeout(450);
     const menu = page.locator('.chat-menu');
     await expect(menu).toBeVisible();
-    await expect(menu.getByRole('menuitem')).toHaveText(['回复', '复制', '删除', '取消']);
+    await expect(menu.getByRole('menuitem')).toHaveText(['回复', '复制', '详情与选字', '删除']);
     await expect(row).not.toHaveClass(/chat-msg--pressed/);
     expect(await page.evaluate(() => window.getSelection()!.toString()), '长按不选字').toBe('');
 

@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33298（含空行）
+- 合计行数：33303（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -48,7 +48,7 @@
 | `chat-generation-reducer.ts` | 353 | 13 | 讨论流「生成中临时预览」的纯状态机（零 React / 零 DOM） |
 | `chat-generation-shared.ts` | 136 | 12 | 机器人生成任务的跨端协议（零运行时依赖） |
 | `chat-markdown.ts` | 48 | 1 | 讨论正文的 Markdown → 安全 HTML（R1 回退路径） |
-| `chat-message-interaction.ts` | 144 | 9 | 讨论消息的指针交互判据（零依赖） |
+| `chat-message-interaction.ts` | 149 | 12 | 讨论消息的指针交互判据（零依赖） |
 | `chat-presence.ts` | 78 | 4 | 「谁正在看哪个会话」（服务端专用，进程内） |
 | `chat-service.ts` | 76 | 6 | 讨论域对外 API 聚合层（纯 barrel，实现在 src/lib/chat/） |
 | `chat-shared.ts` | 242 | 25 | 讨论区「纯常量 + DTO 类型」，供服务端与客户端共享。 |

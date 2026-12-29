@@ -45,8 +45,11 @@ export default function QuoteBlogModal({
   }, [requestClose]);
 
   useEffect(() => {
-    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
-    inputRef.current?.focus({ preventScroll: true });
+    const isTouch =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (!isTouch) inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   async function load(q: string, p: number) {
@@ -84,9 +87,10 @@ export default function QuoteBlogModal({
   }, [query]);
 
   return (
-    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
-      <div className="modal-dialog chat-blog-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={`modal-overlay chat-sheet-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
+      <div className="modal-dialog chat-blog-modal chat-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
+          <div className="chat-sheet__handle chat-sheet__handle--modal" aria-hidden="true" />
           <div className="modal-header">
             <h3 className="modal-title">引用博客</h3>
             <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">
@@ -124,14 +128,16 @@ export default function QuoteBlogModal({
                     key={b.id}
                     type="button"
                     className="chat-blog-item"
-                    onClick={() =>
+                    onClick={() => {
+                      if (leaving) return;
                       onPick({
                         id: b.id,
                         title: b.title,
                         description: b.description ?? null,
                         author: b.author ?? null,
-                      })
-                    }
+                      });
+                      requestClose();
+                    }}
                   >
                     <span className="chat-blog-item__icon" aria-hidden="true">
                       <BookOpenText />

@@ -78,7 +78,7 @@ describe('讨论菜单的键盘/焦点语义（R3-265）', () => {
     );
 
     const menuItems = items();
-    expect(menuItems, '菜单项：拍一拍 / 访问个人主页 / @ta / 取消').toHaveLength(4);
+    expect(menuItems, '菜单项：拍一拍 / 访问个人主页 / @ta').toHaveLength(3);
     expect(document.activeElement, '键盘打开后焦点应在第一项（否则方向键无从下手）').toBe(
       menuItems[0]
     );
@@ -86,7 +86,7 @@ describe('讨论菜单的键盘/焦点语义（R3-265）', () => {
     press('ArrowDown');
     expect(document.activeElement).toBe(menuItems[1]);
     press('End');
-    expect(document.activeElement).toBe(menuItems[3]);
+    expect(document.activeElement).toBe(menuItems[2]);
     press('Home');
     expect(document.activeElement).toBe(menuItems[0]);
 
@@ -148,7 +148,7 @@ describe('讨论菜单的键盘/焦点语义（R3-265）', () => {
     );
 
     const menuItems = items();
-    expect(menuItems, '私聊菜单：静音 / 删除会话 / 取消').toHaveLength(3);
+    expect(menuItems, '私聊菜单：静音通知 / 查看个人资料 / 删除会话').toHaveLength(3);
     expect(document.activeElement).toBe(menuItems[0]);
 
     press('ArrowUp');

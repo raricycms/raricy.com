@@ -18,27 +18,26 @@
 // 使用者时改了名 —— 它本来就不是头像专属的）。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
+import { Bookmark, BookmarkCheck, Copy, CornerUpLeft, FileText, Trash2 } from 'lucide-react';
 import { useExitTransition } from '@/app/components/useExitTransition';
-import { FEEDBACK_MS } from '@/lib/motion';
-import type { ChatMessageDTO } from '@/lib/chat-shared';
-import { useChatMenuBehavior } from './useChatMenu';
+import { FEEDBACK_MS, MOTION_MS } from '@/lib/motion';
+import { stripPreviewTokens, type ChatMessageDTO } from '@/lib/chat-shared';
+import {
+  isChatSheetViewport,
+  useChatMenuBehavior,
+  useMenuCornerLayout,
+  useSheetDragDismiss,
+} from './useChatMenu';
 
 /** 右键 / 长按落点的视口坐标。 */
 export interface MessageMenuAnchor {
   x: number;
   y: number;
-  /**
-   * 这次是键盘打开的吗（菜单键 / Shift+F10）。
-   *
-   * 【为什么要区分】菜单打开后会把焦点放到第一项（ARIA menu 的可达性要求），而
-   * 浏览器会把「脚本在指针操作后设置的焦点」也判成 `:focus-visible` —— 于是鼠标
-   * 右键刚打开菜单，第一项「回复」就顶着一圈蓝色 outline，看着像我们已经替用户
-   * 选中了它。指针打开（右键 / 长按）不抢焦点；键盘打开才抢。`undefined` 按键盘
-   * 处理（测试与旧调用点的默认值）。
-   */
   fromKeyboard?: boolean;
+  /** 由触屏长按触发：自动以底部动作表（Bottom Sheet）呈现，避免手指遮挡。 */
+  fromTouch?: boolean;
   /** 可选的触发控件：关闭后把焦点还给它。消息上没有常驻入口，通常不传。 */
   trigger?: HTMLButtonElement;
 }
@@ -46,7 +45,7 @@ export interface MessageMenuAnchor {
 /** 菜单与指针落点的间距（避免菜单正好压住点击处的文字）。 */
 const MENU_GAP = 2;
 /** 与视口边缘的最小留白。 */
-const VIEWPORT_PAD = 8;
+const VIEWPORT_PAD = 10;
 
 export default function ChatMessageMenu({
   msg,
@@ -55,10 +54,12 @@ export default function ChatMessageMenu({
   canSave,
   canReply,
   canCopy,
+  canDetail = false,
   canDelete,
   onToggleSave,
   onReply,
   onCopy,
+  onOpenDetail,
   onDelete,
   onClose,
 }: {
@@ -72,46 +73,35 @@ export default function ChatMessageMenu({
   canReply: boolean;
   /** 有正文且未删除 / 非拍一拍：复制走正文原文（不是渲染后的富文本）。 */
   canCopy: boolean;
+  /** 是否允许在菜单中打开「详情与选字」（触屏动作表作为消息详情与选字的唯一入口）。 */
+  canDetail?: boolean;
   canDelete: boolean;
   onToggleSave: (m: ChatMessageDTO) => void;
   onReply: (m: ChatMessageDTO) => void;
   onCopy: (m: ChatMessageDTO) => void;
+  onOpenDetail?: (m: ChatMessageDTO) => void;
   onDelete: (m: ChatMessageDTO) => void;
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; ox: number; oy: number } | null>(null);
-  const { leaving, requestClose } = useExitTransition(onClose, FEEDBACK_MS);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const sheetMode = isChatSheetViewport(anchor.fromTouch);
+  const { leaving, requestClose } = useExitTransition(onClose, sheetMode ? MOTION_MS : FEEDBACK_MS);
+  const { layout, open, isSheet, classNameSuffix, shellStyle } = useMenuCornerLayout(
+    ref,
+    innerRef,
+    { x: anchor.x, y: anchor.y, gap: MENU_GAP, pad: VIEWPORT_PAD, sheet: sheetMode },
+    anchor
+  );
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    // 水平：优先在落点右侧展开；右边放不下就翻到落点左侧，最后夹进视口
-    let left = anchor.x + MENU_GAP;
-    if (left + w > vw - VIEWPORT_PAD) {
-      left = Math.max(VIEWPORT_PAD, anchor.x - MENU_GAP - w);
-    }
-    // 垂直：优先在锚点下方；下方放不下则翻到上方。
-    let top = anchor.y + MENU_GAP;
-    if (top + h > vh - VIEWPORT_PAD) {
-      top = Math.max(VIEWPORT_PAD, anchor.y - MENU_GAP - h);
-    }
-    // 精确计算鼠标指针相对菜单盒子的原点坐标，从指针所在角展开/收回
-    const ox = Math.min(Math.max(0, anchor.x - left), w);
-    const oy = Math.min(Math.max(0, anchor.y - top), h);
-    setPos({ top, left, ox, oy });
-  }, [anchor]);
+  useSheetDragDismiss(ref, isSheet && !leaving, requestClose);
 
   useChatMenuBehavior({
     menuRef: ref,
     trigger: anchor.trigger ?? null,
     fromKeyboard: anchor.fromKeyboard !== false,
-    ready: !!pos && !leaving,
+    isSheet,
+    ready: !!layout && !leaving,
     onClose: requestClose,
   });
 
@@ -122,66 +112,99 @@ export default function ChatMessageMenu({
     fn(msg);
   };
 
+  // 「详情与选字」仅在底部动作表（触屏/窄屏）里提供：桌面端左键单击气泡直接进详情，右键保持精简。
+  const showDetailItem = isSheet && canDetail && !!onOpenDetail;
+  const hasSafeAction = canReply || canCopy || canSave || showDetailItem;
+
+  const previewText = msg.pat
+    ? `拍了拍 ${msg.pat.target_name}`
+    : msg.is_deleted
+      ? '该消息已删除'
+      : stripPreviewTokens(msg.content).replace(/\s+/g, ' ').trim() ||
+        (msg.image ? '图片' : msg.blog ? `博客 · ${msg.blog.title}` : '');
+
   return createPortal(
-    <div
-      ref={ref}
-      className={`chat-menu${pos ? ' is-ready' : ''}${leaving ? ' is-leaving' : ''}`}
-      role="menu"
-      aria-label="消息操作"
-      // 首帧还不知道自身尺寸 → 先藏起来，量完再显
-      style={
-        {
-          top: pos?.top,
-          left: pos?.left,
-          visibility: pos ? 'visible' : 'hidden',
-          '--menu-ox': pos ? `${pos.ox}px` : '0px',
-          '--menu-oy': pos ? `${pos.oy}px` : '0px',
-        } as CSSProperties
-      }
-    >
-      {canReply && (
-        <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onReply)}>
-          回复
-        </button>
+    <>
+      {isSheet && (
+        <div
+          className={`chat-sheet-scrim${open && !leaving ? ' is-open' : ''}${leaving ? ' is-leaving' : ''}`}
+          onClick={requestClose}
+          aria-hidden="true"
+        />
       )}
-      {canCopy && (
-        <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onCopy)}>
-          复制
-        </button>
-      )}
-      {canSave && (
-        <button
-          type="button"
-          role="menuitem"
-          className="chat-menu__item"
-          onClick={run(onToggleSave)}
-          title={saved ? '从保存箱里移除（消息本身不会被删除）' : '保存到保存箱（只有自己看得到）'}
-        >
-          {saved ? '已保存' : '保存'}
-        </button>
-      )}
-      {canDelete && (
-        <button
-          type="button"
-          role="menuitem"
-          className="chat-menu__item chat-menu__item--danger"
-          onClick={run(onDelete)}
-        >
-          删除
-        </button>
-      )}
-      {(canSave || canReply || canCopy || canDelete) && (
-        <div className="chat-menu__sep" role="separator" />
-      )}
-      <button
-        type="button"
-        role="menuitem"
-        className="chat-menu__item chat-menu__item--cancel"
-        onClick={requestClose}
+      <div
+        ref={ref}
+        className={`chat-menu${classNameSuffix}${leaving ? ' is-leaving' : ''}`}
+        role="menu"
+        aria-label="消息操作"
+        style={shellStyle}
       >
-        取消
-      </button>
-    </div>,
+        <div ref={innerRef} className="chat-menu__inner">
+          {isSheet && (
+            <>
+              <div className="chat-sheet__handle" aria-hidden="true" />
+              <div className="chat-sheet__preview">
+                <span className="chat-sheet__preview-author">{msg.author.username}</span>
+                {previewText && <span className="chat-sheet__preview-text">{previewText}</span>}
+              </div>
+            </>
+          )}
+          {canReply && (
+            <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onReply)}>
+              <CornerUpLeft strokeWidth={1.8} aria-hidden="true" />
+              <span>回复</span>
+            </button>
+          )}
+          {canCopy && (
+            <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onCopy)}>
+              <Copy strokeWidth={1.8} aria-hidden="true" />
+              <span>复制</span>
+            </button>
+          )}
+          {canSave && (
+            <button
+              type="button"
+              role="menuitem"
+              className="chat-menu__item"
+              onClick={run(onToggleSave)}
+              title={saved ? '从保存箱里移除（消息本身不会被删除）' : '保存到保存箱（只有自己看得到）'}
+            >
+              {saved ? (
+                <BookmarkCheck strokeWidth={1.8} aria-hidden="true" />
+              ) : (
+                <Bookmark strokeWidth={1.8} aria-hidden="true" />
+              )}
+              <span>{saved ? '已保存' : '保存'}</span>
+            </button>
+          )}
+          {showDetailItem && onOpenDetail && (
+            <button
+              type="button"
+              role="menuitem"
+              className="chat-menu__item"
+              onClick={run(onOpenDetail)}
+            >
+              <FileText strokeWidth={1.8} aria-hidden="true" />
+              <span>详情与选字</span>
+            </button>
+          )}
+          {canDelete && (
+            <>
+              {hasSafeAction && <div className="chat-menu__sep" role="separator" />}
+              <button
+                type="button"
+                role="menuitem"
+                className="chat-menu__item chat-menu__item--danger"
+                onClick={run(onDelete)}
+              >
+                <Trash2 strokeWidth={1.8} aria-hidden="true" />
+                <span>删除</span>
+              </button>
+            </>
+          )}
+        </div>
+      </div>
+    </>,
     document.body
   );
 }

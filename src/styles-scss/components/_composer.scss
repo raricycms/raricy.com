@@ -58,6 +58,13 @@
   }
 }
 
+@media (hover: none) and (pointer: coarse) {
+  .mention-picker__option {
+    min-height: 44px;
+    padding: 10px 14px;
+  }
+}
+
 @mixin rich-composer($p) {
   .#{$p} {
     display: flex;

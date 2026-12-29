@@ -11,12 +11,18 @@
 // 因此不会出现「先闪在错误位置再跳过去」。
 // ─────────────────────────────────────────────────────────────────────────────
 
-import { useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
+import { useRef } from 'react';
 import { createPortal } from 'react-dom';
 import Link from 'next/link';
+import { AtSign, Hand, User } from 'lucide-react';
 import { useExitTransition } from '@/app/components/useExitTransition';
-import { FEEDBACK_MS } from '@/lib/motion';
-import { useChatMenuBehavior } from './useChatMenu';
+import { FEEDBACK_MS, MOTION_MS } from '@/lib/motion';
+import {
+  isChatSheetViewport,
+  useChatMenuBehavior,
+  useMenuCornerLayout,
+  useSheetDragDismiss,
+} from './useChatMenu';
 
 /** 锚点：头像按钮的视口矩形 + 对齐方向。 */
 export interface AvatarMenuAnchor {
@@ -30,7 +36,7 @@ export interface AvatarMenuAnchor {
 }
 
 const MENU_GAP = 8; // 菜单与头像的间距
-const VIEWPORT_PAD = 8; // 与视口边缘的最小留白
+const VIEWPORT_PAD = 10; // 与视口边缘的最小留白
 
 export default function AvatarMenu({
   target,
@@ -47,41 +53,30 @@ export default function AvatarMenu({
   onClose: () => void;
 }) {
   const ref = useRef<HTMLDivElement>(null);
-  const [pos, setPos] = useState<{ top: number; left: number; ox: number; oy: number } | null>(null);
-  const { leaving, requestClose } = useExitTransition(onClose, FEEDBACK_MS);
+  const innerRef = useRef<HTMLDivElement>(null);
+  const sheetMode = isChatSheetViewport();
+  const { leaving, requestClose } = useExitTransition(onClose, sheetMode ? MOTION_MS : FEEDBACK_MS);
+  const { layout, open, isSheet, classNameSuffix, shellStyle } = useMenuCornerLayout(
+    ref,
+    innerRef,
+    {
+      rect: anchor.rect,
+      alignRight: anchor.alignRight,
+      gap: MENU_GAP,
+      pad: VIEWPORT_PAD,
+      sheet: sheetMode,
+    },
+    anchor
+  );
 
-  useLayoutEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const { rect, alignRight } = anchor;
-    const w = el.offsetWidth;
-    const h = el.offsetHeight;
-    const vw = window.innerWidth;
-    const vh = window.innerHeight;
-
-    // 垂直：优先贴在头像下方；下方放不下（或会顶出视口）则翻到上方
-    let top = rect.bottom + MENU_GAP;
-    let up = false;
-    if (top + h > vh - VIEWPORT_PAD) {
-      top = Math.max(VIEWPORT_PAD, rect.top - MENU_GAP - h);
-      up = true;
-    }
-    // 水平：对方消息左对齐、我方消息右对齐，最后夹进视口
-    let left = alignRight ? rect.right - w : rect.left;
-    left = Math.min(Math.max(VIEWPORT_PAD, left), Math.max(VIEWPORT_PAD, vw - w - VIEWPORT_PAD));
-    const anchorX = alignRight ? rect.right : rect.left;
-    const anchorY = up ? rect.top : rect.bottom;
-    const ox = Math.min(Math.max(0, anchorX - left), w);
-    const oy = Math.min(Math.max(0, anchorY - top), h);
-
-    setPos({ top, left, ox, oy });
-  }, [anchor]);
+  useSheetDragDismiss(ref, isSheet && !leaving, requestClose);
 
   useChatMenuBehavior({
     menuRef: ref,
     trigger: anchor.trigger ?? null,
     fromKeyboard: anchor.fromKeyboard === true,
-    ready: !!pos && !leaving,
+    isSheet,
+    ready: !!layout && !leaving,
     onClose: requestClose,
   });
 
@@ -92,46 +87,50 @@ export default function AvatarMenu({
   };
 
   return createPortal(
-    <div
-      ref={ref}
-      className={`chat-menu${pos ? ' is-ready' : ''}${leaving ? ' is-leaving' : ''}`}
-      role="menu"
-      aria-label={`${target.username} 的操作`}
-      // 首帧还不知道自身尺寸 → 先藏起来，量完再显
-      style={
-        {
-          top: pos?.top,
-          left: pos?.left,
-          visibility: pos ? 'visible' : 'hidden',
-          '--menu-ox': pos ? `${pos.ox}px` : '0px',
-          '--menu-oy': pos ? `${pos.oy}px` : '0px',
-        } as CSSProperties
-      }
-    >
-      <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onPat)}>
-        拍一拍
-      </button>
-      <Link
-        className="chat-menu__item"
-        role="menuitem"
-        href={`/u/${target.id}`}
-        onClick={requestClose}
+    <>
+      {isSheet && (
+        <div
+          className={`chat-sheet-scrim${open && !leaving ? ' is-open' : ''}${leaving ? ' is-leaving' : ''}`}
+          onClick={requestClose}
+          aria-hidden="true"
+        />
+      )}
+      <div
+        ref={ref}
+        className={`chat-menu${classNameSuffix}${leaving ? ' is-leaving' : ''}`}
+        role="menu"
+        aria-label={`${target.username} 的操作`}
+        style={shellStyle}
       >
-        访问个人主页
-      </Link>
-      <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onMention)}>
-        @ta
-      </button>
-      <div className="chat-menu__sep" role="separator" />
-      <button
-        type="button"
-        role="menuitem"
-        className="chat-menu__item chat-menu__item--cancel"
-        onClick={requestClose}
-      >
-        取消
-      </button>
-    </div>,
+        <div ref={innerRef} className="chat-menu__inner">
+          {isSheet && (
+            <>
+              <div className="chat-sheet__handle" aria-hidden="true" />
+              <div className="chat-sheet__preview">
+                <span className="chat-sheet__preview-author">{target.username}</span>
+              </div>
+            </>
+          )}
+          <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onPat)}>
+            <Hand strokeWidth={1.8} aria-hidden="true" />
+            <span>拍一拍</span>
+          </button>
+          <Link
+            className="chat-menu__item"
+            role="menuitem"
+            href={`/u/${target.id}`}
+            onClick={requestClose}
+          >
+            <User strokeWidth={1.8} aria-hidden="true" />
+            <span>访问个人主页</span>
+          </Link>
+          <button type="button" role="menuitem" className="chat-menu__item" onClick={run(onMention)}>
+            <AtSign strokeWidth={1.8} aria-hidden="true" />
+            <span>@ta</span>
+          </button>
+        </div>
+      </div>
+    </>,
     document.body
   );
 }

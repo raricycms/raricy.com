@@ -25,6 +25,7 @@ import { BookOpenText, Check, IdCard, Image as ImageIcon, Images, Plus, Smile, X
 import ButtonSpinner from './ButtonSpinner';
 import { usePresence } from './useExitTransition';
 import { MOTION_MS } from '@/lib/motion';
+import { useSheetDragDismiss } from '@/app/chat/useChatMenu';
 import { IMAGE_ACCEPT } from '@/lib/image-client';
 import type { MentionScope } from '@/lib/mention-shared';
 import MentionInput from './MentionInput';
@@ -100,12 +101,15 @@ export default function RichComposer({
   hintTone = 'normal',
   anonToggle = null,
   dismiss = null,
+  dismissSignal = 0,
   mentionScope,
 }: {
   /** BEM 前缀，见文件头「类名由调用方注入」。 */
   className: string;
   /** 视觉布局档位：'default' 保持旧式；'comment' 为博客评论区双胶囊；'chat' 为讨论区单行 56px 大胶囊（4C）。 */
   variant?: 'default' | 'comment' | 'chat';
+  /** 外部递增信号（如触屏轻点聊天列表空白）：一键收起表情与「+」面板。 */
+  dismissSignal?: number;
   /** 当前文章或会话；选人提示由服务端按这个范围过滤。 */
   mentionScope: MentionScope | null;
   text: string;
@@ -156,14 +160,32 @@ export default function RichComposer({
   // 见 textarea-insert.ts 的 captureCaret。
   const [cardOpen, setCardOpen] = useState(false);
   const cardCaretRef = useRef<CaretRange | null>(null);
+  // 触屏点开表情面板时会主动 blur 收起软键盘；这里记住失焦前光标，连选多个黄脸表情仍能精准插入且不反复顶起键盘
+  const stickerCaretRef = useRef<CaretRange | null>(null);
   // 讨论区 4C 单行大胶囊模式：「+」展开工具浮层、附件区柔顺展开/收起与多行圆角状态
   const [plusOpen, setPlusOpen] = useState(false);
   const [textMultiline, setTextMultiline] = useState(false);
   const plusWrapRef = useRef<HTMLDivElement | null>(null);
 
+  // 外部要求收起输入浮层（例如轻点消息空白区）
+  useEffect(() => {
+    if (!dismissSignal) return;
+    setStickerOpen(false);
+    setPlusOpen(false);
+  }, [dismissSignal]);
+
   const isCommentVariant = variant === 'comment';
   const isChatVariant = variant === 'chat';
+  const stickerPres = usePresence(stickerOpen, MOTION_MS);
+  const stickerWrapRef = useRef<HTMLDivElement | null>(null);
   const replyPres = usePresence(isChatVariant && !!replyChip, MOTION_MS);
+
+  // 移动端底部 Sheet 形态的表情面板支持下拉手势关闭（仅监听 touch 事件，桌面零开销）
+  useSheetDragDismiss(
+    stickerWrapRef,
+    isChatVariant && stickerPres.mounted && !stickerPres.leaving,
+    () => setStickerOpen(false)
+  );
   const blogPres = usePresence(isChatVariant && !!blogQuote, MOTION_MS);
   const imagePres = usePresence(isChatVariant && !!pendingImage, MOTION_MS);
   const lastReplyRef = useRef(replyChip);
@@ -196,19 +218,19 @@ export default function RichComposer({
     }
   }, [text, isChatVariant, textareaRef]);
 
-  // 「+」工具浮层：点外部或 Esc 自动收起
+  // 「+」工具浮层：点外部或 Esc 自动收起（pointerdown 兼容触屏单点即关）
   useEffect(() => {
     if (!plusOpen) return;
-    const onPointerDown = (e: MouseEvent) => {
+    const onPointerDown = (e: PointerEvent) => {
       if (!plusWrapRef.current?.contains(e.target as Node)) setPlusOpen(false);
     };
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') setPlusOpen(false);
     };
-    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('pointerdown', onPointerDown);
     document.addEventListener('keydown', onKeyDown);
     return () => {
-      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('pointerdown', onPointerDown);
       document.removeEventListener('keydown', onKeyDown);
     };
   }, [plusOpen]);
@@ -300,6 +322,13 @@ export default function RichComposer({
             : `${placeholderLead}，Enter ${submitVerb}，Shift+Enter 换行`
       }
       value={text}
+      onFocus={() => {
+        // 触屏回到输入框打字时自动收起表情与「+」浮层，杜绝软键盘与面板双叠挤屏
+        if (isTouch && isChatVariant) {
+          setStickerOpen(false);
+          setPlusOpen(false);
+        }
+      }}
       onChange={(e) => {
         const nextVal = e.target.value;
         onTextChange(nextVal);
@@ -483,7 +512,14 @@ export default function RichComposer({
               <button
                 type="button"
                 className={`${className}__plus-btn${plusOpen ? ' is-open' : ''}`}
-                onClick={() => setPlusOpen((v) => !v)}
+                onClick={() => {
+                  const next = !plusOpen;
+                  if (next && isTouch) {
+                    setStickerOpen(false);
+                    textareaRef.current?.blur();
+                  }
+                  setPlusOpen(next);
+                }}
                 title="更多工具（引用博客 / 图片 / 用户名片）"
                 aria-label="更多工具"
                 aria-expanded={plusOpen}
@@ -493,9 +529,22 @@ export default function RichComposer({
               <button
                 type="button"
                 className={`${className}__icon-btn${stickerOpen ? ' is-open' : ''}`}
+                onPointerDown={() => {
+                  if (isTouch) {
+                    stickerCaretRef.current = captureCaret(textareaRef.current);
+                  }
+                }}
                 onClick={() => {
                   setPlusOpen(false);
-                  setStickerOpen((v) => !v);
+                  const next = !stickerOpen;
+                  if (next && isTouch) {
+                    if (!stickerCaretRef.current) {
+                      stickerCaretRef.current = captureCaret(textareaRef.current);
+                    }
+                    // 触屏打开表情面板时主动收起软键盘，彻底避免键盘与表情面板上下叠压
+                    textareaRef.current?.blur();
+                  }
+                  setStickerOpen(next);
                 }}
                 title="表情"
                 aria-label="表情"
@@ -719,18 +768,45 @@ export default function RichComposer({
         </div>
       )}
 
-      {/* 表情面板贴在输入区下方（不是居中弹窗）—— 理由见 StickerPicker 的文件头 */}
-      {stickerOpen && (
-        <StickerPicker
-          onClose={() => setStickerOpen(false)}
-          onPick={(token, kind) => {
-            onStickerPick(token, kind);
-            // 只有「图片表情 + 调用方说要关」才关。黄脸是**插进输入框**的，
-            // 插完通常还要接着挑好几个 —— 关掉面板等于每插一个都要重开一次。
-            // （评论端 stickerPickClosesPanel 恒为 false，所以那边永不关。）
-            if (kind === 'sticker' && stickerPickClosesPanel) setStickerOpen(false);
-          }}
-        />
+      {/* 表情面板：移动端讨论区为贴底 Bottom Sheet（720ms 完整升落 + 下拉关闭），桌面端与评论区走纯 GPU 锚角展开 */}
+      {stickerPres.mounted && (
+        <>
+          {isChatVariant && (
+            <div
+              className={`sticker-picker-scrim${stickerPres.leaving ? ' is-leaving' : ''}`}
+              onClick={() => setStickerOpen(false)}
+              aria-hidden="true"
+            />
+          )}
+          <div
+            ref={stickerWrapRef}
+            className={`sticker-picker-wrap${stickerPres.leaving ? ' is-leaving' : ''}`}
+          >
+            {isChatVariant && <div className="sticker-picker-sheet-handle" aria-hidden="true" />}
+            <StickerPicker
+              onClose={() => setStickerOpen(false)}
+              onPick={(token, kind) => {
+                if (kind === 'emoji' && isTouch && isChatVariant) {
+                  // 触屏下连选黄脸表情：按记住的光标位置插入并推进偏移，不强行重新拉起软键盘
+                  const base = textareaRef.current?.value ?? text;
+                  const range = stickerCaretRef.current;
+                  const start = Math.min(Math.max(range ? range.start : base.length, 0), base.length);
+                  const end = Math.min(Math.max(range ? range.end : start, start), base.length);
+                  const nextText = base.slice(0, start) + token + base.slice(end);
+                  const nextCaret = start + token.length;
+                  stickerCaretRef.current = { start: nextCaret, end: nextCaret };
+                  onTextChange(nextText);
+                  return;
+                }
+                onStickerPick(token, kind);
+                // 只有「图片表情 + 调用方说要关」才关。黄脸是**插进输入框**的，
+                // 插完通常还要接着挑好几个 —— 关掉面板等于每插一个都要重开一次。
+                // （评论端 stickerPickClosesPanel 恒为 false，所以那边永不关。）
+                if (kind === 'sticker' && stickerPickClosesPanel) setStickerOpen(false);
+              }}
+            />
+          </div>
+        </>
       )}
 
       {pickerOpen && (

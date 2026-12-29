@@ -14,14 +14,19 @@
 //     「在不在选区里」，否则键盘菜单键会被误判成右键选区。
 // ─────────────────────────────────────────────────────────────────────────────
 
-/** 长按判定时长（毫秒）。与移动端浏览器原生长按菜单的常见阈值同档。 */
-export const LONG_PRESS_MS = 500;
+/** 长按判定时长（毫秒）。350ms 兼顾响应跟手与防滑动误触。 */
+export const LONG_PRESS_MS = 350;
 
 /**
  * 按下后允许的位移（像素）。超过即视为「在滑动 / 在拖选」，取消按下反馈与长按。
- * 手指按下的零点几像素抖动不该被判成滑动，所以要留容差。
+ * 触屏手指按压存在自然微抖，12px 容差可显著降低长按被误断的概率。
  */
-export const PRESS_MOVE_TOLERANCE_PX = 8;
+export const PRESS_MOVE_TOLERANCE_PX = 12;
+
+/** 触屏水平滑动快速回复的锁向 / 触发 / 最大跟手位移（px）。 */
+export const SWIPE_REPLY_LOCK_PX = 12;
+export const SWIPE_REPLY_TRIGGER_PX = 52;
+export const SWIPE_REPLY_MAX_PX = 76;
 
 /** 位移是否已超出容差（dx / dy 是当前点相对按下点的差值）。 */
 export function movedBeyondTolerance(

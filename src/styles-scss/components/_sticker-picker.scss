@@ -13,45 +13,104 @@
 @use '../abstracts/variables' as v;
 @use '../abstracts/mixins' as m;
 
-@keyframes sticker-picker-in {
+// 桌面端讨论区（独立绝对定位外壳）：与 .chat-menu 完全同源的真实 width / height 原地锚角展开，
+// 内层定宽定高钉在左下角（零内容重排、零消息流重排），100% 的 720ms 减速尾完整落在可见边框上，
+// 且 --shadow-card-brand 全程贴合圆角生长零截断。
+@keyframes sticker-box-unfold {
   from {
-    opacity: 0;
-    transform: translateY(10px);
+    width: 36px;
+    height: 36px;
+    box-shadow: 0 0 0 0 transparent;
   }
   to {
-    opacity: 1;
-    transform: none;
+    width: var(--sticker-w, 420px);
+    height: var(--sticker-h, 252px);
+    box-shadow: var(--shadow-card-brand);
   }
 }
 
-@keyframes sticker-picker-out {
+@keyframes sticker-box-fold {
+  from {
+    width: var(--sticker-w, 420px);
+    height: var(--sticker-h, 252px);
+    box-shadow: var(--shadow-card-brand);
+  }
+  to {
+    width: 36px;
+    height: 36px;
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+
+@keyframes sticker-comment-in {
+  from {
+    transform: translate3d(0, -10px, 0);
+  }
+  to {
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+@keyframes sticker-comment-out {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes sticker-fade-out {
   from {
     opacity: 1;
-    transform: none;
   }
   to {
     opacity: 0;
-    transform: translateY(8px);
+  }
+}
+
+.sticker-picker-scrim,
+.sticker-picker-sheet-handle {
+  display: none;
+}
+
+// 评论区默认态：纯 GPU 位移（720ms）+ 淡入淡出（240ms）；讨论区在 pages/_chat.scss 覆写。
+.sticker-picker-wrap {
+  margin-top: 8px;
+  animation:
+    sticker-comment-in v.$motion-duration v.$motion-easing backwards,
+    content-opacity v.$feedback-duration v.$feedback-easing backwards;
+
+  &.is-leaving {
+    pointer-events: none;
+    animation:
+      sticker-comment-out v.$motion-duration v.$motion-easing forwards,
+      sticker-fade-out v.$feedback-duration v.$feedback-easing forwards;
   }
 }
 
 .sticker-picker {
-  margin-top: 8px;
+  // 首次加载与就绪态同高（合集条 44px + 网格 208px = 252px），彻底消除首开二段跳动
+  min-height: 252px;
+  display: flex;
+  flex-direction: column;
   border-radius: v.$radius-field;
   background: var(--color-background-card);
   overflow: hidden;
   // 贴边浮层统一语言：20px 圆角 + L1 卡底 + 品牌蓝抬起光 + 零分割线 + btn-tab 胶囊选项。
   box-shadow: var(--shadow-card-brand);
-  animation: sticker-picker-in 280ms cubic-bezier(0.22, 0.68, 0.32, 1) backwards;
 
-  &.is-leaving {
-    pointer-events: none;
-    animation: sticker-picker-out 200ms cubic-bezier(0.35, 0, 0.45, 1) forwards;
+  &:has(> .raricy-loader-wrap) {
+    align-items: center;
+    justify-content: center;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .sticker-picker {
+  .sticker-picker-wrap,
+  .sticker-picker-wrap.is-leaving,
+  .sticker-picker-scrim,
+  .sticker-picker-scrim.is-leaving {
     animation: none;
   }
 }

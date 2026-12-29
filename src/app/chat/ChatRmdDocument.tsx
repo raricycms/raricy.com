@@ -251,6 +251,8 @@ export interface ChatRmdDocumentProps {
   hostData?: LocalHostData;
   hostRenderer?: LocalHostRenderer;
   urlPolicy?: LocalUrlPolicy;
+  /** 当前登录用户名：用于区分正文 @我（品牌淡蓝）与 @他人（中性柔灰）胶囊 */
+  currentUsername?: string;
 }
 
 export default function ChatRmdDocument({
@@ -258,6 +260,7 @@ export default function ChatRmdDocument({
   hostData,
   hostRenderer,
   urlPolicy,
+  currentUsername,
 }: ChatRmdDocumentProps) {
   const { viewDocument, mentionMap } = useMemo(() => {
     const normalized = normalizeChatRmdDocument(document, hostData);
@@ -278,11 +281,17 @@ export default function ChatRmdDocument({
       if (node.name === CHAT_MENTION_HOST_TAG) {
         const slot = node.attrs?.slot;
         const label = typeof slot === 'string' ? mentionMap[slot] : undefined;
-        return label ? <span className="chat-mention-pill">{label}</span> : null;
+        if (!label) return null;
+        const isMe = !!currentUsername && label === `@${currentUsername}`;
+        return (
+          <span className={`chat-mention-pill${isMe ? ' chat-mention-pill--me' : ''}`}>
+            {label}
+          </span>
+        );
       }
       return hostRenderer ? hostRenderer(node, data, ctx) : null;
     },
-    [hostRenderer, mentionMap]
+    [hostRenderer, mentionMap, currentUsername]
   );
 
   return (

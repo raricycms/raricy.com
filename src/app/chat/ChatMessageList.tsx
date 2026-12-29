@@ -91,8 +91,12 @@ export interface ChatMessageListProps {
   onLoadOlder: () => void;
   /** 桌面右键 / 触屏长按 → 打开操作菜单（回复 / 复制 / 保存 / 删除）。 */
   onOpenMenu: (m: ChatMessageDTO, anchor: MessageMenuAnchor) => void;
-  /** 单击正文 → 打开消息详情浮层（移动端与桌面共用）。 */
+  /** 单击正文（桌面）或长按菜单「详情与选字」 → 打开消息详情浮层。 */
   onOpenDetail: (m: ChatMessageDTO) => void;
+  /** 触屏滑动气泡快速回复。 */
+  onSwipeReply?: (m: ChatMessageDTO) => void;
+  /** 触屏轻点正文：收起软键盘与输入坞浮层。 */
+  onSurfaceTap?: () => void;
   onAvatarClick: (m: ChatMessageDTO, el: HTMLButtonElement) => void;
   /** 点回复摘要 → 跳到被引用的原消息。 */
   onJumpToReply: (messageId: number) => void;
@@ -135,6 +139,8 @@ function ChatMessageListInner({
   onLoadOlder,
   onOpenMenu,
   onOpenDetail,
+  onSwipeReply,
+  onSurfaceTap,
   onAvatarClick,
   onJumpToReply,
   onImageClick,
@@ -241,6 +247,8 @@ function ChatMessageListInner({
               canSave={isDirect && !m.is_deleted && !m.pat}
               onOpenMenu={onOpenMenu}
               onOpenDetail={onOpenDetail}
+              onSwipeReply={onSwipeReply}
+              onSurfaceTap={onSurfaceTap}
               onAvatarClick={onAvatarClick}
               onJumpToReply={onJumpToReply}
               onImageClick={onImageClick}

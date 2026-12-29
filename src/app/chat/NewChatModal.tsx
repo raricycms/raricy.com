@@ -37,8 +37,11 @@ export default function NewChatModal({
   }, []);
 
   useEffect(() => {
-    // preventScroll：入场位移挂在卡片上，聚焦若不挡滚动会把整层滚到底（见 components/_modal.scss）。
-    inputRef.current?.focus({ preventScroll: true });
+    const isTouch =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(hover: none) and (pointer: coarse)').matches;
+    if (!isTouch) inputRef.current?.focus({ preventScroll: true });
   }, []);
 
   const { leaving, requestClose: startExit } = useExitTransition(onClose);
@@ -119,9 +122,10 @@ export default function NewChatModal({
   }
 
   return (
-    <div className={`modal-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
-      <div className="modal-dialog chat-new-modal" onClick={(e) => e.stopPropagation()}>
+    <div className={`modal-overlay chat-sheet-overlay show${leaving ? ' is-leaving' : ''}`} onClick={requestClose}>
+      <div className="modal-dialog chat-new-modal chat-sheet-modal" onClick={(e) => e.stopPropagation()}>
         <div className="modal-content">
+          <div className="chat-sheet__handle chat-sheet__handle--modal" aria-hidden="true" />
           <div className="modal-header">
             <h3 className="modal-title">发起私聊</h3>
             <button type="button" className="chat-modal-close" onClick={requestClose} aria-label="关闭">

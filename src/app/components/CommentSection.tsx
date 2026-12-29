@@ -750,7 +750,6 @@ export default function CommentSection({
           onClose={() => setQuoteOpen(false)}
           onPick={(b) => {
             setBlogQuote(b);
-            setQuoteOpen(false);
           }}
         />
       )}
