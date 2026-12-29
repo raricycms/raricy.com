@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import { ArrowLeft, ArrowLeftRight, ArrowRight } from 'lucide-react';
+import { ArrowLeft, ArrowLeftRight, ArrowRight, Check, Copy } from 'lucide-react';
+import { useCopyFeedback } from '@/app/components/CopyButton';
 
 type Algo =
   | 'base16'
@@ -440,6 +441,26 @@ function decodeAlgo(algo: Algo, inputStr: string): string {
   }
 }
 
+function EncodedCopyButton({ text, onStatus }: { text: string; onStatus: (message: string) => void }) {
+  const { copied, copy } = useCopyFeedback();
+  return (
+    <button
+      type="button"
+      className={`copy-btn copy-btn--icon${copied ? ' is-copied' : ''}`}
+      aria-label={copied ? '已复制' : '复制编码文本'}
+      disabled={!text}
+      onClick={async (event) => {
+        const button = event.currentTarget;
+        // 仅在工作台内提示失败。切换输出后，旧剪贴板请求不能覆盖新状态。
+        const ok = await copy(text, '');
+        if (button.isConnected) onStatus(ok ? '' : '复制失败，请手动复制');
+      }}
+    >
+      {copied ? <Check size={16} aria-hidden /> : <Copy size={16} aria-hidden />}
+    </button>
+  );
+}
+
 export default function BaseToolPage() {
   const [left, setLeft] = useState('');
   const [right, setRight] = useState('');
@@ -464,14 +485,6 @@ export default function BaseToolPage() {
       setStatus((e as Error).message || '出错了');
     }
   };
-  const copyRight = async () => {
-    try {
-      await navigator.clipboard.writeText(right || '');
-      setStatus('已复制');
-    } catch {
-      setStatus('复制失败');
-    }
-  };
   const swap = () => {
     setLeft(right);
     setRight(left);
@@ -479,58 +492,36 @@ export default function BaseToolPage() {
   };
 
   return (
-    <section className="py-4 base-tool-page">
+    <section className="py-4 base-tool-page base-codec">
       <div className="container">
-        <div className="d-flex align-items-center mb-3" style={{ gap: '.5rem' }}>
-          <Link
-            href="/tool"
-            className="text-decoration-none"
-            style={{ color: 'var(--color-text-secondary)', display: 'inline-flex' }}
-          >
-            <span
-              className="icon icon-arrow-left"
-              style={{ width: '1.25rem', height: '1.25rem' }}
-            ></span>
+        <div className="d-flex align-items-center mb-3">
+          <Link href="/tool" aria-label="返回工具箱">
+            <ArrowLeft aria-hidden="true" />
           </Link>
           <h1 className="mb-0 tool-new-hero__title">Base 编码 / 解码</h1>
         </div>
-        <p className="tool-new-hero__description mb-4">
-          覆盖 Base16/32/36/58/62/64/85/91/92 的通用在线编解码工具。
-        </p>
 
         <div className="mb-3">
-          <label className="form-label fw-semibold">算法</label>
-          <div className="algo-grid d-flex flex-wrap gap-2">
+          <div className="algo-grid" role="group" aria-label="算法">
             {ALGOS.map(([key, label]) => {
               const isActive = algo === key;
               return (
-                <span
+                <button
+                  type="button"
                   key={key}
-                  // 未选中态由 .algo-badge（btn-tab 档）自己给，不要外挂
-                  // .bg-light —— 那既盖不住它（utilities 在 pages 之前），
-                  // .text-dark 站内更是压根没有定义。
-                  className={`badge rounded-pill algo-badge${isActive ? ' active' : ''}`}
+                  className={`algo-badge${isActive ? ' active' : ''}`}
                   data-algo={key}
-                  // R3-486：与 hash 页的同类胶囊同口径 —— 可 Tab 到、Enter/Space 可切。
-                  role="button"
-                  tabIndex={0}
-                  aria-pressed={isActive ? 'true' : 'false'}
+                  aria-pressed={isActive}
                   onClick={() => {
+                    if (isActive) return;
                     setAlgo(key);
                     // 换算法后旧输出不再对应当前算法，清掉并重置状态。
                     setRight('');
                     setStatus('');
                   }}
-                  onKeyDown={(event) => {
-                    if (event.key !== 'Enter' && event.key !== ' ') return;
-                    event.preventDefault();
-                    setAlgo(key);
-                    setRight('');
-                    setStatus('');
-                  }}
                 >
                   {label}
-                </span>
+                </button>
               );
             })}
           </div>
@@ -539,8 +530,9 @@ export default function BaseToolPage() {
         <div className="row g-4 align-items-stretch">
           <div className="col-12 col-lg-5">
             <div className="tool-panel h-100">
-              <label className="form-label fw-semibold">左侧（原文/明文）</label>
+              <label htmlFor="base-plain" className="base-codec-label">原文</label>
               <textarea
+                id="base-plain"
                 className="form-control mono result-area"
                 rows={12}
                 value={left}
@@ -565,7 +557,7 @@ export default function BaseToolPage() {
                     encodeLeftToRight();
                   }
                 }}
-                placeholder="原文在此输入。编码时 → 右侧，解码结果将从右侧 → 左侧"
+                placeholder="输入要编码的原文"
               />
             </div>
           </div>
@@ -583,22 +575,21 @@ export default function BaseToolPage() {
                   <ArrowLeft aria-hidden="true" /> 解码
                 </button>
                 <button className="btn btn-outline-secondary" onClick={swap}>
-                  <ArrowLeftRight aria-hidden="true" /> 交换两侧
+                  <ArrowLeftRight aria-hidden="true" /> 交换内容
                 </button>
               </div>
             </div>
           </div>
 
           <div className="col-12 col-lg-5">
-            <div className="tool-panel h-100 position-relative">
-              <label className="form-label fw-semibold">右侧（编码/密文）</label>
-              <button
-                className="btn btn-sm btn-outline-secondary btn-copy"
-                onClick={copyRight}
-              >
-                复制
-              </button>
+            <div className="tool-panel h-100">
+              <div className="base-codec-label">
+                <label htmlFor="base-encoded">编码文本</label>
+                {/* 反馈只属于当前输出。切换算法也会清空输出，重复点当前算法则保留。 */}
+                <EncodedCopyButton key={right} text={right} onStatus={setStatus} />
+              </div>
               <textarea
+                id="base-encoded"
                 className="form-control mono result-area"
                 rows={12}
                 value={right}
@@ -623,16 +614,13 @@ export default function BaseToolPage() {
                     decodeRightToLeft();
                   }
                 }}
-                placeholder="编码/密文在此输入。解码时 → 左侧"
+                placeholder="输入要解码的文本"
               />
-              <div className="d-flex justify-content-between mt-2">
-                <small className="text-muted">
-                  快捷键：<span className="kbd">Ctrl</span> +{' '}
-                  <span className="kbd">Enter</span> 编码（左 → 右）
-                </small>
-                <div>
-                  <span className="text-muted numeric">{status}</span>
-                </div>
+              <div className="base-codec-feedback">
+                <span className="text-muted">
+                  <kbd className="kbd">Ctrl + Enter</kbd> 在原文框编码，在编码文本框解码
+                </span>
+                <span className="text-muted numeric" role="status">{status}</span>
               </div>
             </div>
           </div>

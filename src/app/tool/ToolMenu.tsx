@@ -6,8 +6,7 @@
 // 【开发者工具入口在 2026-10 收敛成一个合集（/tool/dev）】
 // 原先「编码 / 解码」与「加密 / 安全」两组收在「更多开发者工具」手风琴里，现在连同
 // 新增的 JSON / 正则 / Diff / Cron / JWT / 时间戳 / 二维码 / 网络查询一起登记在
-// `src/lib/dev-tools/registry.ts`，由合集页统一陈列。这里只放一张合集卡 + 四张常用
-// 工具卡，**不再维护第二份清单** —— 旧的 CODEC / CRYPTO 数组已删，两份清单必然 drift。
+// `src/lib/dev-tools/registry.ts`。默认只放一张合集卡和四张常用卡，搜索覆盖完整清单。
 import Link from 'next/link';
 import { useState } from 'react';
 import {
@@ -33,8 +32,7 @@ import {
 import {
   DEV_TOOLS,
   devToolHref,
-  findDevTool,
-  type DevToolSlug,
+  type DevToolDef,
 } from '@/lib/dev-tools/registry';
 
 type Cat = 'site' | 'file' | 'science' | 'dev';
@@ -149,37 +147,43 @@ const SCIENCE: Tool[] = [
   },
 ];
 
-/** 常用开发者工具：标题 / 说明 / 标签都从 registry 取，只有图标是本地给的。 */
-function devPick(slug: DevToolSlug, icon: LucideIcon): Tool {
-  const def = findDevTool(slug);
-  if (!def) throw new Error(`开发者工具清单里没有登记：${slug}`);
+const PICKS = new Map<string, LucideIcon>([
+  ['json', FileJson],
+  ['regex', Regex],
+  ['timestamp', Clock],
+  ['qrcode', QrCode],
+]);
+
+function devCard(def: DevToolDef): Tool {
   return {
     cat: 'dev',
     kw: def.keywords,
     href: devToolHref(def),
-    icon,
+    icon: PICKS.get(def.slug) ?? Braces,
     title: def.title,
     desc: def.desc,
     tags: [...def.tags],
   };
 }
 
-const DEV: Tool[] = [
-  {
-    cat: 'dev',
-    kw: '开发者 工具 dev json 正则 表达式 sql diff 文本对比 cron jwt 时间戳 uuid 二维码 条码 dns ip 子网 url 编码 加密 哈希 base hex aes 合集 collection 工具集',
-    href: '/tool/dev',
-    icon: Braces,
-    title: '开发者工具合集',
-    desc: `JSON、正则、Diff、Cron、JWT、时间戳、二维码、条码与网络查询等 ${DEV_TOOLS.length} 项工具`,
-    tags: ['合集', 'JSON', '网络'],
-    featured: true,
-  },
-  devPick('json', FileJson),
-  devPick('regex', Regex),
-  devPick('timestamp', Clock),
-  devPick('qrcode', QrCode),
-];
+// 默认只展示常用入口。搜索时直接匹配整个清单，包含 /tool/base 等旧路由。
+const COLLECTION: Tool = {
+  cat: 'dev',
+  kw: '开发者 工具 dev 合集 collection 工具集',
+  href: '/tool/dev',
+  icon: Braces,
+  title: '开发者工具合集',
+  desc: `JSON、正则、Diff、Cron、JWT、时间戳、二维码、条码与网络查询等 ${DEV_TOOLS.length} 项工具`,
+  tags: ['合集', 'JSON', '网络'],
+  featured: true,
+};
+const DEV_INDEX = [...DEV_TOOLS.map(devCard), COLLECTION];
+const DEV = [COLLECTION, ...DEV_TOOLS.filter((def) => PICKS.has(def.slug)).map(devCard)];
+
+function searchRank(t: Tool, query: string) {
+  if (t === COLLECTION) return 2;
+  return [t.title, ...t.tags].some((s) => s.toLowerCase().includes(query)) ? 0 : 1;
+}
 
 function ToolCard({ t }: { t: Tool }) {
   const isExternal = !t.href.startsWith('/');
@@ -248,7 +252,7 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
   const [q, setQ] = useState('');
   const [cat, setCat] = useState<'all' | Cat>('all');
 
-  const query = q.trim().toLowerCase();
+  const query = q.trim().toLowerCase().replace(/^base\s+(?=\d)/, 'base');
   const site = SITE.filter((t) => !t.coreOnly || isCore);
 
   const match = (t: Tool) => {
@@ -259,23 +263,23 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
     return okCat && (!query || haystack.includes(query));
   };
 
+  const dev = query
+    ? DEV_INDEX.filter(match).sort((a, b) => searchRank(a, query) - searchRank(b, query))
+    : DEV.filter(match);
   const blocks = [
     { key: 'site', title: '站务工具', items: site.filter(match) },
     { key: 'file', title: '文件处理', items: FILE_TOOLS.filter(match) },
     { key: 'science', title: '理科工具', items: SCIENCE.filter(match) },
-    { key: 'dev', title: '开发者工具', items: DEV.filter(match) },
+    { key: 'dev', title: '开发者工具', items: dev },
   ];
 
   const total = blocks.reduce((n, b) => n + b.items.length, 0);
 
   return (
     <>
-      <section className="tool-new-hero">
+      <section className="tool-new-hero tool-home">
         <div className="container">
           <h1 className="tool-new-hero__title">工具箱</h1>
-          <p className="tool-new-hero__description">
-            编码、转换、计算、开发者工具与站内服务。
-          </p>
           <div className="tool-new-hero__search">
             <div className="search-clear-wrap">
               <input
@@ -323,13 +327,13 @@ export default function ToolMenu({ isCore }: { isCore: boolean }) {
       </section>
 
       <div className="container">
-        <section className="tool-new-grid">
+        <section className="tool-new-grid tool-home">
           {total === 0 ? (
             <div className="tool-new-empty">
               <Search className="tool-new-empty__icon" aria-hidden="true" />
               <p className="tool-new-empty__text">没有匹配的工具</p>
               <p className="tool-new-empty__subtext">
-                换个关键词，或把分类切回「全部」。
+                {cat === 'all' ? '换个关键词试试。' : '换个关键词，或把分类切回「全部」。'}
               </p>
             </div>
           ) : (

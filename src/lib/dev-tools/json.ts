@@ -384,20 +384,61 @@ export function sortJsonKeys(value: unknown): unknown {
   return value;
 }
 
-/** 格式化：解析 → 可选排序 → JSON.stringify。失败时返回语法错误，不抛异常。 */
-export function formatJson(input: string, options: JsonFormatOptions = {}): JsonEditResult {
+/** 用原生解析器做校验，只重排原文中的 token。把解析结果再 stringify 会舍入长整数，甚至把 1e400 写成 null。 */
+function renderJson(input: string, indent: string, sortKeys: boolean): JsonEditResult {
   const parsed = parseJsonText(input);
   if (!parsed.ok) return parsed;
-  const value = options.sortKeys === true ? sortJsonKeys(parsed.value) : parsed.value;
-  const indent = options.indent === 'tab' ? '\t' : (options.indent ?? 2);
-  return { ok: true, output: JSON.stringify(value, null, indent) };
+
+  // 语法已经校验过，字符串整体读取，跳过字符串外的空白和开头的 BOM。
+  const tokens = /"[^"\\]*(?:\\.[^"\\]*)*"|[{}[\],:]|[^\s{}[\],:"]+/g;
+  const next = () => tokens.exec(input)![0];
+
+  function readValue(token: string, pad: string): string {
+    if (token !== '{' && token !== '[') return token;
+    const close = token === '{' ? '}' : ']';
+    let item = next();
+    if (item === close) return token + close;
+
+    const childPad = pad + indent;
+    const line = indent ? '\n' + childPad : '';
+    const members: { key: string; text: string }[] | null = sortKeys && token === '{' ? [] : null;
+    let body = '';
+    while (true) {
+      let text: string;
+      if (token === '{') {
+        next(); // 冒号
+        text = item + (indent ? ': ' : ':') + readValue(next(), childPad);
+      } else {
+        text = readValue(item, childPad);
+      }
+      if (members) members.push({ key: JSON.parse(item), text });
+      else body += (body ? ',' + line : '') + text;
+      if (next() === close) break; // 否则刚读到逗号
+      item = next();
+    }
+    if (members) {
+      members.sort((a, b) => (a.key < b.key ? -1 : a.key > b.key ? 1 : 0));
+      body = members.map((m) => m.text).join(',' + line);
+    }
+    return token + line + body + (indent ? '\n' + pad : '') + close;
+  }
+
+  try {
+    return { ok: true, output: readValue(next(), '') };
+  } catch (error) {
+    if (!(error instanceof RangeError)) throw error;
+    return { ok: false, message: 'JSON 嵌套过深或输出过大，请分段处理', location: null };
+  }
+}
+
+export function formatJson(input: string, options: JsonFormatOptions = {}): JsonEditResult {
+  const indent = options.indent === 'tab' ? '\t' : ' '.repeat(options.indent ?? 2);
+  return renderJson(input, indent, options.sortKeys === true);
 }
 
 /** 压缩成一行。失败时返回语法错误，不抛异常。 */
 export function minifyJson(input: string): JsonEditResult {
-  const parsed = parseJsonText(input);
-  if (!parsed.ok) return parsed;
-  return { ok: true, output: JSON.stringify(parsed.value) };
+  return renderJson(input, '', false);
 }
 
 /** 节点数（数组元素 / 对象成员各算一个）。树形查看器用它判断「是否超过 2000」。 */

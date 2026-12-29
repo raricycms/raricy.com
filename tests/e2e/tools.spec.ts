@@ -57,6 +57,25 @@ test('工具菜单不含指向外部站的工具链接（绝对 URL 会 404）',
   expect(hrefs, '工具箱主页缺少开发者工具合集入口').toContain('/tool/dev');
 });
 
+test('工具箱搜索覆盖合集子工具，保留分类过滤和精简默认入口', async ({ page }) => {
+  await page.goto('/tool');
+  const search = page.getByRole('textbox', { name: '搜索工具' });
+  const base = page.locator('a.tool-new-card[href="/tool/base"]');
+  await expect(base).toHaveCount(0);
+  await search.fill('Base64');
+  await expect(page.locator('a.tool-new-card').first()).toHaveAttribute('href', '/tool/base');
+  await page.getByRole('button', { name: '站务工具' }).click();
+  await expect(base).toHaveCount(0);
+  await page.getByRole('button', { name: '全部', exact: true }).click();
+  await search.fill(' base 64 ');
+  await expect(base).toBeVisible();
+  await search.fill('JSON');
+  await expect(page.locator('a.tool-new-card[href="/tool/dev/json"]')).toHaveCount(1);
+  await page.getByRole('button', { name: '清空搜索' }).click();
+  await expect(base).toHaveCount(0);
+  await expect(page.locator('a.tool-new-card[data-cat="dev"]')).toHaveCount(5);
+});
+
 test('开发者工具合集：既有五个工具 + 新增工具都在，且没有站外链接', async ({ page }) => {
   await page.goto('/tool/dev');
 
@@ -217,6 +236,55 @@ test('QP：中文按 UTF-8 字节转义（不是 UTF-16 code unit）', async ({ 
   await expect(ta.nth(1)).toHaveValue(/^=E4=BD=A0=E5=A5=BD$/);
   await page.getByRole('button', { name: /解码/ }).first().click();
   await expect(ta.first()).toHaveValue('你好');
+});
+
+test('Base 窄屏下可按字段名称定位，用键盘双向编解码', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 });
+  await page.goto('/tool/base');
+  await expect(page.getByRole('link', { name: '返回工具箱' })).toHaveAttribute('href', '/tool');
+  const plain = page.getByLabel('原文', { exact: true });
+  const encoded = page.getByLabel('编码文本', { exact: true });
+  await plain.fill('聪明山');
+  await plain.press('Control+Enter');
+  await expect(encoded).toHaveValue(Buffer.from('聪明山').toString('base64'));
+  await plain.clear();
+  await encoded.press('Control+Enter');
+  await expect(plain).toHaveValue('聪明山');
+});
+
+test('Base 复制反馈只属于当前输出，重复选择当前算法保留结果', async ({ page }) => {
+  await page.context().grantPermissions(['clipboard-write']);
+  await page.clock.install();
+  await page.goto('/tool/base');
+  const encoded = page.locator('#base-encoded');
+  const copy = page.locator('.base-codec .copy-btn');
+  const idle = (await copy.getAttribute('aria-label'))!;
+  await encoded.fill('YQ==');
+  // 暂停计时，避免 1.5 秒自动复位掩盖输出变化后的过期反馈。
+  await page.clock.pauseAt(new Date(Date.now() + 60_000));
+  const copyCurrent = async () => {
+    await copy.click();
+    await expect(copy).not.toHaveAccessibleName(idle);
+  };
+
+  await copyCurrent();
+  await page.locator('[data-algo="base64"]').click();
+  await expect(encoded).toHaveValue('YQ==');
+  await expect(copy).not.toHaveAccessibleName(idle);
+  await encoded.fill('Yg==');
+  await expect(copy).toHaveAccessibleName(idle);
+
+  await copyCurrent();
+  await page.locator('#base-plain').fill('other');
+  await page.getByRole('button', { name: '交换内容' }).click();
+  await expect(encoded).toHaveValue('other');
+  await expect(copy).toHaveAccessibleName(idle);
+
+  await copyCurrent();
+  await page.locator('[data-algo="base16"]').click();
+  await expect(encoded).toHaveValue('');
+  await expect(copy).toBeDisabled();
+  await expect(copy).toHaveAccessibleName(idle);
 });
 
 for (const algo of ['base85', 'base92'] as const) {

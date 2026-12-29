@@ -1,6 +1,7 @@
 // New Tool Menu Styles - Clean design with dark mode support
 @use '../abstracts/variables' as *;
 @use '../abstracts/mixins' as m;
+@use '../abstracts/breakpoints' as bp;
 
 // 药丸按钮：hero 筛选 pill 与 grid「更多开发者工具」展开按钮共用。
 // 独立成顶层规则，避免只作用于 .tool-new-hero__filters 内部。
@@ -605,6 +606,121 @@
   background: var(--color-surface-tint);
   color: var(--color-text-secondary);
   font-size: 0.8rem;
+}
+
+// 仅工具箱首页的两个区块加 .tool-home，合集与几何页沿用共享样式。
+.tool-home {
+  &.tool-new-hero {
+    background: var(--color-background-card);
+  }
+
+  .tool-new-hero__search .search-input {
+    padding-right: 48px;
+  }
+
+  .search-clear-icon {
+    width: 32px;
+    height: 32px;
+  }
+
+  .tool-new-grid__section-title {
+    padding-bottom: 0;
+    border-bottom: 0;
+  }
+
+  @media not all and (hover: hover) and (pointer: fine) {
+    .tool-new-card:hover {
+      box-shadow: none;
+    }
+  }
+}
+
+.base-codec,
+.tool-home {
+  font-variant-numeric: tabular-nums;
+
+  .tool-new-hero__title {
+    font-size: 1.5rem;
+  }
+
+  :is(button, a):focus-visible {
+    outline: 2px solid var(--color-brand-primary);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    &, * {
+      transition: none !important;
+      animation: none !important;
+    }
+  }
+}
+
+// 仅限 Base 编解码页，保留其它工具原来的整卡编辑器。
+.base-codec {
+  &-label {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 32px;
+    font-size: 0.9rem;
+    font-weight: 600;
+  }
+
+  .copy-btn:disabled {
+    opacity: 0.45;
+    cursor: not-allowed;
+  }
+
+  .tool-panel:focus-within {
+    box-shadow: none;
+  }
+
+  textarea.form-control.result-area {
+    padding: $space-3 $space-4;
+    border-radius: $radius-field;
+    background: var(--color-background-content);
+    font: 0.95rem/1.5 var(--font-mono);
+    font-variant-numeric: tabular-nums;
+
+    &:focus {
+      background: var(--color-background-content);
+      box-shadow: var(--shadow-focus-brand);
+      outline: none;
+    }
+
+    @media (pointer: coarse) {
+      font-size: 1rem;
+    }
+  }
+
+  &-feedback {
+    display: grid;
+    gap: $space-1;
+    font-size: 0.85rem;
+    overflow-wrap: anywhere;
+
+    [role='status'] {
+      min-height: 1lh;
+    }
+  }
+
+  // lg 以下输入和输出上下排列，图标随数据流向旋转。
+  .mid-actions svg {
+    width: 16px;
+    height: 16px;
+    transform: rotate(90deg);
+
+    @include bp.up(bp.$bp-lg) {
+      transform: none;
+    }
+  }
+
+  @include bp.down(bp.$bp-lg) {
+    .mid-actions .btn {
+      width: auto;
+    }
+  }
 }
 
 // 垂直居中的操作区
