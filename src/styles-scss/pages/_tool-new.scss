@@ -640,19 +640,16 @@
   font-variant-numeric: tabular-nums;
 
   .tool-new-hero__title {
-    font-size: 1.5rem;
+    font-size: 1.75rem;
+
+    @include bp.down(bp.$bp-md) {
+      font-size: 1.5rem;
+    }
   }
 
   :is(button, a):focus-visible {
     outline: 2px solid var(--color-brand-primary);
     outline-offset: 2px;
-  }
-
-  @media (prefers-reduced-motion: reduce) {
-    &, * {
-      transition: none !important;
-      animation: none !important;
-    }
   }
 }
 
