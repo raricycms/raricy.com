@@ -104,8 +104,15 @@
     // 聚焦光晕：与 --shadow-card-brand 同色同模糊半径，但**偏移为 0**（四周均匀）。
     // 不透明度比它高一档 —— 常驻阴影是「托住」元素，聚焦要自己站得出来。
     --shadow-focus-brand: 0 0 25px rgba(37, 99, 235, 0.28);
-    // 开启态光晕：比「抬起」更集中、比「聚焦」更亮，读作「这一项现在是开着的」。
+    /* 开启态光晕：比「抬起」更集中、比「聚焦」更亮，读作「这一项现在是开着的」。 */
     --shadow-glow-brand: 0 2px 14px rgba(37, 99, 235, 0.35);
+    /* 站点四色矢量 Logo（RaricyLogo / RaricyLoader 共用）：方案 5「双模式同源天蓝」，
+       大圆锚定站内深色主题蓝 #23A5FF 同源 205° 天蓝家族，浅色轻稳收束、深色轻抬提亮，
+       四色保持高明度轻透质感且在白底/暗底均清晰锐利。 */
+    --logo-blue: #2C9BFF;
+    --logo-coral: #F57074;
+    --logo-teal: #2ACBB9;
+    --logo-yellow: #FCD54E;
   }
   [data-theme="dark"] {
     color-scheme: dark;
@@ -161,6 +168,12 @@
     --shadow-focus-brand: 0 0 20px rgba(35, 165, 255, 0.32);
     // 开启态光晕：浅色那份 0.35，深色底上同值会闷，提一档。
     --shadow-glow-brand: 0 2px 14px rgba(35, 165, 255, 0.38);
+    /* 深色模式四色矢量 Logo（方案 5）：大圆基于深色主题蓝 #23A5FF 轻提亮至 #4AB4FF，
+       其余三色同步轻抬明度以保持深底通透感。 */
+    --logo-blue: #4AB4FF;
+    --logo-coral: #FF7C80;
+    --logo-teal: #3DD9C8;
+    --logo-yellow: #FFE168;
   }
 
 

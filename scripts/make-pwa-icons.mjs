@@ -1,37 +1,33 @@
 #!/usr/bin/env node
 // ─────────────────────────────────────────────────────────────────────────────
-// make-pwa-icons.mjs —— 从**既有站点几何 favicon** 派生 Web App（PWA）图标
+// make-pwa-icons.mjs —— 从**站点矢量源图 favicon.svg** 高清派生 PNG 兜底图标与 PWA 图标
 //
 // 用法：node scripts/make-pwa-icons.mjs
-//       写到 public/static/img/pwa/（**素材随代码入库** —— 它是站点自己 favicon 的
-//       派生图，源码就是本文件，所以住 public/static/ 而不是运行时数据目录 instance/）
+//       写到 public/static/img/favicon.png 与 public/static/img/pwa/（**素材随代码入库**
+//       —— 它们是矢量源图 favicon.svg 的光栅派生，源码就是本文件与 favicon.svg，所以住
+//       public/static/ 而不是运行时数据目录 instance/）
 //
-// ⚠️ 【改了本文件就必须重跑并提交素材】入库之后 PNG 成了仓库里的独立副本：
-//    只改这里的比例 / 来源而不重跑，站点会继续显示旧图，**且不报任何错**。
-//    出图会把「生成这一刻」写进 pwa/manifest.json（本文件自身 + 每张产物的 sha256）。
+// ⚠️ 【改了 favicon.svg 或本文件就必须重跑并提交素材】入库之后 PNG 成了仓库里的独立副本：
+//    只改源图 / 比例而不重跑，站点会继续显示旧图，**且不报任何错**。
+//    出图会把「生成这一刻」写进 pwa/manifest.json（本文件 + 源 SVG + 每张产物的 sha256）。
 //    守卫有两道：`node scripts/make-pwa-icons.mjs --check`（本文件，只读校验台账）与
-//    `tests/unit/pwa-metadata.test.ts`（清单里的每个图标在盘上存在、尺寸对得上；
-//    原 `pwa-assets.test.ts` 的台账比对已于 Round4 移除）。
+//    `tests/unit/pwa-metadata.test.ts`（清单里的每个图标在盘上存在、尺寸对得上）。
 //
 // 用法：node scripts/make-pwa-icons.mjs            # 出图并写台账
 //       node scripts/make-pwa-icons.mjs --check    # 只校验已入库台账，不写任何文件
 //
-// ── 【为什么不重新画一套品牌图】──────────────────────────────────────────────
-// 判据是「保留既有美术，而不是自造品牌」：本站 favicon 是白底透明背景上的四个几何
-// 色块（蓝圆 / 红圆 / 黄三角 / 绿方），这里**只做缩放与留白**，不描新图形。
-// 唯一加进去的是背景色 —— 那是站点既有的 `--color-background-page` 浅色令牌
-// （#F8FAFC，与 manifest 的 theme_color / background_color 同一支），不是新配色。
+// ── 【为什么从矢量源图派生】──────────────────────────────────────────────────
+// 站点主 Logo 已重制为矢量 `public/static/img/favicon.svg`（512×512 居中四色几何，
+// 大蓝圆锚定品牌主题蓝）。从矢量源以高 DPI 光栅化，彻底消除旧 200px 位图放大到 512 时的软化。
+// 不透明背景沿用站点浅色 `--color-background-page`（#F8FAFC，与 manifest 同值）。
 //
 // ── 【三条硬规格】────────────────────────────────────────────────────────────
-//   · **普通图标（any）保留透明背景** —— 直出 favicon 的等比缩放，不做任何裁圆角。
+//   · **普通图标（any）与 favicon.png 保留透明背景** —— 矢量等比光栅化，不做裁圆角。
 //   · **apple-touch-icon 与 maskable 必须不透明**：iOS 会把透明区渲染成黑色，
 //     Android 的 maskable 要求满血铺底；两者都铺站点背景色后居中放美术。
 //   · **maskable 要留安全区**：可被裁成圆形 / 方形 / 水滴等任意形状，保证美术的
 //     外接框落进「直径 80% 的中央圆」内 —— 外接方框边长取 80% / √2 ≈ 56.6%。
 //     这里刻意**不自己裁圆角**（那会与系统 mask 叠加、把角再啃掉一块）。
-//
-// 源图 200×200，放大到 512 会有可见的软化 —— 这是源素材的分辨率上限，如实标注，
-// 不靠锐化粉饰（那只会让边缘出现光晕）。
 // ─────────────────────────────────────────────────────────────────────────────
 
 import fs from 'node:fs';
@@ -41,8 +37,13 @@ import { fileURLToPath } from 'node:url';
 import sharp from 'sharp';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
-const SRC = path.join(ROOT, 'public', 'static', 'img', 'favicon.png');
+const SRC = path.join(ROOT, 'public', 'static', 'img', 'favicon.svg');
+const FAVICON_PNG = path.join(ROOT, 'public', 'static', 'img', 'favicon.png');
 const OUT_DIR = path.join(ROOT, 'public', 'static', 'img', 'pwa');
+
+/** 矢量源高倍光栅化基准（1024px，所有产物均向下采样，边缘锐利无软化）。 */
+const VECTOR_RASTER_SIZE = 1024;
+const FAVICON_PNG_SIZE = 256;
 
 /** 站点浅色页面底色（`--color-background-page`）—— 与 manifest 的 theme/background 同值。 */
 const BG = { r: 0xf8, g: 0xfa, b: 0xfc, alpha: 1 };
@@ -108,6 +109,28 @@ function check() {
     );
   }
 
+  if (!fs.existsSync(SRC)) {
+    errors.push(`源图 ${path.relative(ROOT, SRC)} 不存在`);
+  } else {
+    const actualSource = sha256(fs.readFileSync(SRC, 'utf8').replace(/\r\n/g, '\n'));
+    if (actualSource !== manifest.sourceSha256) {
+      errors.push(
+        `sourceSha256 与 ${path.relative(ROOT, SRC)} 当前内容不一致（改了矢量源图没重跑脚本？）`
+      );
+    }
+  }
+
+  if (!fs.existsSync(FAVICON_PNG)) {
+    errors.push(`缺 ${path.relative(ROOT, FAVICON_PNG)}`);
+  } else {
+    const favBuf = fs.readFileSync(FAVICON_PNG);
+    if (!favBuf.subarray(0, PNG_SIG.length).equals(PNG_SIG)) {
+      errors.push(`${path.relative(ROOT, FAVICON_PNG)} 不是 PNG`);
+    } else if (sha256(favBuf) !== manifest.faviconPngSha256) {
+      errors.push(`${path.relative(ROOT, FAVICON_PNG)} 与台账哈希不一致`);
+    }
+  }
+
   const files = manifest.files ?? {};
   for (const name of EXPECTED_FILES) {
     if (!(name in files)) errors.push(`manifest.files 缺 ${name}`);
@@ -129,28 +152,39 @@ function check() {
     }
   }
 
-  if (!fs.existsSync(SRC)) errors.push(`源图 ${path.relative(ROOT, SRC)} 不存在`);
   if (errors.length > 0) {
     console.error('PWA 图标台账校验失败：');
     for (const error of errors) console.error(`  · ${error}`);
-    console.error('修复：node scripts/make-pwa-icons.mjs，并把 public/static/img/pwa/ 的改动一起提交。');
+    console.error('修复：node scripts/make-pwa-icons.mjs，并把 public/static/img/favicon.png 与 public/static/img/pwa/ 的改动一起提交。');
     process.exitCode = 1;
     return;
   }
   console.log(
-    `PWA 图标台账一致：generatorSha256、${EXPECTED_FILES.length} 张 PNG 与源图路径均对得上` +
+    `PWA 图标台账一致：generatorSha256、sourceSha256、favicon.png 与 ${EXPECTED_FILES.length} 张 PWA PNG 均对得上` +
       `（${path.relative(ROOT, manifestFile)}）。`
   );
 }
 
-/** 去掉 favicon 四周的透明边，只留美术本体（透明背景用 alpha 判定）。 */
-async function trimmedArt() {
-  return sharp(SRC).ensureAlpha().trim({ threshold: 1 }).toBuffer();
+/** 先将矢量源图以高倍率光栅化到透明画布，确保所有尺寸产物都是下采样锐利边缘。 */
+let cachedRasterPromise;
+function rasterizedSource() {
+  if (!cachedRasterPromise) {
+    cachedRasterPromise = sharp(SRC, { density: 300 })
+      .resize(VECTOR_RASTER_SIZE, VECTOR_RASTER_SIZE, { fit: 'contain', background: CLEAR })
+      .png()
+      .toBuffer();
+  }
+  return cachedRasterPromise;
 }
 
-/** 普通图标：favicon 等比缩放，保留透明背景与自带留白。 */
+/** 去掉四周透明边，只留美术本体（透明背景用 alpha 判定）。 */
+async function trimmedArt() {
+  return sharp(await rasterizedSource()).ensureAlpha().trim({ threshold: 1 }).toBuffer();
+}
+
+/** 普通图标：矢量源等比下采样，保留透明背景与自带留白。 */
 async function anyIcon(size) {
-  return sharp(SRC)
+  return sharp(await rasterizedSource())
     .resize(size, size, { fit: 'contain', kernel: 'lanczos3', background: CLEAR })
     .png()
     .toBuffer();
@@ -176,9 +210,13 @@ async function main() {
     return;
   }
   if (!fs.existsSync(SRC)) {
-    throw new Error(`缺少源图标 ${path.relative(ROOT, SRC)} —— 请确认 favicon 还在。`);
+    throw new Error(`缺少源图标 ${path.relative(ROOT, SRC)} —— 请确认 favicon.svg 还在。`);
   }
   fs.mkdirSync(OUT_DIR, { recursive: true });
+
+  const faviconPngBuf = await anyIcon(FAVICON_PNG_SIZE);
+  fs.writeFileSync(FAVICON_PNG, faviconPngBuf);
+  console.log(`  favicon.png  ${FAVICON_PNG_SIZE}×${FAVICON_PNG_SIZE}  fallback`);
 
   const files = {};
   for (const [name, size, kind] of ICONS) {
@@ -196,13 +234,15 @@ async function main() {
     // Windows 检出可能转换行尾；校验逻辑内容，不把 CRLF 当成脚本漂移。
     generatorSha256: sha256(fs.readFileSync(fileURLToPath(import.meta.url), 'utf8').replace(/\r\n/g, '\n')),
     source: path.relative(ROOT, SRC).replace(/\\/g, '/'),
+    sourceSha256: sha256(fs.readFileSync(SRC, 'utf8').replace(/\r\n/g, '\n')),
+    faviconPngSha256: sha256(faviconPngBuf),
     files,
   };
   fs.writeFileSync(
     path.join(OUT_DIR, 'manifest.json'),
     JSON.stringify(manifest, null, 2) + '\n'
   );
-  console.log(`已写入 ${path.relative(ROOT, OUT_DIR)}/（${ICONS.length} 张图标 + manifest.json）`);
+  console.log(`已写入 favicon.png 与 ${path.relative(ROOT, OUT_DIR)}/（${ICONS.length} 张图标 + manifest.json）`);
 }
 
 main().catch((err) => {

@@ -12,6 +12,7 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from 'react';
 import { emitLoaderExit, getNavigationState, wasOverlayVisibleRecently } from './navigation-progress';
 import { computeBlockOpticalMetrics } from './useOpticalCenter';
+import { RARICY_LOGO_GEOMETRY } from './RaricyLogo';
 
 const TWO_PI = Math.PI * 2;
 const PERIOD = 1.48;
@@ -185,23 +186,31 @@ export default function RaricyLoader({
         className="raricy-loader"
         width={size}
         height={size}
-        viewBox="0 0 512 512"
+        viewBox={RARICY_LOGO_GEOMETRY.viewBox}
         aria-hidden="true"
       >
-        <g transform="translate(174.5, 187.5)">
-          <circle ref={blueRef} className="raricy-loader__blue" cx="0" cy="0" r="118" />
+        <g transform={`translate(${RARICY_LOGO_GEOMETRY.blue.cx}, ${RARICY_LOGO_GEOMETRY.blue.cy})`}>
+          <circle ref={blueRef} className="raricy-loader__blue" cx="0" cy="0" r={RARICY_LOGO_GEOMETRY.blue.r} />
         </g>
-        <g transform="translate(382.5, 124)">
-          <circle ref={coralRef} className="raricy-loader__coral" cx="0" cy="0" r="57" />
+        <g transform={`translate(${RARICY_LOGO_GEOMETRY.coral.cx}, ${RARICY_LOGO_GEOMETRY.coral.cy})`}>
+          <circle ref={coralRef} className="raricy-loader__coral" cx="0" cy="0" r={RARICY_LOGO_GEOMETRY.coral.r} />
         </g>
-        <g transform="translate(176.5, 404.5)">
-          <rect ref={sqRef} className="raricy-loader__teal" x="-58.5" y="-58.5" width="117" height="117" rx="10" />
+        <g transform={`translate(${RARICY_LOGO_GEOMETRY.teal.cx}, ${RARICY_LOGO_GEOMETRY.teal.cy})`}>
+          <rect
+            ref={sqRef}
+            className="raricy-loader__teal"
+            x={-RARICY_LOGO_GEOMETRY.teal.size / 2}
+            y={-RARICY_LOGO_GEOMETRY.teal.size / 2}
+            width={RARICY_LOGO_GEOMETRY.teal.size}
+            height={RARICY_LOGO_GEOMETRY.teal.size}
+            rx={RARICY_LOGO_GEOMETRY.teal.rx}
+          />
         </g>
-        <g transform="translate(346.65, 318.55)">
+        <g transform={`translate(${RARICY_LOGO_GEOMETRY.yellow.cx}, ${RARICY_LOGO_GEOMETRY.yellow.cy})`}>
           <path
             ref={triRef}
             className="raricy-loader__yellow"
-            d="M 6 -89.61 L 80.60 39.61 Q 86.60 50 74.60 50 L -74.60 50 Q -86.60 50 -80.60 39.61 L -6 -89.61 Q 0 -100 6 -89.61 Z"
+            d={RARICY_LOGO_GEOMETRY.yellow.path}
           />
         </g>
       </svg>

@@ -5,6 +5,7 @@ import { isFocusGamesBlocked } from '@/lib/focus-mode';
 import LogoutLink from './LogoutLink';
 import NavLink from './NavLink';
 import Avatar from './Avatar';
+import RaricyLogo from './RaricyLogo';
 import { ChevronDown, Ticket } from 'lucide-react';
 
 // 顶栏 — 站点顶部导航（site-* BEM 类 + 图标 mask 着色）
@@ -37,7 +38,7 @@ export default function Navbar({
     <header className="site-navbar" role="navigation">
       <div className="site-container">
         <Link className="site-brand" href="/">
-          <img src="/static/img/favicon.png" alt="My Icon" width={30} height={30} />
+          <RaricyLogo size={30} className="site-brand__logo" />
           <span>
             <span className="site-brand__latin" lang="en">Raricy</span>
             <span className="site-brand__chinese">聪明山</span>

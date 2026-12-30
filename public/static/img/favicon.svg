@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <style>
+    .logo-blue { fill: #2C9BFF; }
+    .logo-coral { fill: #F57074; }
+    .logo-teal { fill: #2ACBB9; }
+    .logo-yellow { fill: #FCD54E; }
+    @media (prefers-color-scheme: dark) {
+      .logo-blue { fill: #4AB4FF; }
+      .logo-coral { fill: #FF7C80; }
+      .logo-teal { fill: #3DD9C8; }
+      .logo-yellow { fill: #FFE168; }
+    }
+  </style>
+  <circle class="logo-blue" cx="182.5" cy="178.5" r="118" fill="#2C9BFF" />
+  <circle class="logo-coral" cx="390.5" cy="115" r="57" fill="#F57074" />
+  <rect class="logo-teal" x="126" y="337" width="117" height="117" rx="10" fill="#2ACBB9" />
+  <path
+    class="logo-yellow"
+    d="M 360.65 219.94 L 435.25 349.16 Q 441.25 359.55 429.25 359.55 L 280.05 359.55 Q 268.05 359.55 274.05 349.16 L 348.65 219.94 Q 354.65 209.55 360.65 219.94 Z"
+    fill="#FCD54E"
+  />
+</svg>

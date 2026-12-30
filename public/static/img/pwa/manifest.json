@@ -1,12 +1,14 @@
 {
   "generator": "scripts/make-pwa-icons.mjs",
-  "generatorSha256": "403eb5b17697ce0f46b51b1c393fcc85c22f5fe3e72045012a12ab5e677b91f5",
-  "source": "public/static/img/favicon.png",
+  "generatorSha256": "73ce6e8f996a4d0ef2b1062a1c61433d7e1fb45bb9205b9c4035f52df4535d3f",
+  "source": "public/static/img/favicon.svg",
+  "sourceSha256": "8549e4f04e3ac219ff1bcdd55e8d6f3b8d3d92d9f7aa68b4a973c34af1aeb0f5",
+  "faviconPngSha256": "c6a3b6b3026428704d7d4e2d1428ce3e1c0277f6c904153b7aeccc8e290532b7",
   "files": {
-    "apple-touch-icon.png": "c59373af962446a5548a8cc66046ef8ad74fcc31cefd0195e5c1927beb34e2df",
-    "icon-192.png": "0e8ba5b1481ed9f297b6b51e14cbe48441168f30ef509992e3c82119dc2191a0",
-    "icon-512.png": "d9bf275848226ea66e317944758a7cb979540ca958390fd751b8c10e23d23594",
-    "icon-maskable-192.png": "b32a4994e868f7ec5c0628de1771d6eecd4efc7b79129c531c8ef42eb1698641",
-    "icon-maskable-512.png": "2ce1133db78126167dc2fb506f272b09300754db2a6e6ceb59507bbd5059f35f"
+    "apple-touch-icon.png": "6aa1877f1fa435978108e0894c65c38a041edd02ea20494f71655b762bda77fa",
+    "icon-192.png": "4e827f27381464d166586d2892578809136416c545228000ad39890fdad835b6",
+    "icon-512.png": "8506b9ef1d820f9197c015d0dc1fb410ab050045e53bce560768cba103406a01",
+    "icon-maskable-192.png": "7b28693da7c70271753a6ded42186a9f75f1f471cf6d7d21a20198345f258ee8",
+    "icon-maskable-512.png": "2a5de89e0e07f784b86b00407281e9cf823c49403755f6d43b6da9a0307e8104"
   }
 }

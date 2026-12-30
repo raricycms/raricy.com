@@ -86,7 +86,7 @@ html.home-theme-morph {
   --hero-ink: var(--color-text-primary);
   --hero-muted: var(--color-text-secondary);
   --hero-ray: color-mix(in srgb, var(--color-accent-amber) 7%, var(--color-background-card));
-  --hero-sun: #fb787c; // 取自 favicon.png 右上角红色圆点。
+  --hero-sun: var(--logo-coral); // 取自 Logo 右上角珊瑚红圆点。
   --hero-moon: color-mix(in srgb, var(--color-accent-amber) 70%, var(--hero-sun));
   --hero-line: var(--color-brand-primary);
   --hero-far: color-mix(in srgb, var(--color-brand-primary) 22%, var(--color-background-card));
@@ -204,7 +204,7 @@ html.home-theme-morph {
 
 [data-theme='dark'] .hero-section {
   --hero-orbit-angle: -180deg;
-  --hero-sun: color-mix(in srgb, #fb787c 85%, var(--color-accent-amber));
+  --hero-sun: color-mix(in srgb, var(--logo-coral) 85%, var(--color-accent-amber));
   --hero-moon: var(--color-accent-amber);
   --hero-sky-blue: color-mix(in srgb, var(--color-accent-cyan) 14%, var(--color-background-card));
   --hero-far: color-mix(in srgb, var(--color-brand-primary) 18%, var(--color-background-card));

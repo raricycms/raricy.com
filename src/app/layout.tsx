@@ -25,7 +25,10 @@ export const metadata: Metadata = {
   title: '聪明山',
   description: '我们总将找到答案',
   icons: {
-    icon: [{ url: '/static/img/favicon.png', type: 'image/png' }],
+    icon: [
+      { url: '/static/img/favicon.svg', type: 'image/svg+xml' },
+      { url: '/static/img/favicon.png', sizes: '256x256', type: 'image/png' },
+    ],
     // 主屏幕专用图标明确指定背景色，避免系统回填透明区域后外观不一致。
     apple: [{ url: '/static/img/pwa/apple-touch-icon.png', sizes: '180x180', type: 'image/png' }],
   },

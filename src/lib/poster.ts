@@ -228,23 +228,33 @@ function round(n: number, digits = 2): number {
   return Number(n.toFixed(digits));
 }
 
+/** 站点 Logo 深浅两套配色（与 _root.scss 的 --logo-* 令牌及 public/static/img/favicon.svg 同值）。 */
+const LOGO_PALETTE = {
+  light: { blue: '#2C9BFF', coral: '#F57074', teal: '#2ACBB9', yellow: '#FCD54E' },
+  dark: { blue: '#4AB4FF', coral: '#FF7C80', teal: '#3DD9C8', yellow: '#FFE168' },
+} as const;
+
 /**
- * 站点 logo（以 (cx,cy) 为中心、边长 size）—— `public/static/img/favicon.png` 的**矢量复刻**。
+ * 站点 logo（以 (cx,cy) 为中心、边长 size）—— 与 `public/static/img/favicon.svg` 及
+ * `RaricyLogo` 共用同一套 512×512 居中矢量几何与深浅色盘。
  *
- * 不嵌那张 60KB 的 PNG，理由有三：矢量在任何尺寸都清晰（画报要按 2× 光栅化）、
- * SVG 体积小得多、且**不依赖 public/ 在运行时读得到**（`output: 'standalone'` 部署下
- * public/ 是要另外拷的，用 fs 去读它在生产上是个隐患）。
- *
- * 几何是量出来的：原图 200×200，四个形状的包围盒与取色见下（改 favicon 时要同步）。
+ * 直接内联矢量而不读盘：矢量在任何尺寸都清晰（画报按 2× 光栅化）、体积小、
+ * 且不依赖 public/ 在 standalone 部署下的运行时路径。
  */
-export function siteLogo(cx: number, cy: number, size: number): string {
-  const s = size / 200;
+export function siteLogo(
+  cx: number,
+  cy: number,
+  size: number,
+  theme: 'light' | 'dark' = 'light'
+): string {
+  const s = size / 512;
+  const p = LOGO_PALETTE[theme];
   return (
     `<g transform="translate(${round(cx - size / 2)},${round(cy - size / 2)}) scale(${round(s, 5)})">` +
-    `<circle cx="67.5" cy="72.5" r="47" fill="#63BCFC"/>` + // 大蓝圆
-    `<circle cx="149" cy="48" r="22.5" fill="#FB797C"/>` + // 小红圆
-    `<path d="M135 86 L168 144 L102 144 Z" fill="#FFDB6F"/>` + // 黄三角
-    `<rect x="46" y="135" width="46" height="46" fill="#36CEBC"/>` + // 青方块
+    `<circle cx="182.5" cy="178.5" r="118" fill="${p.blue}"/>` + // 大蓝圆（主题蓝）
+    `<circle cx="390.5" cy="115" r="57" fill="${p.coral}"/>` + // 珊瑚红圆
+    `<rect x="126" y="337" width="117" height="117" rx="10" fill="${p.teal}"/>` + // 青绿圆角方
+    `<path d="M 360.65 219.94 L 435.25 349.16 Q 441.25 359.55 429.25 359.55 L 280.05 359.55 Q 268.05 359.55 274.05 349.16 L 348.65 219.94 Q 354.65 209.55 360.65 219.94 Z" fill="${p.yellow}"/>` + // 暖黄圆角三角
     `</g>`
   );
 }
@@ -512,9 +522,8 @@ export function buildProfilePosterSvg(data: ProfilePosterData): string {
   const name = fitLine(data.username, 620, 46, 24);
   const body: string[] = [];
 
-  // 品牌行 —— 用站点 logo，不用小鱼干图标：这是「聪明山的主页画报」，
-  // 鱼干是货币图标，出现在主页画报上是跑错片场（收款码那张才该有鱼）。
-  body.push(siteLogo(58, 66, 32));
+  // 品牌行 —— 深蓝底画报使用深色 Logo 配色，保证品牌蓝与三辅色通透明亮。
+  body.push(siteLogo(58, 66, 32, 'dark'));
   body.push(text(82, 74, '聪明山', 26, c.brand, 600, 'start'));
   body.push(text(POSTER_WIDTH - 56, 74, 'raricy.com', 22, c.faint, 400, 'end'));
 
@@ -568,7 +577,7 @@ export function buildProfilePosterSvg(data: ProfilePosterData): string {
     hint: data.qrText.replace(/^https?:\/\//, ''),
     // 二维码中心也用站点 logo（四色标志压在白底圆角块上；四个颜色都不深，
     // 中心这一小块对解码器而言仍是「亮区」，不会伤到 H 级纠错）
-    logo: (lx, ly, ls) => siteLogo(lx, ly, ls),
+    logo: (lx, ly, ls) => siteLogo(lx, ly, ls, 'light'),
   });
   body.push(card.svg);
 
@@ -798,8 +807,8 @@ export function buildBlogOgSvg(data: BlogOgData): string {
   const body: string[] = [];
   const left = OG_PAD;
 
-  // 品牌行：站点 logo + 站名 + 域名（与主页画报同一行的构成）
-  body.push(siteLogo(left + 18, L.brandLogoCy, L.brandLogoSize));
+  // 品牌行：站点 logo（深底走深色配色）+ 站名 + 域名（与主页画报同一行的构成）
+  body.push(siteLogo(left + 18, L.brandLogoCy, L.brandLogoSize, 'dark'));
   body.push(text(left + 48, L.brandBaseline, '聪明山', 30, c.brand, 600, 'start'));
   body.push(text(OG_WIDTH - OG_PAD, L.brandBaseline, 'raricy.com', 24, c.faint, 400, 'end'));
 

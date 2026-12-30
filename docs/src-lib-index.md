@@ -5,7 +5,7 @@
 范围：`src/lib` 根目录下全部 `*.ts`，不含 `md-editor/`、`reactive/` 等子目录。
 
 - 文件数：153
-- 合计行数：33303（含空行）
+- 合计行数：33312（含空行）
 
 | 文件 | 行数 | 导出数 | 一句话职责 |
 | --- | ---: | ---: | --- |
@@ -128,7 +128,7 @@
 | `password-budget.ts` | 15 | 1 | 网络入口的密码计算预算：会话付款、登录、改密、签发凭据共用用户 ID 桶， |
 | `password.ts` | 151 | 4 | 与 werkzeug 完全兼容的密码哈希校验/生成 |
 | `poster-render.ts` | 165 | 4 | 取数据 → 拼 SVG → sharp 光栅化成 PNG |
-| `poster.ts` | 851 | 28 | 画报 / 收款码的 SVG 构造（**纯函数**：不碰 prisma、不碰 sharp、不碰 fs） |
+| `poster.ts` | 860 | 28 | 画报 / 收款码的 SVG 构造（**纯函数**：不碰 prisma、不碰 sharp、不碰 fs） |
 | `profile-blocks.ts` | 713 | 49 | 个人主页「积木」的词汇表与校验（零依赖） |
 | `profile-service.ts` | 502 | 7 | 个人主页「积木」的读写 |
 | `public-blog-search.ts` | 127 | 9 | 公开正文检索：写入时编译并提取自身静态可见文字，读取时仅查 FTS 候选。 |
