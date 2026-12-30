@@ -813,6 +813,12 @@ body {
   pointer-events: none;
 }
 
+.ncard.is-stack-front .ncard__av-link,
+.ncard.is-stack-front .ncard__who--link,
+.ncard.is-stack-front .ncard__ctx {
+  pointer-events: none;
+}
+
 .ncard__mark-btn {
   @include m.btn-secondary($pointer-hover-only: true);
   @include m.hit-target-44(-8px);

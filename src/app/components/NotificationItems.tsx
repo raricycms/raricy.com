@@ -791,6 +791,7 @@ function DayDeck({
                         href={`/u/${n.actor.id}`}
                         className="ncard__av-link"
                         tabIndex={interactiveDisabled ? -1 : 0}
+                        data-no-progress={interactiveDisabled ? 'true' : undefined}
                         aria-label={actorName}
                         onClick={(e) => {
                           if (interactiveDisabled) {
@@ -846,6 +847,7 @@ function DayDeck({
                             href={`/u/${n.actor.id}`}
                             className="ncard__who ncard__who--link"
                             tabIndex={interactiveDisabled ? -1 : 0}
+                            data-no-progress={interactiveDisabled ? 'true' : undefined}
                             onClick={(e) => {
                               if (interactiveDisabled) {
                                 e.preventDefault();
@@ -883,6 +885,7 @@ function DayDeck({
                         href={dest.href}
                         className="ncard__ctx"
                         tabIndex={interactiveDisabled ? -1 : 0}
+                        data-no-progress={interactiveDisabled ? 'true' : undefined}
                         onClick={(e) => {
                           if (interactiveDisabled) {
                             e.preventDefault();
